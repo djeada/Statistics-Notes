@@ -1,398 +1,208 @@
 # Time Series Modeling
 
-Fitting a time-series model means more than finding coefficients for an equation. The procedure chooses a target, decides how trend and seasonality enter, handles missing observations, estimates dynamic parameters, and produces forecasts from a defined information set. Any of those decisions can affect the result as much as changing an AR or MA order.
+Put yourself at the end of 1949. On your desk lies the yearly number of sunspots since 1700, and somebody wants to know the number for 1950. The last two years had 136.3 and 134.7. Will it stay there, or is the peak over?
 
-A useful modeling exercise makes each decision checkable. We should be able to say what was fitted, which observations supplied each predictor, how a forecast was constructed, and what the residuals reveal about the assumptions.
+To answer, we need a rule that takes the past and returns the next value, together with an idea of how wrong it will be. Such a rule is a model. This note builds one from the first plot to the last check. At each step the data get a chance to object, and twice they do.
 
-Model assessment has three distinct parts. Training fit measures how well the fitted equation describes the data used to estimate it. Diagnostics examine whether that equation has left systematic structure unexplained. Chronological evaluation measures how the complete procedure predicts later observations. Good performance in one part does not guarantee good performance in the others, which is why a coefficient table or information criterion alone cannot settle the specification.
+The numbers come with the Python library statsmodels (`statsmodels.datasets.sunspots`) and run to 2008. We put the years from 1950 on aside before doing anything else. Whatever we decide, we decide with the first 250 years. The other 59 are for the end.
 
-## Worked calculation: fit, complexity, and diagnostics
+## Look before you calculate
 
-Suppose two likelihood-based candidates have the following summaries:
+![Yearly sunspots since 1700: waves of about eleven years with narrow high peaks and flat valleys near zero; below, the square roots of the same values with rounder peaks](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/time_series_modeling_look.svg)
 
-| Model | log-likelihood | number of parameters |
-|---|---:|---:|
-| A | $-100$ | 3 |
-| B | $-96$ | 6 |
+Three things can be seen without any calculation.
 
-Using
+There is a wave, but no calendar. From one maximum to the next it takes 11 years on average, but the distance varies between 7 and 17 years. This is a difference to ice cream sales, which peak every summer. A [seasonal model](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/seasonality_and_trends.md) needs a fixed period, and there is none here.
 
-$$
-\mathrm{AIC}=-2\ell+2k,
-$$
+There is no trend that would have to be removed. The level rises and falls over decades, but it always comes back. So we may try a [stationary](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/stationarity.md) model. A series that wanders off, or grows, has to be [differenced](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/arima_models.md) first.
 
-their AIC values are
+And the scatter depends on the level. Near zero the numbers hardly move, near the peaks they jump by 50. A model with one constant error size cannot describe both. For counts, the variance often grows in proportion to the mean, and then the square root helps. A small change $\Delta$ of the number $S$ changes the root by about $\Delta/(2\sqrt S)$. If the typical size of $\Delta$ is proportional to $\sqrt S$, the level cancels. So from now on we model
 
 $$
-\mathrm{AIC}_A=200+6=206,
-\qquad
-\mathrm{AIC}_B=192+12=204.
+x_t=\sqrt{S_t},
 $$
 
-Model B has the lower AIC in this in-sample comparison, but that result does not establish that its assumptions are adequate or its forecasts are better. If B leaves a residual lag-12 spike while A has approximately white-noise residuals, A may be the more useful forecasting model. Compare candidates on the same observations, inspect residuals, and use temporal backtesting before treating a small information-criterion difference as meaningful.
+the lower picture, and square the forecasts at the end. This also prevents forecasts below zero.
 
-![Conditional mean and residual diagnostics for an AR model](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/student/13_modeling_residual_diagnostics.png)
+## Which past years matter
 
-The figure shows the two parts of model assessment together: the fitted conditional mean should capture the systematic structure, and the residuals should no longer contain obvious predictable dependence.
+The left picture shows the [autocorrelations](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autocorrelation_function.md) of $x_t$ until 1949, that is, the correlations with the values 1, 2, 3, ... years earlier. They form a wave that slowly gets smaller. The right picture shows the partial autocorrelations: what lag $h$ adds when the lags 1 to $h-1$ are already used.
 
-## What a fitted model must explain
+![Autocorrelations: a damped wave with a minimum at lag 5 and a maximum at lag 11. Partial autocorrelations: 0.82 at lag 1, minus 0.65 at lag 2, then small ones, with 0.21 at lag 9](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/time_series_modeling_correlations.svg)
 
-Time-series modeling combines specification, parameter estimation, model selection, diagnostics, and forecast evaluation. The aim is not simply to minimize in-sample error, but to find a parsimonious model whose assumptions are reasonable, whose residuals contain little unexplained structure, and whose forecasts generalize to future observations.
-
-## Model Fitting
-
-Choose the estimator to match what the model treats as observed. AR lag columns can be built directly from the data, making conditional least squares straightforward. An MA or ARMA equation contains unobserved past shocks; the candidate parameters determine how those shocks are reconstructed. Likelihood, innovations recursions, and equivalent state-space formulations account for that dependence rather than treating a reconstructed shock column as fixed data.
-
-Record how the estimator handles the record's beginning, missing values, deterministic terms, and innovation variance. Conditional fitting can treat some initial observations or shocks as given; exact likelihood models their joint contribution under specified assumptions. These choices can change short-sample estimates and criterion values. Reproducing the model equation without reproducing the estimation convention may therefore fail to reproduce the reported result.
-
-## Worked Example: Fitting an AR(2) Model
-
-Consider
+The first two partial autocorrelations, 0.82 and $-0.65$, are far larger than all others. This is the pattern of an [autoregressive model](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autoregressive_models.md) with two lags,
 
 $$
-Y_t=\beta_0+\beta_1Y_{t-1}+\beta_2Y_{t-2}+\varepsilon_t.
+x_t=c+\phi_1x_{t-1}+\phi_2x_{t-2}+w_t,
 $$
 
-Use the short synthetic series
+where $w_t$ is white noise, the part of year $t$ that no earlier year announces. The bars at the lags 6 to 9 stick out of the gray band as well, though only a little. We note them and go on with the simple proposal.
 
-| $t$ | $Y_t$ |
-|---:|---:|
-| 1 | 1.0 |
-| 2 | 2.0 |
-| 3 | 1.5 |
-| 4 | 3.0 |
-| 5 | 2.5 |
-| 6 | 4.0 |
+## Fit the first candidate
 
-Using observations $t=3,\dots,6$ gives
+The predecessors of each year are known numbers, so $c$, $\phi_1$ and $\phi_2$ can be found by ordinary least squares. Every year is one row: its value on the left, a 1 and the two previous values on the right.
 
-$$
-\mathbf y=
-\begin{bmatrix}
-1.5\\
-3.0\\
-2.5\\
-4.0
-\end{bmatrix},
-\qquad
-\mathbf X=
-\begin{bmatrix}
-1&2.0&1.0\\
-1&1.5&2.0\\
-1&3.0&1.5\\
-1&2.5&3.0
-\end{bmatrix}.
-$$
+Later we want to compare with models of up to 20 lags. For a fair comparison all of them must predict the same years. So the years 1700 to 1719 serve only as predecessors, and each model is fitted to the 230 years from 1720 to 1949.
 
-If $\mathbf X$ has full column rank, the least-squares estimator is
+```python
+import numpy as np
+from statsmodels.datasets import sunspots
+
+x = np.sqrt(sunspots.load_pandas().data["SUNACTIVITY"].to_numpy())
+t = np.arange(20, 250)                                    # 1720 to 1949
+rows = np.column_stack([np.ones(230), x[t - 1], x[t - 2]])
+b = np.linalg.lstsq(rows, x[t], rcond=None)[0]
+print(b.round(4))   # [ 1.9164  1.3984 -0.7035]
+```
+
+With this, the forecast for 1950 is
 
 $$
-\hat{\boldsymbol\beta}
-=(\mathbf X^\top\mathbf X)^{-1}\mathbf X^\top\mathbf y.
+\hat x_{1950}=1.9164+1.3984\sqrt{134.7}-0.7035\sqrt{136.3}=1.916+16.230-8.213=9.93,
 $$
 
-For this dataset,
+and $9.93^2=99$ sunspots. The model says that the peak is over. In fact the number was 83.9.
+
+The coefficients can be read. The large positive one continues the present level, the negative one brakes: after two high years the next one is pulled down. Together they make a wave. Its period follows from the solutions of $\lambda^2=1.3984\lambda-0.7035$, which are complex, with absolute value 0.84 and an angle of $33.5^\circ$. So the wave needs $360/33.5=10.7$ years for one turn and shrinks by 16% per year if no new noise feeds it. Nobody told the model about eleven years.
+
+Least squares works here because the predecessors have been observed. In a model with [moving average](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/moving_average_models.md) terms the right-hand side contains earlier noise values, which no table holds, and one needs the likelihood instead. Software often uses the likelihood for pure autoregressive models too, and then the first years count as well. That changes the coefficients slightly, here to 1.405 and $-0.694$. If you cannot reproduce a published number, look there first.
+
+## Ask the residuals
+
+The residual $e_t=x_t-\hat x_t$ is what the model did not see coming. If the model has understood the series, the residuals are noise, and no earlier value helps to predict them. Whatever pattern they contain is a pattern that we missed.
+
+![Autocorrelations of the residuals: with lags 1 and 2 the bars at lags 9, 11 and 12 are outside the band; with lags 1, 2 and 9 only the one at lag 20 touches it](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/time_series_modeling_residuals.svg)
+
+The left picture is the first objection. The correlations at the lags 9, 11 and 12 are 0.16, 0.15 and 0.17. Each of them is small. But they stand together, and at a place that makes sense: one cycle ago. The [Ljung-Box test](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/randomness_tests.md) puts the first 20 lags into one number and gives $p=0.006$. A model with two lags forgets faster than the sun does.
+
+The partial autocorrelations showed the largest leftover at lag 9. So we add this one lag:
 
 $$
-\mathbf X^\top\mathbf X
-=
-\begin{bmatrix}
-4&9&7.5\\
-9&21.5&17\\
-7.5&17&16.25
-\end{bmatrix},
+x_t=0.719+1.257x_{t-1}-0.540x_{t-2}+0.173x_{t-9}+w_t .
 $$
 
-and
+Its residuals are on the right. The group around lag 10 has disappeared, and the test gives $p=0.23$. The bar at lag 20 just touches the edge. Among twenty bars one is expected to do so by chance.
+
+The test only says that something is left, not what to add. The next section examines whether lag 9 was a sensible answer.
+
+## What a further lag has to pay
+
+Why not use all lags from 1 to 20? Because an additional lag *always* makes the training error smaller, even if it is useless. Least squares could set its coefficient to zero and keep the old error, and it will find something slightly better.
+
+![Left: with more lags the error on the fitted years falls steadily, the error on the years set aside is lowest around nine lags. Right: AIC and BIC against the number of lags, with the model with lags 1, 2 and 9 below both curves](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/time_series_modeling_overfitting.svg)
+
+The usual remedy is to demand a price for each parameter. With $L$ the likelihood, $k$ the number of parameters and $n$ the number of predicted values,
 
 $$
-\mathbf X^\top\mathbf y
-=
-\begin{bmatrix}
-11\\
-25\\
-23.25
-\end{bmatrix}.
+\mathrm{AIC}=-2\log L+2k,\qquad \mathrm{BIC}=-2\log L+k\log n .
 $$
 
-Solving the normal equations gives approximately
+The smaller value is better. Where the prices 2 and $\log n$ come from is told in [validation and model selection](https://github.com/djeada/Statistics-Notes/blob/main/notes/resampling_and_model_assessment/validation_and_model_selection.md). For normal noise the first term is
 
 $$
-\hat\beta_0=0.328,
-\qquad
-\hat\beta_1=0.080,
-\qquad
-\hat\beta_2=1.195.
+-2\log L=n\left(\log(2\pi)+1+\log\frac{\mathrm{SSE}}n\right),
 $$
 
-Thus the fitted conditional mean is
+with SSE the sum of the squared residuals. In the model with two lags $\sqrt{\mathrm{SSE}/n}=1.117$, so $-2\log L=230(1.838+1+0.221)=703.6$. It has four parameters, three coefficients and the variance of the noise. This gives an AIC of $703.6+8=711.6$ and a BIC of $703.6+4\cdot5.438=725.3$.
 
-$$
-\hat Y_t=0.328+0.080Y_{t-1}+1.195Y_{t-2}.
-$$
+| Lags | Parameters | Training RMSE | AIC | BIC | Ljung-Box, 20 lags |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1, 2 | 4 | 1.117 | 711.6 | 725.3 | 0.006 |
+| 1 to 9 | 11 | 1.022 | 684.6 | 722.4 | 0.16 |
+| 1, 2, 9 | 5 | 1.044 | **682.3** | **699.5** | 0.23 |
+| 1 to 20 | 22 | 0.987 | 690.7 | 766.3 | |
 
-The coefficient sum is $\hat\beta_1+\hat\beta_2\approx1.275>1$, and both zeros of $1-0.080z-1.195z^2$ have modulus below 1. The corresponding time-recursion roots lie outside the unit circle, so this fit violates causal stability.
+Among the models that use all lags up to some $p$, both criteria choose $p=9$. The step from two to nine lags lowers $-2\log L$ by 40.9 and costs 14 or 38.1. But most of the gain comes from a single one of the seven new lags. The model with 1, 2 and 9 keeps 31.2 of the 40.9 and pays for one parameter. It wins by both criteria.
 
-Four usable rows estimate three mean coefficients, leaving just one residual degree of freedom. The data constrain this equation weakly, even though the normal equations have a solution. The example should therefore be read as a calculation of the estimator, not as evidence that AR(2) is suitable. Check root stability first, then compare simpler candidates and later forecasts before assigning meaning to the fitted lag effects.
+Two warnings. The criteria may only be compared between models of the *same values in the same years*. The AIC of a model for $S_t$ instead of $\sqrt{S_t}$ is 1888. This does not mean that it is worse, for the likelihood of other numbers in other units is another quantity. And lag 9 won a competition: we chose it because it looked best among many. Its price of one parameter is therefore too low. An honest judge must not have seen the competition.
 
-## Why the Design Matrix Needs Variation
+## The years that were set aside
 
-If observations increase by a constant amount (for example $1,2,3,\ldots$), adjacent lag columns can become linearly dependent once an intercept is included. Then $\mathbf X^\top\mathbf X$ is singular, the inverse in the ordinary least-squares expression does not exist, and the coefficients are not uniquely identified.
+This judge is the record from 1950 to 2008. All coefficients stay as they were in 1949. For each year we forecast 1, 2, 5 and 10 years ahead with the numbers known at that time, square the result and compare it with what happened. A model must also beat rules that cost nothing. We take three: the last value, the value eleven years before the year in question, and the mean of all earlier years.
 
-An invertible-looking matrix formula is not a guarantee that the data identify the coefficients well. Exact linear dependence makes the solution nonunique; near dependence makes it sensitive to small data changes. Numerically, solve the least-squares problem with an appropriate factorization rather than explicitly forming the normal-equation inverse. Substantively, ask whether the sample contains enough variation and history to distinguish the proposed lag effects.
+| RMSE in sunspots | 1 year | 2 years | 5 years | 10 years |
+| --- | ---: | ---: | ---: | ---: |
+| last value | 33.2 | 59.0 | 98.6 | 35.7 |
+| eleven years ago | 37.4 | 37.7 | 38.6 | 34.3 |
+| mean so far | 56.7 | 57.2 | 58.5 | 52.2 |
+| lags 1, 2 | 20.5 | 37.7 | 58.2 | 49.3 |
+| lags 1 to 9 | 16.3 | 27.7 | 37.1 | 28.8 |
+| lags 1, 2, 9 | 17.1 | 27.7 | 34.5 | 28.1 |
+| lags 1 to 20 | 17.0 | 29.5 | 40.7 | 33.1 |
 
-## Fitting MA and ARMA Models
+![Left: forecasts one year ahead follow the observed cycles from 1950 to 2008, with a band that is wide at the peaks. Right: error against the forecast distance, where the model with three lags stays below the rule eleven years ago, and the model with two lags is far above it from three years on](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/time_series_modeling_forecasts.svg)
 
-An MA(2) model is
+One year ahead, our model halves the error of the last value. The unnoticed cycle matters most further ahead. At five years the model with two lags is as bad as the mean, and far worse than copying the number from eleven years ago. The one additional lag repairs this. The 20 lags, which fitted the old years best, are not best in any column.
 
-$$
-Y_t=\mu+\varepsilon_t+\theta_1\varepsilon_{t-1}+\theta_2\varepsilon_{t-2}.
-$$
+But compare with "eleven years ago" at five years: 34.5 against 38.6. All our work buys 11% there. Whoever needs only the rough size of the next cycle can copy the last one. That a simple rule comes so close is worth knowing, and one learns it only by asking. How to run and judge such comparisons is the subject of [forecast evaluation](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/forecast_evaluation.md).
 
-The lagged innovations are latent. Treating them as ordinary observed regressors is therefore not valid. Practical estimation commonly uses maximum likelihood, innovations algorithms, or state-space methods. Procedures such as Hannan-Rissanen can also provide useful starting estimates for ARMA likelihood optimization.
+The band in the left picture is $\hat x_t\pm1.96s$ with $s=1.053$, squared. It contains 55 of the 59 values, 93% instead of the promised 95%.
 
-## Comparison of Common Models
+## What is still wrong
 
-| Model | Main idea | Typical use | Important assumptions / cautions |
-|---|---|---|---|
-| **AR($p$)** | Current value depends on past values | Short-memory stationary dependence | Check stationarity and root location after any required transformation |
-| **MA($q$)** | Current value depends on current and past innovations | Short-lived shock effects | Innovations are latent; invertibility matters for identification |
-| **ARMA($p,q$)** | Combines AR and MA terms | Stationary linear series | Use parsimonious order selection and residual diagnostics |
-| **ARIMA($p,d,q$)** | ARMA structure after differencing | Integrated or stochastic-trend series | Use the smallest justified differencing order |
-| **SARIMA** | ARIMA plus seasonal AR, MA, and differencing terms | Regular seasonal structure | Seasonal period and seasonal differencing must match the data mechanism |
-| **SES / Holt / Holt-Winters / ETS** | Recursive level, trend, and seasonal states | Forecasting evolving level/trend/seasonality | Different structures imply different error and state dynamics |
-| **VAR** | Several variables depend on their joint lags | Multivariate linear dynamics | Lag order, stability, and cointegration matter; predictability is not automatically causal |
-| **ARCH/GARCH** | Conditional variance evolves over time | Volatility clustering | Usually modeled after specifying an adequate conditional mean |
+The model passes the test for correlation. It has not become true by that.
 
-The table is a model map, not a ranking. The appropriate class depends on what is being forecast, which structures are present, and which assumptions remain plausible after diagnostics.
+The *squares* of its residuals are correlated ($p=0.004$ for ten lags). Large errors come in groups, so the band should be wider in some years than in others. The square root has also done a little too much: before, the residuals scattered 1.5 times as much in the upper half of the fitted values as in the lower half, and now it is 0.75 times.
 
-## A Practical Identification and Validation Workflow
+A deeper fault is the shape of the wave. On average the sunspots need 4.3 years from a minimum to the maximum and 7.0 years back. A linear model with normal noise cannot do this. Its behavior is fixed by the mean and the autocovariances, and these are the same forward and backward in time, so its cycles rise as slowly as they fall. No number of lags will change that. It would take a nonlinear model, and whether it is worth the trouble must again be decided on years that it has not seen.
 
-1. **Explore the series.** Plot the data and identify trend, seasonality, missingness, outliers, structural breaks, and changing variance.
-2. **Assess stationarity.** Use plots, ACF behavior, and tests such as ADF/KPSS as supporting evidence.
-3. **Transform when needed.** Apply variance stabilization, detrending, ordinary differencing, or seasonal differencing only when justified.
-4. **Propose candidate orders.** Use ACF/PACF patterns and domain knowledge as heuristics rather than mechanical rules.
-5. **Estimate parameters.** Use a method appropriate to the model class.
-6. **Compare parsimonious candidates.** Use AIC, AICc, or BIC only among models fitted to comparable data and likelihoods.
-7. **Diagnose residuals.** Check residual time plots, ACF/PACF, squared residuals, and relevant tests such as Ljung-Box.
-8. **Evaluate forecasts temporally.** Preserve chronology with holdouts or rolling/expanding origins.
+This is the normal end of modeling. We stop not because the model is right, but because we know what it can do, how far ahead, and where it fails.
 
-![Temporal validation split](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/diagnostics/08_temporal_validation_split.png)
+## Other pictures, other models
 
-The figure emphasizes the final step: model selection is incomplete until the complete procedure is tested on observations from later periods without information leakage.
+The sunspots needed neither differences nor a season. The path is the same for other series, only the candidates change.
 
-## ARMA Identification and Estimation Checklist
+| What the plot shows | Where to go |
+| --- | --- |
+| a level that wanders and does not return | differences and [ARIMA](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/arima_models.md) |
+| a fixed season, with or without a trend | [seasonal ARIMA](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/arima_models.md) or [Holt-Winters](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/forecasting.md) |
+| a second series that explains the first | [dynamic regression](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/dynamic_regression.md) |
+| several series that influence each other | [vector autoregression](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/multivariate_time_series.md) |
+| calm and restless periods around a constant mean | [volatility models](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/financial_time_series_models.md) |
+| a sudden change that stays | explain it first, then model the part after it, or both parts with a step |
 
-For a stationary series, a common ARMA workflow is:
+To practise the check of residuals on a regression with daily data, see [lesson 15](https://github.com/djeada/Statistics-Notes/blob/main/course/15-residual-analysis-and-model-diagnostics/theory.md) of the course.
 
-1. propose a small set of $p$ and $q$ values from ACF/PACF behavior and domain knowledge;
-2. decide whether a mean or intercept term is appropriate;
-3. estimate AR and MA coefficients with a suitable numerical method;
-4. estimate the innovation variance;
-5. compare candidates using diagnostics and information criteria;
-6. verify that residuals no longer contain material serial dependence.
+## Questions
 
-For pure AR models, Yule-Walker or Burg estimators can be useful. Innovations algorithms target MA structure, while Hannan-Rissanen can provide starting values before likelihood optimization.
+**1.** A model with two lags is fitted by least squares to the six values 1, 2, 1.5, 3, 2.5, 4. The result is $\hat x_t=0.328+0.080x_{t-1}+1.195x_{t-2}$, and no residual is larger than 0.19. Is this a good model?
 
-## Order Selection with AICc
+<details>
+<summary>Answer</summary>
 
-The **corrected Akaike Information Criterion (AICc)** adjusts AIC for finite samples. One common form is
+Six values give four rows, and three coefficients were fitted to them. Almost any numbers can be hit that way, so the small residuals prove nothing.
 
-$$
-\mathrm{AICc}
-=\mathrm{AIC}
-+\frac{2k(k+1)}{n-k-1},
-$$
+Look also at what the equation does next. The solutions of $\lambda^2=0.080\lambda+1.195$ are 1.13 and $-1.05$. Both are larger than 1 in absolute value, so the model explodes: it predicts 3.6, 5.4, 5.1, 7.2 and reaches 58.7 after 20 steps. Least squares does not care whether the model is stationary. You have to look.
 
-where $k$ is the number of estimated parameters counted in the likelihood and $n$ is the effective sample size. This expression requires $n>k+1$; when the denominator is zero or negative, it cannot be used as an ordinary finite-sample correction.
+</details>
 
-Lower values indicate a better fit-complexity tradeoff within a comparable candidate set. Parameter-count and effective-sample conventions vary across implementations, so check the software documentation when reproducing exact values.
+**2.** Two models of the same 50 values have $\log L=-100$ with 3 parameters and $\log L=-96$ with 6. Which one do you take?
 
-## Parameter Redundancy
+<details>
+<summary>Answer</summary>
 
-An ARMA equation can contain the same factor on both sides. For example, $(1-0.5B)X_t=(1-0.5B)\varepsilon_t$ reduces to white noise in the appropriate causal representation. Reporting an AR term and an MA term would then give a needlessly complicated description of the same process. Nearly shared fitted factors can similarly make separate coefficients weakly identified, even when no exact cancellation occurs.
+The AIC is $200+6=206$ against $192+12=204$ and prefers the larger model. The BIC is $200+3\cdot3.912=211.7$ against $192+6\cdot3.912=215.5$ and prefers the smaller one. The correction for small samples, $\mathrm{AICc}=\mathrm{AIC}+2k(k+1)/(n-k-1)$, gives 206.5 against 206.0, practically a tie.
 
-Prefer reduced representations without common factors. If estimated roots nearly cancel, treat the apparent complexity with caution rather than interpreting each coefficient as a separate dynamic mechanism.
+So these numbers do not decide. Look at the residuals of both, and compare the forecasts for later values. If nothing speaks against the smaller model, take it.
 
-## Model Selection Is Not Only About Fit
+</details>
 
-Adding parameters generally gives the training fit more freedom, but it also makes estimates more sensitive to the sample and can absorb patterns that will not recur. Prefer a candidate whose complexity is supported by enough data and a clear remaining feature. A useful improvement should survive residual checks and evaluation at the actual forecast horizons, rather than appearing only as a smaller training error.
+**3.** Squaring the forecast 9.93 gave 99 sunspots. Is this the expected number?
 
-## Connections to Other Notes
+<details>
+<summary>Answer</summary>
 
-- See **[stationarity.md](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/stationarity.md)** before interpreting AR/MA/ARIMA models.
-- See **[autocorrelation_function.md](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autocorrelation_function.md)** for ACF/PACF-based identification.
-- See **[autoregressive_models.md](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autoregressive_models.md)** and **[moving_average_models.md](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/moving_average_models.md)** for model-specific properties.
-- See **[arima_models.md](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/arima_models.md)** for differencing and seasonal ARIMA models.
-- See **[randomness_tests.md](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/randomness_tests.md)** for residual checks.
-- See **[forecasting.md](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/forecasting.md)** for forecast construction and uncertainty.
+Not quite. If $X$ is normal with mean $m$ and variance $\sigma^2$, then $X^2$ has the mean $m^2+\sigma^2$. The square $m^2$ is the median (as long as $m$ is well above zero), because squaring keeps the order. Here $\sigma^2$ is about 1.3, so the difference is one sunspot. With logarithms instead of roots it can be large, as shown in [forecasting](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/forecasting.md).
 
-## Making estimation and model assessment reproducible
+</details>
 
-A time-series model is a set of assumptions about the conditional mean, temporal dependence, new shocks, variance behavior, and information available for prediction. Record these assumptions explicitly before comparing software summaries.
+**4.** Somebody tries 200 models and reports the one with the smallest error in the years from 1950 to 2008. What is this error worth?
 
-A table of coefficients alone does not tell a reader which observations were used, how missing values were handled, which transformations were applied, or whether the residuals are adequate.
+<details>
+<summary>Answer</summary>
 
-### Start with the target and the index
+It is too small. The years that were set aside have now been used to choose, just as the training years were before. The best of 200 results contains luck, and the luck will not repeat itself. Choose with the years before 1950, for instance with the AIC or with forecasts for 1900 to 1949, and use the last part once.
 
-Record:
+</details>
 
-- the response variable and its units;
-- the timestamp and sampling interval;
-- whether timestamps are regular;
-- the forecast horizon;
-- the difference between observation time and release time;
-- the deployment decision the forecast supports.
-
-For example, a monthly sales forecast issued on the last day of March may use completed March sales, while a forecast issued on March 10 may have only partial March information. The timestamp is therefore part of the model's information set, not just a plotting label.
-
-### Explore before fitting
-
-Inspect the level series, relevant transformations, first and seasonal differences, rolling mean and variance, missingness and outliers, ACF/PACF, known calendar effects, and possible structural breaks.
-
-![Detrending](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/diagnostics/01_detrending.png)
-
-The detrending figure shows why preprocessing should follow the mechanism. Removing a deterministic trend can reveal stationary residual structure, while differencing answers a different question by modeling changes rather than deviations around a fitted trend.
-
-An ACF that decays slowly may reflect a unit root, deterministic trend, seasonal pattern, or structural break. It is evidence to investigate, not a diagnosis by itself.
-
-### Estimation mechanics
-
-For AR($p$), lagged observations are observed:
-
-$$
-y_t=c+\phi_1y_{t-1}+\cdots+\phi_py_{t-p}+\varepsilon_t.
-$$
-
-For MA($q$), lagged innovations are not observed:
-
-$$
-y_t=\mu+\varepsilon_t+\theta_1\varepsilon_{t-1}+\cdots+\theta_q\varepsilon_{t-q}.
-$$
-
-The innovations must be inferred recursively or through an equivalent state-space representation. Treating them as known regressors changes the estimation problem.
-
-For a Gaussian state-space or innovations representation, log-likelihood contributions often have the form
-
-$$
--\frac12\left[\log(2\pi)+\log(F_t)+\frac{v_t^2}{F_t}\right].
-$$
-
-The likelihood contribution uses both the innovation $v_t$ and its predicted variance $F_t$. A model cannot improve the criterion simply by making residuals look small if it assigns incompatible uncertainty to them. Different initialization, observation samples, or response transformations can also change the likelihood basis. Compare information criteria only after ensuring that their underlying likelihoods are meaningfully comparable.
-
-### Numerical order selection
-
-Suppose one model has $\ell=-100$ and $k=3$:
-
-$$
-\mathrm{AIC}=-2(-100)+2(3)=206.
-$$
-
-A larger model has $\ell=-96$ and $k=6$:
-
-$$
-\mathrm{AIC}=-2(-96)+2(6)=204.
-$$
-
-The extra three parameters cost 6 AIC units, while the log-likelihood improvement lowers the fit term by 8. The net improvement is therefore 2 units. This explains the preference arithmetically without treating it as proof of forecasting superiority. If candidate models use different response transformations or observation rows, the reported numbers may not represent this same fit-versus-penalty comparison.
-
-$$
-\mathrm{BIC}=-2\ell+k\log n.
-$$
-
-Use AICc when the effective sample is not large relative to the parameter count, and compare only models fitted to comparable observations and likelihood definitions.
-
-### Residuals as a model check
-
-Let
-
-$$
-\hat\varepsilon_t=y_t-\hat y_{t\mid t-1}
-$$
-
-be one-step residuals. They compare the observation with its fitted one-step prediction. Their mean checks systematic offset; their time pattern checks changing regimes; their ACF checks remaining linear dependence; their squared values check variation in error magnitude. These are different questions. In a variance model, examine standardized innovations rather than demanding that raw errors have a constant conditional scale.
-
-For residual autocorrelation,
-
-$$
-\hat\rho(h)
-=\frac{\sum_{t=h+1}^{T}
-(\hat\varepsilon_t-\bar\varepsilon)
-(\hat\varepsilon_{t-h}-\bar\varepsilon)}
-{\sum_{t=1}^{T}(\hat\varepsilon_t-\bar\varepsilon)^2}.
-$$
-
-![Residual ACF](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/diagnostics/02_residual_acf.png)
-
-A short-lag residual pattern can indicate incomplete dynamic adjustment; a repeated seasonal pattern can indicate an omitted seasonal component or calendar effect. A break can create a broad pattern that adding AR lags would only imitate. Use the shape to propose a specific explanation, fit that explanation, and check whether it resolves the pattern. A residual spike is evidence about a failure, not an instruction to add that lag mechanically.
-
-The Ljung-Box statistic through lag $m$ is
-
-$$
-Q(m)=T(T+2)\sum_{h=1}^{m}\frac{\hat\rho(h)^2}{T-h}.
-$$
-
-![Ljung-Box shape](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/diagnostics/06_ljung_box_shape.png)
-
-The figure reinforces that the test aggregates evidence across several lags. A small p-value says the residuals retain linear dependence at one or more tested lags; it does not prescribe the replacement model.
-
-### Residual variance and distribution
-
-A residual ACF near zero does not establish independent, homoskedastic residuals. Inspect squared residuals and their dependence as well.
-
-![Residual variance](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/diagnostics/03_residual_variance.png)
-
-Changing residual spread indicates that the conditional variance may need separate modeling.
-
-![Residual nonlinearity](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/diagnostics/04_residual_nonlinearity.png)
-
-A residual plot can also reveal nonlinear patterns that a linear mean model cannot capture even when ordinary autocorrelation is small.
-
-![Residual distribution](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/diagnostics/05_residual_distribution.png)
-
-Heavy tails or skewness can make Gaussian prediction intervals poorly calibrated even when the conditional mean is adequate. The relevant distributional assumption should match the forecast objective, especially when tail probabilities matter.
-
-### Structural breaks
-
-A single stable parameter set can average over multiple regimes. After a break, residuals may show a level shift, a change in persistence, a variance jump, or a change in seasonal amplitude.
-
-![Structural break](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/diagnostics/07_structural_break.png)
-
-The break figure shows why an isolated global fit can be misleading: parameters that describe the pre-break period may no longer represent the post-break process.
-
-Choose a response that represents what changed. A known one-time level shift can enter as an intervention variable. An ongoing change in dynamics may favor a shorter estimation window, separate regimes, or time-varying states. Resetting a model discards information and changes the forecasting procedure, so evaluate that reset rule chronologically. Deleting unusual observations without a substantive explanation can hide precisely the events that drive future forecast errors.
-
-### A model comparison table
-
-Keep an auditable record:
-
-| candidate | transformation | parameters | AIC | residual ACF | backtest MAE | notes |
-|---|---|---:|---:|---|---:|---|
-| naive | none | 0 | — | — |  | baseline |
-| AR(1) | none | 2 |  |  |  |  |
-| ARIMA | first difference |  |  |  |  |  |
-| seasonal model | seasonal difference |  |  |  |  |  |
-
-The chosen model should be the simplest candidate that captures the important structure and performs acceptably on chronologically held-out data. A lower in-sample criterion paired with structured residuals calls for further diagnosis; it does not settle the selection decision.
-
-## Formula reference
-
-| Topic / model | General formula | Use / special case |
-|---|---|---|
-| AR($p$) | $Y_t=c+\sum_{i=1}^{p}\phi_iY_{t-i}+\varepsilon_t$ | Lagged observations are observed regressors. |
-| MA($q$) | $Y_t=\mu+\varepsilon_t+\sum_{j=1}^{q}\theta_j\varepsilon_{t-j}$ | Lagged innovations are latent. |
-| ARMA($p,q$) | $\phi(B)(Y_t-\mu)=\theta(B)\varepsilon_t$ | Stationary short-memory linear model. |
-| ARIMA($p,d,q$) | $\phi(B)(1-B)^dY_t=c+\theta(B)\varepsilon_t$ | Adds ordinary differencing. |
-| SARIMA | $\Phi(B^s)\phi(B)(1-B^s)^D(1-B)^dY_t=\Theta(B^s)\theta(B)\varepsilon_t$ | Adds seasonal dynamics and differencing. |
-| OLS for AR design | $\hat\beta=(X^\top X)^{-1}X^\top y$ | Requires full column rank; numerical solvers are preferred to explicit inversion. |
-| Gaussian innovation log-likelihood | $\ell_t=-\tfrac12[\log(2\pi)+\log F_t+v_t^2/F_t]$ | State-space/innovations form; sum over $t$. |
-| Residual | $\hat\varepsilon_t=y_t-\hat y_{t\mid t-1}$ | One-step unexplained component. |
-| Residual ACF | $\hat\rho(h)=\frac{\sum_{t=h+1}^{T}(\hat\varepsilon_t-\bar\varepsilon)(\hat\varepsilon_{t-h}-\bar\varepsilon)}{\sum_{t=1}^{T}(\hat\varepsilon_t-\bar\varepsilon)^2}$ | Checks remaining linear dependence. |
-| Ljung-Box | $Q(m)=T(T+2)\sum_{h=1}^{m}\hat\rho(h)^2/(T-h)$ | Joint residual-autocorrelation diagnostic. |
-| AIC | $\mathrm{AIC}=-2\ell+2k$ | Lower is preferred within comparable likelihood fits. |
-| AICc | $\mathrm{AICc}=\mathrm{AIC}+2k(k+1)/(n-k-1)$ | Small-sample correction to AIC. |
-| BIC | $\mathrm{BIC}=-2\ell+k\log n$ | Penalizes complexity more strongly as $n$ grows. |
-| AR stationarity/causality | $\phi(z)=0\Rightarrow\lvert z\rvert>1$ | Standard backshift-root condition. |
-| MA invertibility | $\theta(z)=0\Rightarrow\lvert z\rvert>1$ | Selects the stable innovation representation. |
-| Forecast error | $e_{t,h}=y_{t+h}-\hat y_{t+h\mid t}$ | Evaluate on chronological future-like origins. |
-| MAE / RMSE | $\mathrm{MAE}=n^{-1}\sum\lvert e_i\rvert$, $\mathrm{RMSE}=\sqrt{n^{-1}\sum e_i^2}$ | Complement likelihood criteria with out-of-sample loss. |
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/time_series/modeling_and_diagnostics.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/time_series_modeling.ipynb).

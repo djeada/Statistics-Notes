@@ -1,3 +1,3 @@
-# Foundations Notebooks
+# Foundations: Notebooks
 
-Interactive companions for [`notes/foundations`](../../notes/foundations/README.md). Start with `introduction_to_statistics.ipynb`, then use `descriptive_statistics.ipynb` to explore summaries and visual descriptions of data.
+Each notebook belongs to the note of the same name in [`notes/foundations/`](../../notes/foundations/README.md) and goes one step further. It asks you to guess first, then to run the experiment and compare.

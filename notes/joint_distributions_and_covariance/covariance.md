@@ -1,327 +1,234 @@
 # Covariance
 
-Covariance averages products of deviations from two means. When both deviations have the same sign, their product is positive; when their signs differ, it is negative. The average therefore indicates the direction of linear co-variation, while its numerical size also reflects the units and variability of both measurements:
+A kiosk at the beach sells ice cream and umbrellas. Here are the takings of five days, in tens of euros (the numbers are made up):
 
-- A **positive covariance** implies that as one variable increases, the other tends to increase as well.
-- A **negative covariance** suggests that as one variable increases, the other tends to decrease.
-- A **zero covariance** indicates no linear relationship between the variables.
+| Ice cream $x$ | Umbrellas $y$ | Together |
+|--:|--:|--:|
+| 2 | 9 | 11 |
+| 5 | 4 | 9 |
+| 6 | 7 | 13 |
+| 8 | 3 | 11 |
+| 9 | 2 | 11 |
 
-## Definition
+Each column by itself jumps around. The variance of the ice cream takings is 7.5, that of the umbrellas 8.5. One might expect that the total jumps even more, since it collects the changes of both. But its variance is only 2. On sunny days the ice cream pays for the unsold umbrellas, and on rainy days it is the other way round.
 
-The **covariance** between two random variables $X$ and $Y$ is defined as the expected value (mean) of the product of their deviations from their respective means:
+What makes the total so steady is not a property of one column. It is the way in which the two move together, and the *covariance* measures exactly this.
 
-$$
-\text{Cov}(X, Y) = \mathbb{E}\left[ (X - \mu_X)(Y - \mu_Y) \right]
-$$
+## From the variance of a sum
 
-Where:
-
-- $\text{Cov}(X, Y)$ is the covariance between $X$ and $Y$.
-- $\mathbb{E}$ denotes the expected value operator.
-- $\mu_X = \mathbb{E}[X]$ is the mean of $X$.
-- $\mu_Y = \mathbb{E}[Y]$ is the mean of $Y$.
-
-### Alternative Expression
-
-By expanding the definition and applying the linearity properties of expectation, covariance can also be expressed as:
+Look at one day. The total deviates from its mean by the deviation of the ice cream plus the deviation of the umbrellas, $a_i+b_i$ with $a_i=x_i-\bar x$ and $b_i=y_i-\bar y$. Its square is
 
 $$
-\text{Cov}(X, Y) = \mathbb{E}[XY] - \mathbb{E}[X] \mathbb{E}[Y]
+(a_i+b_i)^2=a_i^2+b_i^2+2a_ib_i .
 $$
 
-**Derivation**:
-
-1. Start with the definition:
+Add this over all days and divide by $n-1$. The first two terms give the two variances. The third gives twice a new quantity,
 
 $$
-\text{Cov}(X, Y) = \mathbb{E}\left[ (X - \mu_X)(Y - \mu_Y) \right]
+s_{xy}=\frac1{n-1}\sum_{i=1}^n(x_i-\bar x)(y_i-\bar y),
 $$
 
-2. Expand the product inside the expectation:
+the *sample covariance*. So the variance of a sum is
 
 $$
-\text{Cov}(X, Y) = \mathbb{E}\left[ XY - X \mu_Y - \mu_X Y + \mu_X \mu_Y \right]
+s_{x+y}^2=s_x^2+s_y^2+2s_{xy} .
 $$
 
-3. Use the linearity of expectation:
+Let us calculate it. The means are $\bar x=6$ and $\bar y=5$.
 
-$$
-\text{Cov}(X, Y) = \mathbb{E}[XY] - \mu_Y \mathbb{E}[X] - \mu_X \mathbb{E}[Y] + \mu_X \mu_Y
-$$
+| $x_i$ | $y_i$ | $x_i-6$ | $y_i-5$ | product |
+|--:|--:|--:|--:|--:|
+| 2 | 9 | −4 | 4 | −16 |
+| 5 | 4 | −1 | −1 | 1 |
+| 6 | 7 | 0 | 2 | 0 |
+| 8 | 3 | 2 | −2 | −4 |
+| 9 | 2 | 3 | −3 | −9 |
+| | | | **sum** | **−28** |
 
-4. Recognize that $\mu_X = \mathbb{E}[X]$ and $\mu_Y = \mathbb{E}[Y]$:
+The covariance is $s_{xy}=-28/4=-7$, and indeed $7.5+8.5-2\cdot7=2$.
 
-$$
-\text{Cov}(X, Y) = \mathbb{E}[XY] - \mu_Y \mu_X - \mu_X \mu_Y + \mu_X \mu_Y = \mathbb{E}[XY] - \mu_X \mu_Y
-$$
+Each product is the area of a rectangle between the point and the centre, with a sign. If both values lie on the same side of their means, the product is positive. If one is above and the other below, it is negative.
 
-Thus, we arrive at:
+![The five days as points, each with the rectangle that spans to the point of means; three red areas count negative, one small blue area positive](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/joint_distributions_and_covariance/covariance_rectangles.svg)
 
-$$
-\text{Cov}(X, Y) = \mathbb{E}[XY] - \mathbb{E}[X] \mathbb{E}[Y]
-$$
+One day, with both values below the mean, goes against the trend. The covariance is the balance of all areas. It is positive if large values of $x$ tend to come with large values of $y$, and negative if they tend to come with small ones.
 
-### Interpretation
+```python
+import numpy as np
 
-- **Positive Covariance ($\text{Cov}(X, Y) > 0$)**: Indicates that $X$ and $Y$ tend to increase or decrease together.
-- **Negative Covariance ($\text{Cov}(X, Y) < 0$)**: Indicates that when $X$ increases, $Y$ tends to decrease, and vice versa.
-- **Zero Covariance ($\text{Cov}(X, Y) = 0$)**: Suggests no linear relationship between $X$ and $Y$.
-
-**Important Note**:
-
-- If $X$ and $Y$ are **independent** (with finite second moments), then $\text{Cov}(X, Y) = 0$.
-- However, a covariance of zero does **not** necessarily imply independence. Variables can be uncorrelated (zero covariance) but still dependent in a non-linear way. For example, if $X$ is symmetric about $0$ and $Y=X^2$, then $\text{Cov}(X,Y)=E[X^3]-E[X]E[X^2]=0$ although $Y$ is determined by $X$.
-
-## Properties of Covariance
-
-I. **Symmetry**:
-
-$$
-\text{Cov}(X, Y) = \text{Cov}(Y, X)
-$$
-
-II. **Linearity in Each Argument**:
-
-For constants $a$ and $b$, and random variables $X$, $Y$, and $Z$:
-
-$$
-\text{Cov}(aX + bY, Z) = a \text{Cov}(X, Z) + b \text{Cov}(Y, Z)
-$$
-
-III. **Covariance with Itself (Variance Relation)**:
-
-The covariance of a variable with itself is the variance of that variable:
-
-$$
-\text{Cov}(X, X) = \text{Var}(X)
-$$
-
-This identity follows because the product of the two identical centered deviations is a square. More generally, positive covariance raises the variance of a sum because the two variables tend to move in the same direction. Negative covariance can reduce that variance. This is why averaging correlated measurements and combining negatively associated investment returns have different uncertainty consequences even when the individual variances are unchanged.
-
-IV. **Scaling** (a special case of property II, applied in both arguments):
-
-If $a$ and $b$ are constants:
-
-$$
-\text{Cov}(aX, bY) = ab \text{Cov}(X, Y)
-$$
-
-V. **Addition of Constants**:
-
-Adding a constant to a variable does not affect the covariance:
-
-$$
-\text{Cov}(X + c, Y) = \text{Cov}(X, Y)
-$$
-
-VI. **Variance of a Sum**:
-
-$$
-\text{Var}(X + Y) = \text{Var}(X) + \text{Var}(Y) + 2\,\text{Cov}(X, Y)
-$$
-
-VII. **Relationship with Correlation**:
-
-Covariance is related to the correlation coefficient $\rho_{XY}$:
-
-$$
-\rho_{XY} = \frac{\text{Cov}(X, Y)}{\sigma_X \sigma_Y}
-$$
-
-Where $\sigma_X$ and $\sigma_Y$ are the standard deviations of $X$ and $Y$, respectively. Consequently $|\text{Cov}(X,Y)|\le\sigma_X\sigma_Y$ (Cauchy-Schwarz inequality).
-
-## Sample Covariance
-
-When working with sample data, the sample covariance between two variables $X$ and $Y$ is calculated as:
-
-$$
-s_{XY} = \frac{1}{n - 1} \sum_{i=1}^{n} (X_i - \bar{X})(Y_i - \bar{Y})
-$$
-
-Where:
-
-- $n$ is the number of observations.
-- $X_i$ and $Y_i$ are the $i$-th observations of variables $X$ and $Y$.
-- $\bar{X}$ and $\bar{Y}$ are the sample means of $X$ and $Y$.
-
-For independent, identically distributed pairs $(X_i,Y_i)$ with finite second moments, the denominator $n-1$ makes this statistic unbiased for the population covariance. Estimating both means removes an expected covariance contribution:
-
-```math
-\sum_i(X_i-\bar X)(Y_i-\bar Y)
-=\sum_i(X_i-\mu_X)(Y_i-\mu_Y)
--n(\bar X-\mu_X)(\bar Y-\mu_Y).
+ice = np.array([2, 5, 6, 8, 9])
+umbrellas = np.array([9, 4, 7, 3, 2])
+print(np.cov(ice, umbrellas))
+print(np.var(ice + umbrellas, ddof=1))
 ```
 
-Taking expectations leaves $(n-1)\mathrm{Cov}(X,Y)$. Using $n$ instead multiplies the expectation by $(n-1)/n$, shrinking it toward zero; for a negative covariance this means a less negative value, rather than a numerically smaller one. The sample statistic $s_{XY}$ estimates the population quantity and should not be written as identically equal to it.
+```text
+[[ 7.5 -7. ]
+ [-7.   8.5]]
+2.0
+```
 
-### Population vs. Sample Covariance
+NumPy returns the variances on the diagonal and the covariance beside it. This table is called the *covariance matrix*, and we shall need it below.
 
-| Aspect | Population Covariance | Sample Covariance |
-|--------|----------------------|-------------------|
-| **Formula** | $\sigma_{XY} = \frac{1}{N} \sum_{i=1}^{N} (X_i - \mu_X)(Y_i - \mu_Y)$ | $s_{XY} = \frac{1}{n-1} \sum_{i=1}^{n} (X_i - \bar{X})(Y_i - \bar{Y})$ |
-| **Denominator** | $N$ (population size) | $n - 1$ (degrees of freedom) |
-| **Parameters** | Uses population means $\mu_X$, $\mu_Y$ | Uses sample means $\bar{X}$, $\bar{Y}$ |
-| **Usage** | When data for the entire (finite) population is available | When working with a sample drawn from a larger population |
+There is a trap in these two lines. `np.cov` divides by $n-1$, but `np.var` divides by $n$ unless it is told `ddof=1`. If you mix them and compute the correlation as $-7/\sqrt{6.0\cdot6.8}$, you get $-1.10$, which is impossible.
 
-In practice, population parameters are rarely known, so the sample covariance with $n - 1$ in the denominator is the standard choice.
+## The covariance of random variables
 
-## Example: Calculating Covariance Step by Step
-
-Let's calculate the covariance between two variables $X$ and $Y$ using the following dataset:
-
-| Observation ($i$) | $X_i$ | $Y_i$ |
-|-----------------------|-----------|-----------|
-| 1                     | 1         | 2         |
-| 2                     | 2         | 4         |
-| 3                     | 3         | 6         |
-
-### Step 1: Calculate the Sample Means
-
-Compute the mean of $X$ and $Y$:
+For random variables $X$ and $Y$ with means $\mu_X$ and $\mu_Y$, the average over the days becomes an expectation:
 
 $$
-\bar{X} = \frac{1}{n} \sum_{i=1}^{n} X_i = \frac{1 + 2 + 3}{3} = \frac{6}{3} = 2
+\mathrm{Cov}(X,Y)=E\bigl[(X-\mu_X)(Y-\mu_Y)\bigr] .
 $$
 
-$$
-\bar{Y} = \frac{1}{n} \sum_{i=1}^{n} Y_i = \frac{2 + 4 + 6}{3} = \frac{12}{3} = 4
-$$
-
-### Step 2: Compute the Deviations from the Mean
-
-Calculate $(X_i - \bar{X})$ and $(Y_i - \bar{Y})$:
-
-| $i$ | $X_i$ | $Y_i$ | $X_i - \bar{X}$ | $Y_i - \bar{Y}$ |
-|---------|-----------|-----------|----------------------|----------------------|
-| 1       | 1         | 2         | $1 - 2 = -1$     | $2 - 4 = -2$     |
-| 2       | 2         | 4         | $2 - 2 = 0$      | $4 - 4 = 0$      |
-| 3       | 3         | 6         | $3 - 2 = 1$      | $6 - 4 = 2$      |
-
-### Step 3: Calculate the Product of Deviations
-
-Compute $(X_i - \bar{X})(Y_i - \bar{Y})$:
-
-| $i$ | $X_i - \bar{X}$ | $Y_i - \bar{Y}$ | $(X_i - \bar{X})(Y_i - \bar{Y})$ |
-|---------|----------------------|----------------------|---------------------------------------|
-| 1       | -1                   | -2                   | $(-1)(-2) = 2$                    |
-| 2       | 0                    | 0                    | $(0)(0) = 0$                      |
-| 3       | 1                    | 2                    | $(1)(2) = 2$                      |
-
-### Step 4: Sum the Products of Deviations
-
-Compute the sum:
+There is a form that is easier to calculate. Multiply out,
 
 $$
-\sum_{i=1}^{n} (X_i - \bar{X})(Y_i - \bar{Y}) = 2 + 0 + 2 = 4
+(X-\mu_X)(Y-\mu_Y)=XY-\mu_YX-\mu_XY+\mu_X\mu_Y,
 $$
 
-### Step 5: Calculate the Sample Covariance
-
-Use the sample covariance formula:
+and take the expectation of each term. The second becomes $-\mu_Y\mu_X$, the third $-\mu_X\mu_Y$, and one of them cancels the last. What remains is
 
 $$
-s_{XY} = \frac{1}{n - 1} \sum_{i=1}^{n} (X_i - \bar{X})(Y_i - \bar{Y})
+\mathrm{Cov}(X,Y)=E[XY]-E[X]E[Y] .
 $$
 
-Since $n = 3$:
+In the café of the [previous note](https://github.com/djeada/Statistics-Notes/blob/main/notes/joint_distributions_and_covariance/joint_distributions.md), half of the customers bought a coffee, 40 percent a cake and 30 percent both. The covariance of the two purchases is $0.3-0.5\cdot0.4=0.1$.
+
+The same shortcut works for data: $\sum x_iy_i-n\bar x\bar y=122-5\cdot6\cdot5=-28$.
+
+## The rules of calculation
+
+All rules follow from the definition by multiplying out.
+
+- $\mathrm{Cov}(X,X)=\mathrm{Var}(X)$. The variance is a special case.
+- $\mathrm{Cov}(X,Y)=\mathrm{Cov}(Y,X)$.
+- $\mathrm{Cov}(X+c,Y)=\mathrm{Cov}(X,Y)$, because a constant does not change the deviations.
+- $\mathrm{Cov}(aX+bY,Z)=a\mathrm{Cov}(X,Z)+b\mathrm{Cov}(Y,Z)$. One may multiply out covariances like brackets.
+
+From the last rule we get the variance of any weighted sum:
 
 $$
-s_{XY} = \frac{1}{3 - 1} \times 4 = \frac{1}{2} \times 4 = 2
+\mathrm{Var}(aX+bY)=a^2\mathrm{Var}(X)+b^2\mathrm{Var}(Y)+2ab\mathrm{Cov}(X,Y) .
 $$
 
-Interpretation:
+With $a=1$ and $b=-1$ it gives the variance of a difference, where the covariance is subtracted. This is why a comparison before and after on the *same* patients is more precise than one on two separate groups. Two measurements of one person have a positive covariance, and it is removed from the variance of the difference.
 
-- The positive covariance of $2$ indicates that $X$ and $Y$ tend to increase together.
-- The table also shows $Y=2X$ exactly. Covariance by itself does not certify that a relationship is perfect: the value $2$ must be considered alongside $s_X=1$ and $s_Y=2$. Their product equals the covariance, giving the correlation of one calculated below.
+## What dependence does to sums and means
 
-### Step 6: Calculate the Variances (Optional)
-
-For completeness, calculate the variances of $X$ and $Y$:
-
-#### Variance of $X$
+Suppose you can own a share $w$ of the ice cream business and a share $1-w$ of the umbrella business. How should you divide, if you want steady takings? The variance $7.5w^2+8.5(1-w)^2+2w(1-w)c$ is a parabola in $w$, with $c=-7$ for the kiosk. Setting its derivative to zero gives
 
 $$
-s_{XX} = \frac{1}{n - 1} \sum_{i=1}^{n} (X_i - \bar{X})^2
+w=\frac{8.5-c}{7.5+8.5-2c}=\frac{15.5}{30}\approx0.52 ,
 $$
 
-Compute $(X_i - \bar{X})^2$:
+and the variance there is $0.49$, far below that of either business.
 
-| $i$ | $X_i - \bar{X}$ | $(X_i - \bar{X})^2$ |
-|---------|----------------------|-------------------------|
-| 1       | -1                   | $(-1)^2 = 1$        |
-| 2       | 0                    | $(0)^2 = 0$         |
-| 3       | 1                    | $(1)^2 = 1$         |
+![Left: variance of a mixture for three values of the covariance; right: variance of the mean of n measurements for three correlations](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/joint_distributions_and_covariance/covariance_sums.svg)
 
-Sum:
+The left panel compares this with the same variances and other covariances. If the businesses were unrelated, the best mixture would have the variance 4.0, half that of one business. If they moved together, mixing would gain almost nothing. The advice not to put all eggs in one basket is advice about covariances.
+
+The right panel shows the same effect for a mean. Take $n$ measurements with equal variance $\sigma^2$, and let every pair have the covariance $\rho\sigma^2$. The variance of the sum contains $n$ variances and $n(n-1)$ covariances. Divide by $n^2$ to get that of the mean:
 
 $$
-\sum_{i=1}^{n} (X_i - \bar{X})^2 = 1 + 0 + 1 = 2
+\mathrm{Var}(\bar X)=\frac{n\sigma^2+n(n-1)\rho\sigma^2}{n^2}=\frac{\sigma^2}n\bigl(1+(n-1)\rho\bigr) .
 $$
 
-Compute variance:
+For independent measurements this is the familiar $\sigma^2/n$. With $\rho=0.2$, ten measurements have the variance $0.28\sigma^2$, the same as 3.6 independent ones. More of them do not help much, since the variance never falls below $\rho\sigma^2$. Pupils of one class, days of one week, or neighbouring places on a map are correlated in this way, and whoever treats them as independent believes in a precision that is not there.
+
+## How large can it be?
+
+Is $-7$ a strong relation? The number alone does not say. In euros instead of tens of euros every deviation is 10 times as large and the covariance is $-700$. Its unit is the product of both units.
+
+There is a natural yardstick. For every number $t$ the variance of $Y-tX$ cannot be negative:
 
 $$
-s_{XX} = \frac{1}{2} \times 2 = 1
+0\leq\mathrm{Var}(Y-tX)=\mathrm{Var}(Y)-2t\mathrm{Cov}(X,Y)+t^2\mathrm{Var}(X) .
 $$
 
-#### Variance of $Y$
-
-Similarly, compute $(Y_i - \bar{Y})^2$:
-
-| $i$ | $Y_i - \bar{Y}$ | $(Y_i - \bar{Y})^2$ |
-|---------|----------------------|-------------------------|
-| 1       | -2                   | $(-2)^2 = 4$        |
-| 2       | 0                    | $(0)^2 = 0$         |
-| 3       | 2                    | $(2)^2 = 4$         |
-
-Sum:
+The right side is smallest at $t=\mathrm{Cov}(X,Y)/\mathrm{Var}(X)$. Inserting this value gives
 
 $$
-\sum_{i=1}^{n} (Y_i - \bar{Y})^2 = 4 + 0 + 4 = 8
+\mathrm{Var}(Y)-\frac{\mathrm{Cov}(X,Y)^2}{\mathrm{Var}(X)}\geq0,\qquad\text{that is}\qquad|\mathrm{Cov}(X,Y)|\leq\sigma_X\sigma_Y .
 $$
 
-Compute variance:
+This is the *Cauchy-Schwarz inequality*. For the kiosk the limit is $\sqrt{7.5\cdot8.5}=7.98$, so $-7$ is close to the most negative value possible. The quotient $-7/7.98=-0.877$ no longer has a unit. It is the [correlation](https://github.com/djeada/Statistics-Notes/blob/main/notes/joint_distributions_and_covariance/correlation.md), the subject of the next note.
 
-$$
-s_{YY} = \frac{1}{2} \times 8 = 4
-$$
+The best $t$ deserves a second look. It is $-7/7.5=-0.93$, and it answers the question which multiple of the ice cream takings, plus a constant, predicts the umbrella takings best. This is the slope of the [regression line](https://github.com/djeada/Statistics-Notes/blob/main/notes/regression/simple_linear_regression.md). The variance that remains, $8.5-49/7.5=1.97$, is what the line cannot explain.
 
-### Step 7: Calculate the Correlation Coefficient (Optional)
+## Zero covariance
 
-The correlation coefficient $r_{XY}$ standardizes the covariance, providing a dimensionless measure of the strength and direction of the linear relationship:
+If $X$ and $Y$ are independent, then $E[XY]=E[X]E[Y]$ and the covariance is zero. The reverse is false.
 
-$$
-r_{XY} = \frac{s_{XY}}{\sqrt{s_{XX} \times s_{YY}}} = \frac{2}{\sqrt{1 \times 4}} = \frac{2}{2} = 1
-$$
+![Left: five points on a parabola whose signed areas cancel; right: simulated points that spread out more as x grows, without a trend](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/joint_distributions_and_covariance/covariance_zero.svg)
 
-Interpretation:
+On the left $y=x^2$ for $x=-2,\ldots,2$. Whoever knows $x$ knows $y$, but the areas $-4,1,0,-1,4$ add up to zero. The falling half and the rising half cancel. On the right the mean of $y$ is always 0, but its spread grows with $x$. Here too the covariance is zero, although $x$ says a great deal about $y$. Changes in the stock market look like this: the direction of tomorrow's change is hard to predict from today, while its size is much less so.
 
-- A correlation coefficient of $1$ indicates a perfect positive linear relationship between $X$ and $Y$.
-- This makes sense since $Y = 2X$ in the dataset.
+So zero covariance means that there is no *linear* trend, and nothing more. Conversely, a covariance different from zero does not mean that the relation is a straight line.
 
-Plot:
+## Why n − 1?
 
-![Figure for Step 7: Calculate the Correlation Coefficient (Optional)](https://github.com/user-attachments/assets/85baa5bd-7459-4d06-ad4c-6c514eac3899)
+The data of the five days are a sample, and $s_{xy}$ estimates the covariance of all days. With a population of which every member is known, one would divide by its size. For a sample of independent pairs, dividing by $n$ would give values that are too close to zero on average. The reason is that the deviations are measured from the sample means, which lie closer to the data than the true means do. Written out,
 
-## Limitations of Covariance
+```math
+\sum_i(X_i-\bar X)(Y_i-\bar Y)=\sum_i(X_i-\mu_X)(Y_i-\mu_Y)-n(\bar X-\mu_X)(\bar Y-\mu_Y) .
+```
 
-I. **Scale Dependence**:
+The first sum on the right has the expectation $n\mathrm{Cov}(X,Y)$. In the last term, $\mathrm{Cov}(\bar X,\bar Y)=\mathrm{Cov}(X,Y)/n$, since only pairs from the same observation contribute. So the last term takes away one covariance, and the expectation of the whole is $(n-1)\mathrm{Cov}(X,Y)$. Dividing by $n-1$ makes the estimate right on average.
 
-- Covariance values are affected by the units of measurement of the variables.
-- For example, measuring height in meters vs. centimeters will change the covariance.
+We can check this with two customers of the café. For $n=2$ the sample covariance simplifies to $(x_1-x_2)(y_1-y_2)/2$. It is not zero only if the two differ in both purchases. One bought both things and the other nothing with probability $2\cdot0.3\cdot0.4=0.24$, which gives $+0.5$. One bought only coffee and the other only cake with probability $2\cdot0.2\cdot0.1=0.04$, which gives $-0.5$. The average is $0.12-0.02=0.10$, the true covariance. Division by $n$ would give $0.05$.
 
-II. **Comparison Difficulties**:
+Note that the individual values are $0.5$, $0$ and $-0.5$. Right on average does not mean close to the truth in small samples.
 
-- Because covariance is not standardized, comparing covariances across different datasets or variables with different scales is challenging.
-- This is why the **correlation coefficient**, which standardizes covariance, is often used.
+## The covariance matrix
 
-III. **Not a Measure of Strength**:
+For several variables, the variances and covariances are collected in a matrix, for the kiosk
 
-- The magnitude of covariance does not directly indicate the strength of the relationship.
-- A large covariance could be due to large variances rather than a strong relationship.
-- Covariance values are not bounded by a universal constant; only $|\text{Cov}(X,Y)|\le\sigma_X\sigma_Y$ holds.
+```math
+S=\begin{bmatrix}7.5&-7\\-7&8.5\end{bmatrix} .
+```
 
-IV. **Linear Relationships Only**:
+With weights $a=(a_1,a_2)$, the variance of $a_1X+a_2Y$ is the product $a^TSa$. For $a=(1,1)$ this adds up all four entries, which gives 2 again. For ten variables the formula stays as short as for two.
 
-- Covariance measures only linear relationships.
-- It does not characterize general dependence. Some nonlinear relationships have nonzero covariance, while others have zero covariance because positive and negative products cancel. A scatterplot and the joint model provide information that covariance alone cannot supply.
+Since no weighted sum has a negative variance, $a^TSa\geq0$ for every $a$. Such a matrix is called *positive semidefinite*. Hence one cannot invent covariances freely, even if each pair respects its own limit (question 3). If some weighted sum has the variance 0, one variable is an exact linear combination of the others. That becomes a problem in [multiple regression](https://github.com/djeada/Statistics-Notes/blob/main/notes/regression/multiple_regression.md). The directions of largest and smallest variance are the eigenvectors of $S$, and *principal component analysis* starts from them.
+
+Finally, a warning for data. Every point enters with its rectangle, and one far point can have a larger area than all others together. Add one festival day to the kiosk on which both stalls take 30: the covariance jumps from $-7$ to $+94$. Look at the points before you trust the number.
+
+## Questions
+
+**1.** For the kiosk, what is the covariance of the ice cream takings and the *total*? What is that of the total and the difference $x-y$? Use the rules, not the data.
+
+<details>
+<summary>Answer</summary>
+
+$\mathrm{Cov}(X,X+Y)=7.5-7=0.5$. And $\mathrm{Cov}(X+Y,X-Y)=\mathrm{Var}(X)-\mathrm{Var}(Y)=7.5-8.5=-1$, because the two mixed terms cancel. For variables with equal variances, sum and difference are always uncorrelated.
+
+</details>
+
+**2.** A sensor adds the same unknown offset to all readings of a day. How do the variance of a daily mean and the variance of the difference of two readings of the same day react?
+
+<details>
+<summary>Answer</summary>
+
+Let the offset have the variance $\tau^2$ and the remaining noise $\sigma^2$. Two readings share the offset, so their covariance is $\tau^2$. The mean of $n$ readings has the variance $\tau^2+\sigma^2/n$: the offset does not average out. In the difference of two readings it cancels, and the variance is $2\sigma^2$.
+
+</details>
+
+**3.** Three variables have variance 1, and each pair has the covariance $-0.6$. Why is that impossible? What is the smallest covariance that three such variables can share?
+
+<details>
+<summary>Answer</summary>
+
+The variance of their sum would be $3+6\cdot(-0.6)=-0.6$. It must be at least zero, so the common covariance is at least $-1/2$. Two variables can move in opposite directions. A third cannot be opposed to both.
+
+</details>
+
+**4.** A company reports that advertising and sales have the covariance 5000, while price and sales have $-2$. Is advertising the more important factor?
+
+<details>
+<summary>Answer</summary>
+
+The numbers cannot be compared. Advertising may be measured in euros and price in euros per piece, and advertising may vary by thousands while the price varies by cents. If $\sigma$ is 2 for the price and 1 for the sales, $-2$ is even the largest possible relation. Divide by the standard deviations first. And even a correlation would not say what happens if the price is changed.
+
+</details>
+
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/joint_distributions_and_covariance/covariance.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/joint_distributions_and_covariance/covariance.ipynb).

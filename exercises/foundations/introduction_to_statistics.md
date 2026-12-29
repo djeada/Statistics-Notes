@@ -1,77 +1,137 @@
 # Introduction to Statistics: Exercises
 
-Practice for the note [Introduction to Statistics](../../notes/foundations/introduction_to_statistics.md).
+These problems belong to the note [Introduction to Statistics](https://github.com/djeada/Statistics-Notes/blob/main/notes/foundations/introduction_to_statistics.md). The [notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/foundations/introduction_to_statistics.ipynb) lets you repeat its surveys on the computer.
 
-## Problems
+## 1. The running club's table
 
-1. **Variable types.** Classify each variable as nominal, ordinal, discrete numerical, or continuous numerical: (a) blood type, (b) number of siblings, (c) customer satisfaction on the scale poor/fair/good/excellent, (d) time to run 5 km, (e) postal code, (f) number of defects per batch.
+A running club keeps a table with these columns: bib number, shirt size (S, M, L, XL), number of races so far, time over 5 km in seconds, finishing place, postcode. What type is each variable? And which of these sentences make sense?
 
-2. **Parameter or statistic.** A factory produces 5,000 bulbs in a day. An inspector tests 50 of them and finds a mean lifetime of 1,180 hours with 3 defective bulbs. Identify the population, the sample, two statistics, and a parameter that could be estimated.
+(a) "The mean shirt size is 2.3." (b) "At least half of the members wear L or XL." (c) "The runner in place 4 was twice as slow as the runner in place 2." (d) "Anna needed 10% less time than Ben." (e) "The mean bib number of the women is lower than that of the men."
 
-3. **Identifying bias.** Name the main source of bias in each scenario: (a) a phone-in poll about a TV show; (b) a survey of mutual-fund performance that includes only funds still operating today; (c) 40% of mailed questionnaires are returned, mostly by people with strong opinions; (d) a scale that always reads 2 kg too high.
+<details>
+<summary>Solution</summary>
 
-4. **Sampling designs.** A school has 1,000 students: 600 undergraduates and 400 graduate students. (a) How many of each should a proportional stratified sample of 100 contain? (b) For a systematic sample of 50 students, what is the sampling interval $k$?
+Bib number and postcode are nominal: names made of digits. Shirt size and finishing place are ordinal. The number of races is numerical and discrete, the time numerical and continuous, although it is recorded in whole seconds.
 
-5. **Estimating.** Five randomly selected adults have incomes (in thousands) $42,55,48,61,39$. Compute the sample mean and sample standard deviation. In a separate survey, 18 of 120 respondents said they use public transport; compute $\hat p$.
+(b) and (d) make sense. An order is enough for (b), and times have a real zero, so that ratios mean something. (a) pretends that the step from S to M is as large as the step from L to XL. (c) treats places like times. The runner in place 4 may have arrived one second after the runner in place 2. (e) says something only if the numbers were given out in some order, for example by date of registration.
 
-6. **Explanatory and response.** A study records weekly hours of exercise and resting heart rate for 200 adults. Identify the explanatory and response variables. If the data are observational and heavier exercisers also tend to be younger, what is the role of age?
+</details>
 
-7. **Random assignment.** An agronomist has 12 plots and wants to give fertilizer to exactly 6 of them chosen at random. How many different assignments are possible? What is the probability that a particular set of 6 plots receives fertilizer?
+## 2. Which way does it lean?
 
-8. **Sampling versus assignment.** Explain the difference between random sampling and random assignment, and say which one supports generalization to a population and which supports causal conclusions.
+Each of these numbers is biased. Say why, and whether it is probably too high or too low.
 
-## Solutions
+(a) A bank reports the mean return over ten years of all its funds that exist today. (b) A radio station asks listeners to call in and say whether the new parking fee is a scandal. (c) A tailor measures a table of 150 cm with a cloth tape that has stretched by 2%. (d) A doctor asks patients how many glasses of wine they drink in a week.
 
-### Solution 1
+<details>
+<summary>Solution</summary>
 
-(a) Nominal: categories without order.
-(b) Discrete numerical: counts $0,1,2,\ldots$.
-(c) Ordinal: ordered categories with unequal or unknown spacing.
-(d) Continuous numerical: any value in an interval (recorded with finite precision).
-(e) Nominal: it is an identifier made of digits, and arithmetic on it is meaningless.
-(f) Discrete numerical: a count.
+(a) Too high. Poor funds are closed or merged into others, so the survivors look better than the typical fund that a customer could have bought ten years ago (survivorship bias).
 
-### Solution 2
+(b) The share of angry people is too high. Those who do not mind the fee do not bother to call.
 
-- Population: all 5,000 bulbs produced that day (or the production process).
-- Sample: the 50 bulbs tested.
-- Statistics: the sample mean $\bar{x}=1180$ hours and the sample proportion defective $\hat p=3/50=0.06$.
-- Parameters estimated: the population mean lifetime $\mu$ and the population proportion defective $p$.
+(c) Too low. On a stretched tape the marks lie further apart, so fewer of them fit along the table. It reads $150/1.02=147.1$ cm (measurement bias), and repeating the measurement does not help.
 
-### Solution 3
+(d) Probably too low, because people like to please their doctor. This is measurement bias too.
 
-(a) Selection (self-selection, voluntary response) bias: those who call in differ from the audience.
-(b) Survivorship bias: failed funds are missing, so performance looks better than it was.
-(c) Non-response bias: respondents differ systematically from non-respondents.
-(d) Measurement bias: the instrument systematically produces values different from the true quantity.
+</details>
 
-### Solution 4
+## 3. Two tables, two answers
 
-(a) Proportional allocation: $100\cdot\frac{600}{1000}=60$ undergraduates and $100\cdot\frac{400}{1000}=40$ graduate students.
-(b) $k=\frac{N}{n}=\frac{1000}{50}=20$: choose a random start between 1 and 20 and take every 20th student.
+In a random sample of 200 adults, those who exercise have a lower resting pulse:
 
-### Solution 5
+| | exercise: number | mean pulse | no exercise: number | mean pulse |
+|---|--:|--:|--:|--:|
+| under 50 | 80 | 64 | 20 | 66 |
+| 50 and over | 20 | 72 | 80 | 74 |
 
-Mean: $\bar{x}=\frac{42+55+48+61+39}{5}=\frac{245}{5}=49$.
+Compare the mean pulse of all who exercise with that of all who do not, and then within each age group. Why do the answers differ? Is the second one the effect of exercise? (The data are invented.)
 
-Deviations: $-7,\;6,\;-1,\;12,\;-10$. Squares: $49,36,1,144,100$, sum $=330$.
+<details>
+<summary>Solution</summary>
 
-$$s^2=\frac{330}{4}=82.5,\qquad s=\sqrt{82.5}\approx9.08.$$
+Together, those who exercise have a mean of $(80\cdot64+20\cdot72)/100=65.6$, the others $(20\cdot66+80\cdot74)/100=72.4$. The difference is 6.8 beats per minute. Within each age group it is only 2.
 
-Proportion: $\hat p=\frac{18}{120}=0.15$.
+Age is a confounder. The older people have a higher pulse, and most of them do not exercise. So the first comparison is mostly one between young and old, and 4.8 of the 6.8 beats come from that.
 
-### Solution 6
+The second comparison is fairer, but still no proof. Somebody with a weak heart may avoid exercise for that very reason. The sample was drawn at random, which lets us speak about all adults. Exercise was not assigned at random, so we cannot speak about causes.
 
-Explanatory variable: weekly hours of exercise. Response variable: resting heart rate. Age is a potential **confounder**: it is associated with both exercise (explanatory) and heart rate (response), so an observed association cannot be attributed to exercise alone without adjusting for age or randomizing.
+</details>
 
-### Solution 7
+## 4. The silent six hundred
 
-The number of ways to choose 6 plots out of 12 is
+A town asks 1,000 randomly chosen inhabitants whether it should build a swimming pool. Only 400 answer, and 260 of them say yes. The council reports "65% in favour".
 
-$$\binom{12}{6}=\frac{12!}{6!\,6!}=\frac{12\cdot11\cdot10\cdot9\cdot8\cdot7}{6\cdot5\cdot4\cdot3\cdot2\cdot1}=\frac{665{,}280}{720}=924.$$
+(a) What can be said about the 1,000 people without assuming anything about the silent ones? (b) The town now picks 60 of the 600 silent people at random and visits them until all have answered. 21 say yes. What is the estimate now?
 
-Under random assignment each is equally likely, so a particular set has probability $1/924\approx0.00108$.
+<details>
+<summary>Solution</summary>
 
-### Solution 8
+(a) If all 600 silent people are against the pool, 26% of the 1,000 are in favour. If all are for it, it is $860/1000$ or 86%. The data allow everything in between, and the 65% assumes that the silent people think like the others.
 
-Random **sampling** determines who enters the study; it supports generalizing from the sample to the population (external validity). Random **assignment** determines which treatment each participant receives; it balances confounders across groups and supports causal conclusions about the treatment (internal validity). A study can have one without the other.
+(b) Among the 60 visited people the share is $21/60=0.35$. They are a random sample of the silent group, so they may speak for it:
+
+```math
+\frac{260+0.35\cdot600}{1000}=\frac{260+210}{1000}=0.47 .
+```
+
+This is an estimate of the parameter $p$, the share of supporters in the whole town. The majority is gone. People who want a pool had a reason to answer. Sixty visits did what another 10,000 letters could not have done. The 47% has a sampling error of its own, mainly because 60 people stand for 600.
+
+</details>
+
+## 5. Every twentieth name
+
+A school has 1,000 pupils in 50 classes of 20. In the register the classes follow one another, and in each class the class speaker comes first. To estimate the share of speakers, somebody picks a random start between 1 and 20 and then takes every 20th name. What results are possible, and with which probabilities? Is the method biased? Is it good?
+
+<details>
+<summary>Solution</summary>
+
+With start 1 (probability $1/20$) the sample consists of the 50 speakers, and the estimate is 1. With any other start it contains no speaker, and the estimate is 0. The average over all starts is
+
+```math
+\frac1{20}\cdot1+\frac{19}{20}\cdot0=0.05 .
+```
+
+This is the true share, $50/1000$. So the method is unbiased, and it is useless, because no single result is anywhere near the truth. The interval of 20 fits exactly the rhythm of the list. Shuffling the register first would cure it. For a question that has nothing to do with the position in the class, such as the way to school, the same sample would be fine.
+
+</details>
+
+## 6. Twelve plots by the river
+
+An agronomist wants to test a fertilizer. She has 12 plots and draws 6 of them by lot. Four of the plots lie near the river, where everything grows better.
+
+(a) How many assignments are possible? (b) What is the probability that all four river plots get the same treatment? (c) How can she rule that out and still draw lots, and how many assignments are left?
+
+<details>
+<summary>Solution</summary>
+
+(a) $\binom{12}{6}=924$, all equally likely.
+
+(b) If all four river plots are fertilized, the other two fertilized plots come from the remaining eight: $\binom82=28$ ways. There are just as many ways to have no river plot fertilized. The probability is $56/924=0.061$, about one in sixteen. In that case the fertilizer and the river could not be told apart.
+
+(c) She can draw lots separately: 2 of the 4 river plots and 4 of the 8 dry ones. That leaves $\binom42\binom84=6\cdot70=420$ assignments, and in each of them the river helps both groups equally. What she knows about the plots she need not leave to luck.
+
+</details>
+
+## 7. Waiting for the bus
+
+A bus is supposed to come every 10 minutes. In fact the gaps alternate between 5 and 15 minutes. The company says: "The mean gap is 10 minutes, so you wait 5 minutes on average." You arrive at a random moment. How long do you wait on average? Express the result by the mean $\mu$ and the variance $\sigma^2$ of the gaps.
+
+<details>
+<summary>Solution</summary>
+
+A long gap catches more passengers. In every 20 minutes, 15 belong to the long gap, so you arrive in it with probability $3/4$. Within a gap you wait half of it on average:
+
+```math
+\frac34\cdot7.5+\frac14\cdot2.5=6.25\ \text{minutes}.
+```
+
+In general, a gap of length $x$ is met with a probability proportional to $x$. That is the gym door of the note, and there the mean was $\mu+\sigma^2/\mu$. You wait half of it:
+
+```math
+\frac12\left(\mu+\frac{\sigma^2}{\mu}\right)=\frac12\left(10+\frac{25}{10}\right)=6.25 .
+```
+
+The company is right only if $\sigma^2=0$, when all gaps are equal. If $\sigma^2>\mu^2$, you even wait longer on average than the mean gap. The company averages over gaps, the passengers over minutes.
+
+</details>

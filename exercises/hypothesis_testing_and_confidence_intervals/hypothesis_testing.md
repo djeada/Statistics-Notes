@@ -1,96 +1,132 @@
 # Hypothesis Testing: Exercises
 
-These problems accompany the note **[Hypothesis Testing](../../notes/hypothesis_testing_and_confidence_intervals/hypothesis_testing.md)**. Worked solutions are in the [Solutions](#solutions) section, and every number was checked in Python (see `scripts/hypothesis_testing_and_confidence_intervals/t_test.py` and `p_value.py`).
+These problems belong to the note [Hypothesis Testing](https://github.com/djeada/Statistics-Notes/blob/main/notes/hypothesis_testing_and_confidence_intervals/hypothesis_testing.md). There is also a [notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/hypothesis_testing_and_confidence_intervals/hypothesis_testing.ipynb).
 
-## Problems
+## 1. Four faulty pairs
 
-**1. Setting up hypotheses.** State $H_0$ and $H_a$ (and whether the test is left-, right-, or two-tailed) for:
-(a) A bakery claims loaves weigh 500 g on average; an inspector suspects they are underweight.
-(b) A teacher wants to know whether a new curriculum changes the mean score from the historical 72.
-(c) A website owner wants evidence that a redesign raises the conversion rate above 4%.
+Each of these pairs of hypotheses has a mistake. Find it and correct it.
 
-**2. One-sample z-test.** IQ scores in a population have $\sigma=15$. A sample of $n=36$ students has mean $104.5$. Test $H_0:\mu=100$ against $H_a:\mu\ne100$ at $\alpha=0.05$.
+(a) An inspector suspects that loaves weigh less than the promised 500 g: $H_0:\bar x=500$, $H_1:\bar x<500$.
 
-**3. One-sample t-test (left-tailed).** A delivery service promises a mean of 10 minutes. In $n=12$ deliveries the mean was $9.2$ minutes with $s=1.5$. Test $H_0:\mu=10$ against $H_a:\mu<10$ at $\alpha=0.05$. ($t_{0.05,11}=-1.796$.)
+(b) A school asks whether a new timetable changes the average mark of 72: $H_0:\mu\neq72$, $H_1:\mu=72$.
 
-**4. Two-sample t-test and effect size.** Group 1 ($n_1=15$) has $\bar x_1=52$, $s_1=8$; group 2 ($n_2=15$) has $\bar x_2=47$, $s_2=10$. Assume equal variances.
-(a) Test $H_0:\mu_1=\mu_2$ against a two-sided alternative at $\alpha=0.05$ ($t_{0.975,28}=2.048$).
-(b) Compute Cohen's $d$.
+(c) A shop hopes that a new page raises the share of buyers above 4%: $H_0:p=0.04$, $H_1:p=0.05$.
 
-**5. Paired t-test.** Eight patients' systolic blood pressure dropped by $3,\ 5,\ -1,\ 4,\ 2,\ 6,\ 0,\ 3$ mmHg after treatment (before minus after). Test whether the mean drop is different from zero at $\alpha=0.05$ ($t_{0.975,7}=2.365$).
+(d) A doctor compares two drugs: $H_0$: "the difference is not significant".
 
-**6. Two proportions.** In a trial, 45 of 200 users on design A and 30 of 180 on design B clicked. Test $H_0:p_A=p_B$ against the two-sided alternative using the pooled $z$-test.
+<details>
+<summary>Solution</summary>
 
-**7. Statistical versus practical significance.** A study of $n=10{,}000$ finds a sample mean $0.5$ units above $\mu_0$, with $s=10$. Test $H_0:\mu=\mu_0$ two-sided and compute the effect size. Interpret.
+(a) Hypotheses are about the population. The sample mean will be known, and nobody needs to test it. Right: $H_0:\mu=500$, $H_1:\mu<500$.
 
-**8. Interpretation.** A one-sided test yields $p=0.03$. Which statements are valid?
-(a) The probability that $H_0$ is true is $3\%$.
-(b) If $H_0$ were true, results at least this extreme would occur about 3% of the time.
-(c) The effect must be large.
-(d) At $\alpha=0.01$ we would not reject.
+(b) The roles are exchanged. $H_0$ must be the exact statement, because the reference distribution is calculated from it. Right: $H_0:\mu=72$, $H_1:\mu\neq72$.
 
-## Solutions
+(c) The shop would be happy about 6% too, and 4.5% would also count. Right: $H_0:p\leq0.04$, $H_1:p>0.04$. The value 0.05 is useful when planning the number of visitors.
 
-**1.**
-(a) $H_0:\mu=500$ (or $\mu\ge500$), $H_a:\mu<500$. Left-tailed.
-(b) $H_0:\mu=72$, $H_a:\mu\ne72$. Two-tailed.
-(c) $H_0:p=0.04$ (or $p\le0.04$), $H_a:p>0.04$. Right-tailed.
+(d) Significance is a property of the result, not of the drugs. Right: $H_0:\mu_1=\mu_2$.
 
-**2.** The standard error is $15/\sqrt{36}=2.5$ and
+</details>
 
-$$
-z=\frac{104.5-100}{2.5}=1.80.
-$$
+## 2. Under ten minutes
 
-The two-sided p-value is $2P(Z\ge1.80)=2(0.0359)=0.0719$. Since $0.0719>0.05$ (equivalently $1.80<1.96$), we fail to reject $H_0$: the data do not provide sufficient evidence at the 5% level that the mean differs from 100.
+A courier service advertises that its deliveries take less than ten minutes on average. Twelve deliveries took 9.2 minutes on average with $s=1.5$. Test the claim one-sided and two-sided at the level 0.05, and give the 95% interval ($t_{0.975,11}=2.201$). The manager had planned a two-sided test, and after seeing the data he reports the one-sided one. What do you say?
 
-**3.** $SE=1.5/\sqrt{12}=0.4330$ and
+<details>
+<summary>Solution</summary>
 
-$$
-t=\frac{9.2-10}{0.4330}=-1.848,\qquad df=11.
-$$
+The estimated standard error is $1.5/\sqrt{12}=0.433$ minutes, so $t=(9.2-10)/0.433=-1.85$ with 11 degrees of freedom. The one-sided p-value is 0.046 and the two-sided one 0.092. The interval is $9.2\pm2.201\cdot0.433$, from 8.25 to 10.15 minutes.
 
-Since $-1.848<-1.796$, we reject $H_0$. The left-tail p-value is $P(T_{11}\le-1.848)\approx0.046$. There is evidence at the 5% level that the mean delivery time is below 10 minutes (the result is borderline).
+The planned test does not reject. With the change of plan the manager gives himself the 5% on the side where the data already are. If he does this whenever it helps, his false alarm rate is 10%. If the advertisement had been the question from the start, the one-sided test would have been legitimate, and even then 0.046 would be thin.
 
-**4.**
-(a) The pooled standard deviation is
+The interval is the same for both. The average may be 8.3 minutes or just above 10. Twelve deliveries are too few to advertise with.
 
-$$
-s_p=\sqrt{\frac{14(64)+14(100)}{28}}=\sqrt{82}=9.055.
-$$
+</details>
 
-Then $SE=s_p\sqrt{2/15}=9.055(0.3651)=3.307$ and
+## 3. Two buttons
 
-$$
-t=\frac{52-47}{3.307}=1.512,\qquad df=28.
-$$
+Of 200 visitors who saw button A, 45 clicked. Of 180 who saw button B, 30 did. Test $H_0:p_A=p_B$ with the common standard error, and give a 95% interval for the difference. The designer of B says: "No difference, so we can take B." Is he right?
 
-Since $1.512<2.048$, we fail to reject $H_0$ (two-sided $p\approx0.142$).
+<details>
+<summary>Solution</summary>
 
-(b) $d=\dfrac{5}{9.055}=0.552$, a medium effect by convention. The study simply lacks power to detect it with 15 per group.
+The shares are $\hat p_A=0.225$ and $\hat p_B=0.167$. If both buttons are equally good, the best estimate of the common share is $75/380=0.197$, and
 
-**5.** The differences have mean $\bar d=22/8=2.75$ and standard deviation $s_d=2.375$. Then $SE=2.375/\sqrt8=0.840$ and
+```math
+z=\frac{0.225-0.167}{\sqrt{0.197\cdot0.803\left(\frac1{200}+\frac1{180}\right)}}=\frac{0.058}{0.041}=1.43,
+```
 
-$$
-t=\frac{2.75}{0.840}=3.274,\qquad df=7.
-$$
+with the two-sided p-value 0.15. For the interval we no longer assume equal shares. The standard error is again 0.041, and the interval goes from $-0.02$ to 0.14.
 
-Since $3.274>2.365$, we reject $H_0$ (two-sided $p\approx0.014$): the mean change in blood pressure is different from zero.
+So $H_0$ is not rejected, but the designer is wrong. A may be better by 14 percentage points, which would nearly double the clicks, while B can hardly be better by more than 2. Whoever has to decide today should take A. Whoever can wait should collect more visitors.
 
-**6.** $\hat p_A=0.225$, $\hat p_B=0.1667$, pooled $\hat p=75/380=0.1974$. Then
+</details>
 
-$$
-SE=\sqrt{0.1974(0.8026)\left(\tfrac1{200}+\tfrac1{180}\right)}=0.0409,
-\qquad
-z=\frac{0.225-0.1667}{0.0409}=1.43.
-$$
+## 4. Significant here, not significant there
 
-The two-sided p-value is $2P(Z\ge1.43)\approx0.154>0.05$. We fail to reject $H_0$: no convincing evidence that the click rates differ.
+In a trial the treated group improved by 6 points on average, with a standard error of 2.4. The untreated group improved by 3.5 points, also with a standard error of 2.4. The report says: "The treated patients improved significantly ($p=0.012$), the untreated ones did not ($p=0.14$). The treatment works." Find the mistake, and carry out the right test.
 
-**7.** $SE=10/\sqrt{10000}=0.1$, so $t=0.5/0.1=5.0$ with 9,999 degrees of freedom and $p\approx6\times10^{-7}$. Highly significant. But Cohen's $d=0.5/10=0.05$, far below the "small" benchmark of $0.2$. With a huge sample even a trivial shift is statistically significant; whether $0.5$ units matters is a substantive question.
+<details>
+<summary>Solution</summary>
 
-**8.**
-(a) Invalid. The p-value is computed assuming $H_0$ and is not the probability that $H_0$ is true.
-(b) Valid. This is the definition of a p-value.
-(c) Invalid. A small p-value reflects both effect size and sample size.
-(d) Valid. Since $0.03>0.01$, we fail to reject at $\alpha=0.01$.
+Both p-values are correct: $6/2.4=2.5$ and $3.5/2.4=1.46$ standard errors. But each compares a group with its own beginning. The question is whether one group improved more than the *other*, and this needs a test of the difference:
+
+```math
+z=\frac{6-3.5}{\sqrt{2.4^2+2.4^2}}=\frac{2.5}{3.4}=0.74,\qquad p=0.46 .
+```
+
+The 95% interval for the effect of the treatment goes from $-4.2$ to 9.2 points. The data say almost nothing about it.
+
+One p-value fell just below the border and the other above it, though the results themselves are close together. The untreated group is there to show how much patients improve anyway.
+
+</details>
+
+## 5. Help for the weakest
+
+In a school the marks of two tests are normally distributed with the same mean and a standard deviation of 10 points, and their correlation is 0.6. The weakest 10% in the first test get extra lessons. In the second test they are 7 points better on average, with a tiny p-value in the paired t test. How much would they have gained *without* extra lessons? (The lowest 10% of a normal distribution lie on average 1.75 standard deviations below the mean.)
+
+<details>
+<summary>Solution</summary>
+
+In the first test the group is $1.75\cdot10=17.5$ points below the average. With a correlation of 0.6 one expects it to be only $0.6\cdot17.5=10.5$ points below in the second. That is a gain of 7 points, without any lesson.
+
+The group was chosen *because* its first result was low. A low result is partly lack of skill, which remains, and partly bad luck, which does not. This is called *regression to the mean*. The paired t test rejects correctly: the change is real. But "the mean difference is zero" was the wrong null hypothesis for the question whether the lessons helped.
+
+The remedy is a comparison group. Choose the weakest 20% and let lots decide which half gets the lessons. Both halves will move towards the mean, and the lessons must show up as a difference between them.
+
+</details>
+
+## 6. Three against four
+
+Three plants with a new soil grew 14, 15 and 90 cm, four plants with the old soil 3, 5, 6 and 8 cm. Welch's t test gives $p=0.31$. Carry out a rank test: if the soil does not matter, every choice of three of the seven ranks is equally likely for the new soil. Why does the t test see so little? And how large must two equal groups be so that a two-sided rank test can reach 0.05 at all?
+
+<details>
+<summary>Solution</summary>
+
+The new soil has the three highest ranks. There are $\binom73=35$ possible sets of three ranks, and one of them is this extreme. On the other side there is also one, the three lowest. So the two-sided p-value is $2/35=0.057$.
+
+For the t test the plant of 90 cm raises the mean, but it raises the standard deviation even more, and $t$ becomes small. For the ranks, 90 is simply the largest value, and 16 would have done as well.
+
+Two groups of three allow $\binom63=20$ sets, and the smallest two-sided p-value is $2/20=0.10$. Two groups of four allow 70, and $2/70=0.029$. So four per group is the minimum.
+
+</details>
+
+## 7. From t to the size of the effect
+
+An article reports only "t = 1.51, 15 people per group, not significant". Show that for two groups of equal size $n$ the pooled t statistic and Cohen's $d$ are connected by $t=d\sqrt{n/2}$. Calculate $d$. About how many people per group would have made the same $d$ significant? Would you plan the next study with this number?
+
+<details>
+<summary>Solution</summary>
+
+With $n_1=n_2=n$ the estimated standard error is $s_p\sqrt{\frac1n+\frac1n}=s_p\sqrt{2/n}$, so
+
+```math
+t=\frac{\bar x_1-\bar x_2}{s_p\sqrt{2/n}}=d\thinspace\sqrt{\frac n2} .
+```
+
+Here $d=1.51/\sqrt{7.5}=0.55$, a medium effect by the usual labels. "Not significant" ($p=0.14$) did not mean "small".
+
+The t quantile is about 2 for such sizes, so we need $\sqrt{n/2}\geq2/0.55$ or $n\approx26$. The exact quantile gives 27 per group.
+
+For the next study this is too few. The new $d$ will scatter around the true one, and even if that is 0.55, half of all studies with 27 people per group would fall short. The note on [type I and type II errors](https://github.com/djeada/Statistics-Notes/blob/main/notes/hypothesis_testing_and_confidence_intervals/type_i_and_type_ii_errors.md) shows how to plan with a margin.
+
+</details>

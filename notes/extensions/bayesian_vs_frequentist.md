@@ -1,352 +1,238 @@
 # Bayesian vs Frequentist Statistics
 
-Bayesian and frequentist statistics are two major approaches to statistical inference. Both use sample data to learn about an underlying population or data-generating process, but they differ in how they interpret probability, represent uncertainty, and draw conclusions about unknown parameters.
+A new player joins a basketball club. In his first training he takes 12 free throws and hits 9. The coach wants to know how good he is, and asks two statisticians.
 
-The frameworks differ in what their probability statements refer to. In both, the observations arise from a model and the observed dataset is fixed once recorded. Frequentist calibration then considers hypothetical repetitions of the sampling procedure; Bayesian updating conditions on this dataset to describe uncertainty in unknown quantities. The following comparison is about these inferential roles, rather than a claim that only one framework regards the original data as random:
+The first one says: "My best estimate is 75%. An interval from 43% to 95% is compatible with these shots." The second says: "I know the other players of this club, and most of them hit about half of their throws. So I expect about 58% from him, and with probability 95% his rate lies between 42% and 74%."
 
-| Aspect                    | Frequentist                                             | Bayesian                                                             |
-| ------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------- |
-| Unknown parameter         | Fixed but unknown                                       | Represented by a probability distribution                            |
-| Probability               | Long-run behavior of repeated experiments               | Quantifies uncertainty given a model and available information       |
-| Prior information         | Not represented through a prior distribution            | Encoded through a prior distribution                                 |
-| Main inferential output   | Point estimates, confidence intervals, hypothesis tests | Posterior distributions, credible intervals, posterior probabilities |
-| Data in inference | Repeated datasets define calibration of procedures | The observed dataset conditions the posterior |
-| Parameter uncertainty     | Described through sampling procedures                   | Described directly by the posterior distribution                     |
+They have seen the same twelve throws. (Players and throws are made up.) Neither has miscalculated. They differ in what they mean by probability, and therefore in what they are willing to say about the player. The first is a *frequentist*, the second a *Bayesian*. This note lets both answer the same questions about the same data, and then looks at what exactly each of them has promised.
 
-Neither framework is universally better. The appropriate choice depends on the problem, the model, the available information, and the type of conclusion we want to make.
+## What they agree on
 
-## Frequentist Statistics
-
-- Frequentist statistics treats population parameters as fixed but unknown quantities. For example, a population mean $\mu$ has one true value, even though we may not know what that value is.
-- Uncertainty comes from the fact that different random samples would produce different estimates.
-- Confidence intervals are constructed using procedures with a specified long-run coverage rate. For example, a 95% confidence interval is produced by a method that, under repeated sampling and the model assumptions, would contain the true parameter in 95% of repetitions.
-- Hypothesis testing evaluates how compatible the observed data are with a specified null hypothesis.
-
-A frequentist does not normally assign a probability distribution to a fixed parameter itself. Instead, probability statements describe the behavior of data, estimators, and procedures under repeated sampling.
-
-### Mathematical Foundations
-
-In the frequentist interpretation, probability is connected to the long-run frequency of events under repeated trials. For example, if a fair coin is tossed many times, the proportion of heads is expected to approach $0.5$.
-
-An estimator such as the sample mean $\bar{x}$ or sample proportion $\hat p$ varies from sample to sample. Its **sampling distribution** describes this variation and forms the basis of standard errors, confidence intervals, and hypothesis tests.
-
-In hypothesis testing, a test statistic measures how far the observed data depart from what would typically be expected under the null hypothesis.
-
-The **p-value** is the probability, assuming the null hypothesis and the statistical model are correct, of obtaining a test statistic at least as extreme as the one observed.
-
-It is important that:
+Let $p$ be the rate at which the player hits in the long run. If the throws are independent and $p$ stays the same, the probability of 9 hits in 12 throws is [binomial](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/discrete/binomial_distribution.md):
 
 $$
-\text{p-value} \neq P(H_0 \mid \text{data})
+L(p)=\binom{12}{9}p^9(1-p)^3=220p^9(1-p)^3 .
 $$
 
-A p-value does not give the probability that the null hypothesis is true.
+Seen as a function of $p$ with the data held fixed, this is the *likelihood*. It says how well each value of $p$ explains what happened. A player with $p=0.5$ produces exactly this result in 5.4% of all series, a player with $p=0.7$ in 24%. The likelihood is largest where the derivative of $9\log p+3\log(1-p)$ vanishes. This is where $9/p=3/(1-p)$, so at $p=9/12=0.75$.
 
-### Advantages
+Both statisticians use this function. The question is what else is needed to get from "explains the data well" to "is probably true".
 
-- Frequentist methods provide well-established procedures with known long-run operating properties, such as confidence-interval coverage and error rates.
-- Many standard frequentist models have efficient analytical solutions and are computationally inexpensive.
-- Frequentist methods are widely used and supported by mature statistical theory, software, and reporting conventions.
-- With sufficient data and an appropriate model, estimates are often relatively insensitive to subjective modeling choices.
+## The frequentist's answer
 
-### Limitations
+For the frequentist, a probability is a frequency in many repetitions. The throws can be repeated, so they have probabilities. The player's rate is a fixed number that we do not know. It is what it is, and to say "the rate is above 0.5 with probability 90%" makes no sense in this language.
 
-- Confidence intervals and p-values are frequently misinterpreted because their definitions depend on hypothetical repeated sampling rather than direct probability statements about parameters.
-- Standard methods may perform poorly with very small samples, parameters near boundaries, or strongly non-normal data unless more appropriate procedures are used.
-- Prior scientific information is not incorporated through a probability distribution in the standard frequentist framework.
-- A binary "reject" or "fail to reject" decision can hide important information about effect size, uncertainty, and practical significance if hypothesis testing is used in isolation.
+So she asks how good her *method* is. The rule "divide hits by throws" gives 0.75 here and would scatter around the true $p$ in repetitions. For the interval she uses a rule that catches the true value in at least 95% of all series, whatever $p$ may be. The [exact interval](https://github.com/djeada/Statistics-Notes/blob/main/notes/hypothesis_testing_and_confidence_intervals/confidence_intervals.md) for 9 of 12 goes from 0.43 to 0.95. The *95% confidence* belongs to the rule. This particular interval contains $p$ or does not.
 
-These limitations are properties of particular methods and interpretations, not evidence that frequentist statistics is inherently unreliable.
+## The Bayesian's answer
 
-### Example
+For the Bayesian, a probability measures how strongly something is to be expected, given what is known. The player's rate is unknown, so it may have a probability distribution. This does not say that the rate itself jumps about. It describes our knowledge of it.
 
-Suppose the attribute of interest is represented by **X**, while **O** represents its absence. For illustration, imagine the following population:
+He needs a distribution to start from, the *prior*. Suppose for a moment that there are only five kinds of players, and that he knows how common they are in the club. [Bayes' theorem](https://github.com/djeada/Statistics-Notes/blob/main/notes/probability/bayes_theorem.md) then tells him to multiply each share by the likelihood and to divide by the sum:
 
-```
-Population:
-O O X O O O X X O X
+| rate $p$ | prior | likelihood | product | posterior |
+|--:|--:|--:|--:|--:|
+| 0.4 | 0.25 | 0.012 | 0.0031 | 0.030 |
+| 0.5 | 0.30 | 0.054 | 0.0161 | 0.157 |
+| 0.6 | 0.25 | 0.142 | 0.0355 | 0.346 |
+| 0.7 | 0.15 | 0.240 | 0.0360 | 0.351 |
+| 0.8 | 0.05 | 0.236 | 0.0118 | 0.115 |
+| sum | 1 | | 0.1025 | 1 |
 
-```
+The last column is the *posterior*, the distribution of $p$ after the throws. The rates 0.7 and 0.8 explain the data equally well, but a player with 0.8 is rare in this club, and so he remains less probable.
 
-A random sample of four items gives:
-
-```
-Sample:
-X O O X
-
-```
-
-The observed sample proportion is:
+Of course $p$ can be any number between 0 and 1. Then the prior is a density $f(p)$, and the sum becomes an integral:
 
 $$
-\hat p = \frac{2}{4} = 0.50
+f(p\mid\text{data})=\frac{f(p)L(p)}{\int_0^1f(q)L(q)\thinspace dq} .
 $$
 
-A frequentist can use $\hat p$ as a point estimate of the unknown population proportion $p$.
-
-There is an important modeling detail here: if the entire 10-item population shown above were actually known, there would be no need to estimate its proportion—we could calculate it exactly. The example should therefore be understood as an illustration of sampling, with the full population shown only for intuition.
-
-For the standard calculations below, we use the usual Bernoulli/binomial approximation. If the target really were a small finite population sampled without replacement, a finite-population or hypergeometric model would be more appropriate.
-
-| Step                                    | Equation                                                  | Plugging the numbers                                   |
-| --------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------ |
-| **Point estimate**                      | $\hat p=x/n$                                              | $\hat p=2/4=0.50$                                      |
-| **Standard error**                      | $SE(\hat p)=\sqrt{\hat p(1-\hat p)/n}$                    | $\sqrt{0.5(1-0.5)/4}=0.25$                             |
-| **95% Wald confidence interval**        | $\hat p\pm z_{0.975}\,SE(\hat p)$, where $z_{0.975}\approx1.96$ | $0.50\pm1.96(0.25)\approx[0.01,0.99]$                  |
-| **Null-hypothesis test** $H_0: p=p_0$ | $z=(\hat p-p_0)/\sqrt{p_0(1-p_0)/n}$                   | For $p_0=0.5$, $z=0$ and the two-sided p-value is $1$ |
-
-The Wald interval is shown because it follows directly from the familiar standard-error formula, but with only four observations it is not a reliable confidence interval. Methods such as the Wilson or exact binomial interval are preferable for such a small sample.
-
-This illustrates an important frequentist idea: the estimate is based entirely on the observed sample, while its uncertainty is evaluated through the sampling behavior of the estimator.
-
-## Bayesian Statistics
-
-Bayesian statistics represents uncertainty about unknown parameters using probability distributions.
-
-- A **prior distribution** describes uncertainty about a parameter before the current data are observed.
-- The **likelihood function** describes how compatible different parameter values are with the observed data.
-- The **posterior distribution** combines the prior and likelihood and represents updated uncertainty after observing the data.
-- Predictions can then be made by averaging over the posterior uncertainty in the parameter.
-
-Saying that a Bayesian parameter is "random" does not necessarily mean that the underlying physical quantity is changing randomly. Rather, a probability distribution is used to represent our uncertainty about its unknown value.
-
-### Mathematical Framework
-
-**Bayes' theorem** is the foundation of Bayesian inference:
+One family of priors makes this easy. The [Beta density](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/continuous/beta_distribution.md) with parameters $a$ and $b$ is proportional to $p^{a-1}(1-p)^{b-1}$. Multiply it by the likelihood of $x$ hits in $n$ throws, and the exponents add up:
 
 $$
-P(\theta \mid D) = \frac{P(D\mid\theta)P(\theta)} {P(D)}
+p^{a-1}(1-p)^{b-1}\cdot p^x(1-p)^{n-x}=p^{a+x-1}(1-p)^{b+n-x-1} .
 $$
 
-where:
+This is again a Beta density, with $a+x$ and $b+n-x$. Constant factors such as the 220 do not matter, since the integral in the denominator makes the area 1 anyway. The prior acts as if one had already seen $a$ hits and $b$ misses.
 
-- $\theta$ is the unknown parameter,
-- $D$ represents the observed data,
-- $P(\theta)$ is the prior,
-- $P(D\mid\theta)$ is the likelihood,
-- $P(\theta\mid D)$ is the posterior.
+Our Bayesian describes the club by Beta(12, 12). It is centred at 0.5 with a standard deviation of 0.10, so most players hit between 40% and 60%. After 9 hits and 3 misses he has Beta(21, 15). Its mean is $21/36=0.583$, and its quantiles for 2.5% and 97.5% are 0.42 and 0.74. This is his *95% credible interval*.
 
-Because $P(D)$ does not depend on $\theta$, the relationship is often written as:
+If he knew nothing about the club, he might take Beta(1, 1), which gives every rate the same density. The posterior is then Beta(10, 4), with mean $10/14=0.714$ and the interval from 0.46 to 0.91.
 
-$$
-\text{Posterior} \propto \text{Likelihood} \times \text{Prior}
-$$
+![Left: with a flat prior the posterior has the shape of the likelihood, with its peak at 0.75. Right: the club prior around 0.5 and the likelihood around 0.75 combine to a narrower posterior around 0.58](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/extensions/bayesian_vs_frequentist_update.svg)
 
-The denominator,
+The posterior on the right lies between the prior and the likelihood, and it is narrower than both, since two sources of information have been used. The mean can be written as
 
 $$
-P(D) = \int P(D\mid\theta)P(\theta)\,d\theta,
+\frac{a+x}{a+b+n}=\frac{24}{36}\cdot0.5+\frac{12}{36}\cdot0.75=0.583 .
 $$
 
-normalizes the posterior so that it forms a valid probability distribution.
+It is an average of the club's 50% and the player's 75%, weighted by the 24 imagined and the 12 real throws. This pull towards the group is called *shrinkage*. It is the statistical form of the suspicion that a brilliant first training was partly luck.
 
-For a continuous parameter, the symbols in Bayes' theorem represent densities with respect to an appropriate measure. A density at $\theta$ is not a point probability. For discrete parameter values, the displayed integral is replaced by a sum. In either case, the normalizing quantity averages the likelihood over the prior, and it is distinct from maximizing the likelihood over parameter values.
+## Two meanings of 95%
 
-Bayesian probability can therefore be used to quantify uncertainty about events, hypotheses, predictions, and unknown parameters given a specified model and available information.
+The confidence interval goes from 0.43 to 0.95, the credible interval with the flat prior from 0.46 to 0.91. They look like two versions of the same thing. They are answers to different questions, and we can simulate each question.
 
-### Incorporating Prior Knowledge
+![Left: fifty confidence intervals for a player with rate 0.6, two of which miss it. Right: the rates of simulated players who hit 9 of 12, which follow the posterior](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/extensions/bayesian_vs_frequentist_meaning.svg)
 
-A prior distribution can represent previous studies, domain knowledge, physical constraints, or weak background information.
+*On the left the player is fixed and the data vary.* His rate is 0.6. He throws fifty series of 12, and each series gives an interval. In this simulation two of the fifty miss the 0.6. In the long run 96.5% catch it. (It is not exactly 95%, because the number of hits jumps in whole steps, and the rule promises "at least".) The confidence interval keeps this promise for every player.
 
-For example, when modeling snake lifespans, biological knowledge tells us that values near 10 or 20 years may be plausible for some species, while a lifespan of 1000 years is not. A prior can encode this information without claiming that we know the exact lifespan in advance.
+*On the right the data are fixed and the player varies.* We drew 400,000 players from the club's distribution and let each throw 12 times. About 29,300 of them hit exactly 9. The histogram shows the true rates of these players. It follows the posterior curve, and 95% of them lie between 0.42 and 0.74. That is what the credible interval says: among all cases that look like this one, how often is $p$ in here?
 
-Priors can vary in strength:
+The second question is the one that the coach has in mind. The price for answering it is the prior. The next figure shows what happens to the credible interval with the club prior when it is judged by the frequentist's question.
 
-- **Informative priors** represent substantial prior knowledge.
-- **Weakly informative priors** rule out implausible values while allowing the data to dominate within a broad plausible range.
-- **Reference or diffuse priors** attempt to contribute relatively little information, although no prior is completely neutral in every parameterization.
+![Share of intervals that contain p for every true rate: the exact confidence interval stays above 95% everywhere, the credible interval with the club prior is near 100% around 0.5 and falls to 39% at 0.75 and 0% at 0.9](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/extensions/bayesian_vs_frequentist_coverage.svg)
 
-After observing data, Bayes' theorem combines the prior with the likelihood to produce the posterior distribution.
+For a player with $p=0.5$ the credible interval practically always contains the truth, and for one with $p=0.75$ only in 39% of the series. A star with $p=0.9$ would never be recognized after 12 throws. Averaged over the players of the club it is exactly 95%. So the Bayesian promise holds for the population that the prior describes. If the new player comes from another league, the prior is wrong for him, and so is the interval. The confidence interval needs no such assumption, and it pays by being wider: 0.52 against 0.32.
 
-As the amount of informative data increases, the likelihood often has more influence on the posterior and the effect of a reasonable prior becomes smaller.
+## Is he better than one half?
 
-### Advantages
+The coach wants a yes or no: does the player hit more than half of his throws?
 
-- Bayesian methods can incorporate relevant prior information in a mathematically explicit way.
-- Posterior probabilities often allow direct answers to questions such as:
+The frequentist tests $H_0$: $p=0.5$ against $p>0.5$. If $p$ were 0.5, nine or more hits would occur with probability
 
 $$
-P(\theta>0\mid D)
+\frac{220+66+12+1}{2^{12}}=\frac{299}{4096}=0.073 .
 $$
 
-or
+This is the [p-value](https://github.com/djeada/Statistics-Notes/blob/main/notes/hypothesis_testing_and_confidence_intervals/null_hypothesis.md). At the usual 5% level she does not reject $H_0$. She does *not* say that the player hits half of his throws with probability 7.3%. The p-value is a probability of data, calculated as if $H_0$ were true. It cannot also be the probability that $H_0$ is true.
+
+The Bayesian can give that probability. He adds up the posterior below 0.5 and gets 0.155 with the club prior and 0.046 with the flat one. "He is better than one half with probability 84%" is a direct answer. But it depends on the prior, and he has to say so.
+
+The flat prior gives a number close to the p-value, and this is common for one-sided questions. It would be wrong to conclude that p-values are almost posterior probabilities after all. Ask whether $p$ is *exactly* 0.5, as one does for a coin. Give this value the prior probability one half and spread the other half evenly over all rates. Under $p=0.5$ the data have the probability $220/4096=0.0537$. Under the flat alternative every number of hits from 0 to 12 is equally likely, so the data have the probability $1/13=0.0769$. The posterior probability of $p=0.5$ is
 
 $$
-P(a<\theta<b\mid D).
+\frac{0.0537}{0.0537+0.0769}=0.41 .
 $$
 
-- Credible intervals have a direct probabilistic interpretation conditional on the model, prior, and observed data.
-- Bayesian methods are highly flexible for hierarchical models, missing-data problems, latent variables, prediction, and other complex statistical structures.
-- Regularizing priors can stabilize estimates when the available data are limited.
+A p-value of 0.073 (or 0.146, two-sided) may look like some evidence against 0.5. Here the probability of 0.5 has only fallen from 50% to 41%.
 
-### Limitations
+## Does it matter what was planned?
 
-- Results can be sensitive to the choice of prior when the data provide limited information.
-- Poorly chosen priors can distort inference, so priors should be justified and sensitivity to reasonable alternatives should often be examined.
-- Complex Bayesian models can require substantial computation, particularly when posterior distributions cannot be calculated analytically.
-- Methods such as Markov chain Monte Carlo and variational inference make many difficult models practical, but they introduce additional computational and diagnostic considerations.
-- Bayesian inference is always conditional on the chosen likelihood, prior, and model assumptions. A precise posterior does not compensate for a badly specified model.
+There is a stranger difference. Suppose the player did not plan 12 throws. He threw until he missed for the third time, and this happened at throw number 12. The data are the same: nine hits and three misses, the last throw a miss.
 
-### Example
-
-Suppose we want to estimate the probability $p$ that a coin lands heads.
-
-We begin with a **Beta(1,1)** prior:
+For the p-value we now have to ask how probable it is to need 12 throws or more. That means at most 2 misses in the first 11:
 
 $$
-p\sim\mathrm{Beta}(1,1)
+\frac{1+11+55}{2^{11}}=\frac{67}{2048}=0.033 .
 $$
 
-The Beta(1,1) distribution is uniform over $[0,1]$, meaning that before observing the data, every value of $p$ between 0 and 1 has the same prior density.
+Now the result is significant at the 5% level. The p-value includes results that did not happen but could have happened, and these depend on the plan. For the Bayesian nothing changes. The likelihood is $55p^9(1-p)^3$ in place of $220p^9(1-p)^3$, the constant cancels, and the posterior is the same. Lindley and Phillips made this example with nine and three famous in 1976.
 
-It is important not to interpret the prior as simply:
+Is it an absurdity that intentions count, or a virtue? If somebody keeps throwing until the result looks good, a frequentist analysis that knows the plan can keep the rate of false alarms at 5%. A Bayesian who ignores the plan still has a correct posterior, given his prior. But he cannot claim that at most 5% of useless players get through. So a frequentist analysis needs a plan that is fixed before the data come in, and a Bayesian analysis needs a prior that is fixed before the data come in. Both can be abused by choosing afterwards.
 
-```
-Prior:
-H: 0.5, T: 0.5
+## With more data they meet
 
+Let the player continue and keep hitting three of four.
+
+| throws | exact confidence interval | flat prior | club prior |
+|--:|---|---|---|
+| 12 | 0.43 to 0.95 | 0.46 to 0.91 | 0.42 to 0.74 |
+| 120 | 0.66 to 0.82 | 0.67 to 0.82 | 0.63 to 0.78 |
+| 1,200 | 0.72 to 0.77 | 0.72 to 0.77 | 0.72 to 0.77 |
+
+The 24 imagined throws of the prior weigh a lot against 12 real ones and hardly anything against 1,200. For large samples and simple models the two schools report nearly the same numbers, and only the meaning differs.
+
+It is the same with a mean. Take 100 measurements with the known standard deviation $\sigma=2$ and the mean 4.79, and a normal prior for $\mu$ with mean 5 and standard deviation $\tau=1$. In the product of prior and likelihood the exponents are quadratic in $\mu$ and add up, so the posterior is normal. The information in each source is one over its variance: $1/\tau^2=1$ for the prior and $n/\sigma^2=100/4=25$ for the data. Together that is 26, and
+
+$$
+\text{posterior mean}=\frac{1\cdot5+25\cdot4.79}{26}=4.80,\qquad
+\text{posterior SD}=\frac1{\sqrt{26}}=0.196 .
+$$
+
+The credible interval runs from 4.41 to 5.18, the confidence interval $4.79\pm1.96\cdot0.2$ from 4.40 to 5.18.
+
+The schools stay apart when the data are few, when many quantities are estimated from little data each, when a parameter lies at the edge of its range, or when the data hardly say anything about it. In these cases the prior matters, and so does its choice.
+
+## Choosing a prior
+
+This is the point where Bayesians are attacked, so it deserves care.
+
+A prior can come from real knowledge, like the records of the other players. It can be *weakly informative* and only rule out nonsense, such as a snake that lives for 1,000 years. The flat prior seems to be neutral, but it is not. It says that a rate above 0.9 has the probability 10%, that is, that odds of better than 9 to 1 are quite normal. A density that is flat for $p$ is not flat for the odds or for $\log p$, so no prior expresses "I know nothing" in every form.
+
+Never give the prior probability zero to something that is possible. Zero times any likelihood is zero, and no amount of data can bring the value back.
+
+In a report, name the prior, say where it comes from, and show what a different reasonable prior would give. If the conclusion changes, as it does between our two priors at 0.046 and 0.155, then the honest result is that the data do not settle the question.
+
+For most models the integral cannot be solved with pencil and paper. With one or two parameters a grid will do, as in the code below. For more parameters one draws random values from the posterior by *Markov chain Monte Carlo*, for which there are programs such as Stan and PyMC. The draws must be checked, since a chain that has not run long enough gives wrong answers without an error message.
+
+## Which one should you use?
+
+Think of what the answer is for. If a procedure will be used again and again and its error rate must be guaranteed, as in the approval of drugs or in quality control, frequentist methods say exactly what is needed, and nobody has to agree on a prior. If a decision about this one case is due, if there is earlier knowledge that would be foolish to ignore, or if many similar groups are estimated together, the Bayesian answer is more useful.
+
+The border is not as sharp as the names suggest. Frequentists also shrink estimates towards a group, in mixed models and in penalized regression. Bayesians check how often their intervals would be right in repetitions. And both depend on the same likelihood. If the player gets tired, so that $p$ falls during the training, both intervals are wrong, and no philosophy helps.
+
+## In Python
+
+```python
+import numpy as np
+from scipy.stats import beta, binom, binomtest
+
+test = binomtest(9, 12, 0.5, alternative="greater")
+interval = binomtest(9, 12).proportion_ci()
+print("confidence interval:", round(interval.low, 3), round(interval.high, 3), " p-value:", round(test.pvalue, 3))
+
+posterior = beta(12 + 9, 12 + 3)
+print("credible interval:  ", posterior.ppf([0.025, 0.975]).round(3), " P(p <= 0.5):", posterior.cdf(0.5).round(3))
+
+# The same without the Beta family: multiply on a grid, which works for any prior.
+p = np.linspace(0, 1, 10_001)
+weights = beta.pdf(p, 12, 12) * binom.pmf(9, 12, p)
+weights /= weights.sum()
+print("on a grid: mean", np.sum(p * weights).round(3), " P(p <= 0.5):", weights[p <= 0.5].sum().round(3))
 ```
 
-The prior is a distribution over the unknown parameter $p$, not a statement that the parameter must equal $0.5$.
-
-Now flip the coin three times and observe:
-
-```
-Data:
-H H H
-
+```text
+confidence interval: 0.428 0.945  p-value: 0.073
+credible interval:   [0.421 0.737]  P(p <= 0.5): 0.155
+on a grid: mean 0.583  P(p <= 0.5): 0.155
 ```
 
-For a Beta prior and binomial likelihood, the posterior is also a Beta distribution. If:
+## Questions
 
-$$
-p\sim\mathrm{Beta}(a,b)
-$$
+**1.** A newspaper writes: "The rate of the player lies between 43% and 95% with a probability of 95%." How would the frequentist correct the sentence? What would the Bayesian with the flat prior say about this interval?
 
-and we observe $x$ heads in $n$ flips, then:
+<details>
+<summary>Answer</summary>
 
-$$
-p\mid D \sim \mathrm{Beta}(a+x,b+n-x)
-$$
+The frequentist: "The interval was calculated by a rule that contains the true rate in at least 95% of all series." She does not attach a probability to this one interval. The Bayesian can attach one. Under Beta(10, 4) the probability between 0.428 and 0.945 is 98.2%. With the club prior it would be 97.0%. The sentence in the newspaper needs a prior, and the interval was made without one.
 
-Here:
+</details>
 
-$$
-a=1,\qquad b=1,\qquad x=3,\qquad n=3
-$$
+**2.** A coin is thrown three times and shows heads each time. What does each school say about the probability $p$ of heads, the Bayesian with a flat prior?
 
-so:
+<details>
+<summary>Answer</summary>
 
-$$
-p\mid D \sim \mathrm{Beta}(4,1)
-$$
+The frequentist estimate is $3/3=1$, with the exact interval from 0.29 to 1. The posterior is Beta(4, 1) with density $4p^3$ and mean 0.8, the credible interval runs from 0.40 to 0.99, and $p>0.5$ has the probability $1-0.5^4=0.94$. But who would believe this of an ordinary coin? We know that coins are nearly fair. A prior that says so, for example Beta(500, 500), gives a mean of $503/1003=0.501$. Here the flat prior is the unreasonable one.
 
-The posterior mean is:
+</details>
 
-$$
-E[p\mid D] = \frac{4}{5} = 0.8
-$$
+**3.** What is the probability that the player hits both of his next two throws, according to the Bayesian with the club prior? Is it $0.583^2$?
 
-Therefore, after observing three heads, our posterior mean estimate of the probability of heads is $0.8$.
+<details>
+<summary>Answer</summary>
 
-This value also equals the posterior predictive probability of heads on the next flip:
+Given $p$ it is $p^2$, and this has to be averaged over the posterior. After a first hit the distribution becomes Beta(22, 15), so the probability is $\frac{21}{36}\cdot\frac{22}{37}=0.347$. This is a little more than $0.583^2=0.340$, because a first hit is itself a sign of a good player. A prediction that uses only the estimate 0.583 ignores the uncertainty about $p$.
 
-$$
-P(\text{next flip is H}\mid D)=0.8
-$$
+</details>
 
-so the prediction for the next flip can be summarized as:
+**4.** The player hits 5 of the first 6 throws and 4 of the next 6. Does it matter whether the Bayesian updates once after 12 throws or twice after 6?
 
-```
-Posterior predictive probability:
-H: 0.8
-T: 0.2
+<details>
+<summary>Answer</summary>
 
-```
+No. Beta(12, 12) becomes Beta(17, 13) and then Beta(21, 15). The posterior of the first half is the prior of the second. The likelihoods are multiplied, and the order of the factors is irrelevant.
 
-This is different from saying that the posterior distribution itself consists only of the values $0.8$ and $0.2$.
+</details>
 
-The conjugate update follows by multiplying kernels. A Beta$(a,b)$ prior contributes $p^{a-1}(1-p)^{b-1}$ and the binomial likelihood contributes $p^x(1-p)^{n-x}$. Adding exponents produces a Beta$(a+x,b+n-x)$ posterior. In this example its density is $4p^3$, so $P(p>0.5\mid D)=1-0.5^4=0.9375$. This posterior statement about the unknown bias of the coin is different from the predictive probability $0.8$ of one future head. The predictive probability integrates the conditional chance $p$ over the full posterior.
+**5.** Twenty clubs test one new player each, and every player hits 9 of 12. All clubs use the prior of Beta(12, 12), and in truth all players come from such clubs. How many of the twenty have a rate of at most 0.5?
 
-| Step                             | Equation                                                         | Plugging the numbers                      |
-| -------------------------------- | ---------------------------------------------------------------- | ----------------------------------------- |
-| **Prior density**                | $f(p)=\dfrac{\Gamma(a+b)}{\Gamma(a)\Gamma(b)}p^{a-1}(1-p)^{b-1}$ | $a=b=1\Rightarrow f(p)=1$ for $p\in[0,1]$ |
-| **Likelihood**                   | $L(p)\propto p^x(1-p)^{n-x}$                                     | $p^3(1-p)^0=p^3$                          |
-| **Posterior**                    | $p\mid D\sim\mathrm{Beta}(a+x,b+n-x)$                      | $\mathrm{Beta}(4,1)$                |
-| **Posterior mean**               | $E[p\mid D]=\dfrac{a+x}{a+b+n}$                                  | $\dfrac45=0.8$                            |
-| **95% credible interval**        | 0.025 and 0.975 quantiles of $\mathrm{Beta}(4,1)$          | $\approx[0.398,0.994]$                    |
+<details>
+<summary>Answer</summary>
 
-The interval is wide because only three observations have been collected. Although all three flips were heads, there is still substantial uncertainty about the underlying value of $p$.
+About $20\cdot0.155=3.1$. This is what a posterior probability means when the prior describes a real population: a frequency among cases with the same data. In such a situation the two schools have nothing to quarrel about.
 
-## Bayesian vs Frequentist Convergence
+</details>
 
-Bayesian and frequentist procedures often produce similar numerical estimates when the sample size becomes large, provided the statistical model is regular and the prior does not rule out parameter values strongly supported by the data.
-
-The prior does not necessarily need to be completely "non-informative." Under many common conditions, the influence of a reasonable prior decreases as the amount of data grows.
-
-For example, both approaches may eventually produce estimates close to the maximum-likelihood estimate.
-
-Their interpretations, however, remain different.
-
-A frequentist 95% confidence interval is generated by a procedure with 95% long-run coverage under its assumptions.
-
-A Bayesian 95% credible interval means:
-
-$$
-P(\theta\in C\mid D)=0.95
-$$
-
-under the chosen Bayesian model and prior.
-
-Numerically similar intervals therefore do not have identical interpretations.
-
-The distinction can be made operational. Holding the true parameter fixed, simulate many datasets and check what fraction of the frequentist intervals cover it. For a Bayesian interval, hold the observed data fixed and integrate the posterior density over the interval. A Bayesian procedure can also be evaluated for repeated-sampling coverage, but that coverage is an additional property to check; it does not follow merely from placing 95% posterior mass in each interval.
-
-### When Do They Diverge?
-
-Bayesian and frequentist analyses can differ substantially when:
-
-- the sample is small,
-- the prior contains meaningful information,
-- parameters are weakly identified by the data,
-- the model is hierarchical or otherwise complex,
-- parameters lie near boundaries,
-- different loss functions or decision rules are used.
-
-A Bayesian method is not automatically more accurate in these situations. Its advantage is that additional information can be incorporated through the prior. Whether that improves inference depends on whether the prior and model are appropriate.
-
-Similarly, frequentist methods are not restricted to simple models. Modern frequentist statistics includes likelihood-based inference, mixed models, penalized estimation, bootstrap methods, and many other techniques designed for complex problems.
-
-### Example: Frequentist vs. Bayesian Mean Estimation
-
-1. We generate synthetic data consisting of 100 observations from a normal distribution with mean 5 and standard deviation 2. The goal is to compare how frequentist and Bayesian methods estimate the population mean and describe its uncertainty.
-2. Using the **frequentist approach**, the sample mean is approximately 4.79, with a 95% confidence interval of approximately:
-
-$$
-(4.44,\;5.15)
-$$
-
-The point estimate comes directly from the observed sample. The confidence interval is interpreted through repeated sampling: if we repeatedly generated samples and constructed intervals using the same procedure, approximately 95% of those intervals would contain the true population mean, assuming the model is correct.
-
-3. Using the **Bayesian approach**, suppose we assign a prior distribution to the population mean with prior mean 5 and prior variance 1. Combining this prior with the likelihood from the observed data produces a posterior mean of approximately 4.80 and a 95% credible interval of approximately:
-
-$$
-(4.42,\;5.18)
-$$
-
-The credible interval has a different interpretation: conditional on the model, prior, and observed data, the population mean has 95% posterior probability of lying inside this interval.
-
-![Figure for Example: Frequentist vs. Bayesian Mean Estimation](https://github.com/user-attachments/assets/c0b74baa-a2d8-4695-ac32-ab0fdeb49543)
-
-The analysis results are:
-
-- **Frequentist Mean:** 4.79, with a 95% confidence interval of $(4.44,5.15)$.
-- **Bayesian Mean:** 4.80, with a 95% credible interval of $(4.42,5.18)$.
-
-For simplicity, the Bayesian calculation treats the data variance as known ($\sigma^2=4$, the value used to generate the data) and uses a conjugate Normal prior $\mu\sim N(5,1)$, so the posterior is Normal with precision $1/1+100/4=26$ (posterior variance $1/26\approx0.038$, standard deviation $\approx0.196$) and mean $(5/1+100\cdot4.79/4)/26\approx4.80$. The frequentist interval uses the estimated standard error $s/\sqrt n\approx0.182$ with a normal critical value (a $t_{99}$ critical value would give $(4.43,5.15)$). The posterior mean is a precision-weighted average of the prior mean and the sample mean, so it is pulled slightly toward $5$.
-
-The two interval widths here also reflect different treatments of the observation variance. A like-for-like known-variance frequentist interval would use $2/\sqrt{100}=0.2$ and be approximately $(4.398,5.182)$. The Normal-prior Bayesian posterior has standard deviation $1/\sqrt{26}\approx0.196$ and interval approximately $(4.414,5.182)$ when the sample mean is taken as exactly $4.79$. The previously reported endpoints use rounded illustrative sample summaries. Comparing frameworks should keep variance assumptions and numerical rounding separate from differences in interpretation.
-
-The numerical results are similar because the dataset contains enough information for the likelihood to dominate much of the inference. The important difference is therefore not simply the final numbers, but how uncertainty is represented and how each interval should be interpreted.
-
-In practice, Bayesian and frequentist statistics should not be viewed as competing recipes that always produce different answers. They are different inferential frameworks. Understanding their assumptions and interpretations is more important than treating either approach as universally superior.
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/extensions/bayesian_vs_frequentist.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/extensions/bayesian_vs_frequentist.ipynb).

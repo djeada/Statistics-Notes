@@ -1,88 +1,198 @@
-# Dependence and Identification
+# Dependence and Identification: Exercises
 
-Read [autocovariance](../../notes/time_series/autocovariance_function.md), [autocorrelation](../../notes/time_series/autocorrelation_function.md), [autoregressive models](../../notes/time_series/autoregressive_models.md), [moving-average models](../../notes/time_series/moving_average_models.md), and [Yule-Walker equations](../../notes/time_series/yule_walker_equations.md).
+These problems belong to seven notes:
 
-1. For $x=(1,2,4,3)$, calculate the mean, centered values, $\hat\gamma(0)$, and the lag-1 autocovariance using denominator $n$. State how the result changes if the lag-1 denominator is $n-1$.
-2. For the stationary AR(1) $X_t=0.7X_{t-1}+\varepsilon_t$, calculate $\rho(1)$, $\rho(2)$, and $\rho(3)$. Sketch the expected ACF.
-3. For an MA(1) $X_t=\varepsilon_t+0.5\varepsilon_{t-1}$ with innovation variance 1, calculate $\gamma(0)$, $\gamma(1)$, and $\rho(1)$.
-4. Explain why an AR(1) ACF tails off while an MA(1) ACF cuts off after lag 1. What would finite-sample noise do to each pattern?
-5. For $X_t=1+0.8X_{t-1}+\varepsilon_t$ with innovation variance 1, calculate the stationary mean and variance. Repeat the stationarity argument for $\phi=1$.
-6. For the AR(2) coefficients $\phi_1=0.6$ and $\phi_2=-0.2$, use Yule-Walker equations to calculate $\rho_1$, $\rho_2$, and $\rho_3$.
-7. For an MA(1) with $\theta=0.5$, write the first four coefficients of the inverse filter. Explain why $\theta=2$ gives an unstable inverse representation.
-8. Simulate an AR(2) process and estimate its ACF and PACF. Which feature should be more sharply concentrated at the first two lags?
+- [Stationarity](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/stationarity.md) ([notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/stationarity.ipynb))
+- [Autocovariance Function](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autocovariance_function.md) ([notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/autocovariance_function.ipynb))
+- [Autocorrelation Function](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autocorrelation_function.md) ([notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/autocorrelation_function.ipynb))
+- [Autoregressive Models](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autoregressive_models.md) ([notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/autoregressive_models.ipynb))
+- [Moving Average Models](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/moving_average_models.md) ([notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/moving_average_models.ipynb))
+- [Invertibility](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/invertibility.md) ([notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/invertibility.ipynb))
+- [Yule-Walker Equations](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/yule_walker_equations.md) ([notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/yule_walker_equations.ipynb))
 
-## Checks
+## 1. Three numbers make a model
 
-- $\hat\gamma(0)=1.25$ and the lag-1 covariance is $0.1875$ under the denominator-$n$ convention.
-- For the AR(1), $\rho(1)=0.7$, $\rho(2)=0.49$, and $\rho(3)=0.343$.
-- For the MA(1), $\gamma(0)=1.25$, $\gamma(1)=0.5$, and $\rho(1)=0.4$.
-- The AR(2) values are $\rho_1=0.5$, $\rho_2=0.1$, and $\rho_3=-0.04$.
+The noon temperature in a valley varies around 20 °C with a standard deviation of 5 °C, and neighbouring days have the correlation 0.6. Write down an AR(1) model with these properties, with its intercept and the variance of its noise. Today it is 30 °C. Between which limits will tomorrow's value lie with 95% probability, if the noise is normal?
 
-## Applied practice
+<details>
+<summary>Solution</summary>
 
-9. Run [dependence_visualizations.py](../../scripts/time_series/dependence_visualizations.py). Match each figure to an AR, MA, invertibility, or diagnostic concept.
-10. Simulate AR(1) processes with $\phi=0.2$, $0.7$, and $-0.7$. Compare their sample ACFs and explain the alternating pattern for negative dependence.
-11. Use the same innovation sequence to simulate an MA(1) with $\theta=0.5$ and $\theta=2$. Which representation has a stable inverse?
-12. Calculate the roots of $1-0.6z+0.2z^2$ and explain what their moduli imply for an AR(2) process.
-13. Construct a residual series with zero lag-1 ACF but dependence in its squared values. Explain why a mean-only diagnostic can miss it.
-14. For a monthly series with a large ACF spike at lag 12, list three competing explanations and a diagnostic that separates each pair.
-15. Compare the denominator-$n$ and denominator-$n-h$ sample autocovariance conventions on a short series. State which one your software uses.
+The correlation of neighbours is $\phi=0.6$. From $\mu=c/(1-\phi)$ we get $c=20\cdot0.4=8$, and from $\gamma(0)=\sigma_w^2/(1-\phi^2)$ we get $\sigma_w^2=25\cdot0.64=16$. So
 
-## Reflection
+```math
+X_t=8+0.6\thinspace X_{t-1}+w_t,\qquad\sigma_w=4 .
+```
 
-Write a model-identification paragraph that names the transformation, ACF/PACF evidence, candidate models, residual checks, and out-of-sample comparison. Do not call a cutoff pattern a proof.
+Tomorrow's forecast is $8+18=26$ °C, and the limits are $26\pm1.96\cdot4$, from 18.2 to 33.8 °C. Without today's value they would be $20\pm9.8$. Knowing today moves the center by 6 degrees but narrows the interval by only a fifth, since $\sqrt{1-0.6^2}=0.8$.
 
-## Extension tasks
+</details>
 
-16. Calculate $\gamma(0)$ and $\gamma(1)$ for an AR(1) with $\phi=0.8$ and innovation variance 2.
-17. Use a simulated AR(2) with complex roots to explain a damped oscillation in the ACF.
-18. Show that replacing an MA(1) parameter by its reciprocal can preserve second-order behavior after rescaling the innovation variance.
-19. Compare a residual ACF, a squared-residual ACF, and a turning-point count for the same series.
-20. Calculate the approximate white-noise ACF band for $n=400$ and explain its limitations.
-21. Fit an AR model using Yule-Walker and conditional least squares. Compare coefficients and root locations.
+## 2. A correlogram without chance
 
-## Worked solutions
+A canteen serves 100 meals on each day from Monday to Friday and 30 on Saturday and on Sunday, week after week. Find the autocorrelations at lags 1 to 7 for a long record. A colleague sees the value at lag 1 and proposes an AR(1) model. What do you say?
 
-1. $\bar x=10/4=2.5$; centered values $(-1.5,-0.5,1.5,0.5)$. $\hat\gamma(0)=\frac14(2.25+0.25+2.25+0.25)=5/4=1.25$. Lag-1 cross-products: $(-1.5)(-0.5)+(-0.5)(1.5)+(1.5)(0.5)=0.75-0.75+0.75=0.75$, so $\hat\gamma(1)=0.75/4=0.1875$. With denominator $n-1=3$ it is $0.25$ (and the matching $\hat\gamma(0)$ would be $5/3$).
-2. $\rho(h)=\phi^h$: $\rho(1)=0.7$, $\rho(2)=0.49$, $\rho(3)=0.343$. The sketch is a positive geometric decay (tails off, never exactly zero).
-3. $\gamma(0)=\sigma^2(1+\theta^2)=1.25$, $\gamma(1)=\theta\sigma^2=0.5$, $\rho(1)=0.5/1.25=0.4$. Note the bound $|\rho(1)|\le0.5$.
-4. For AR(1), $\rho(h)=\phi\rho(h-1)$ so each lag inherits dependence from the previous one and decays geometrically, never hitting zero. For MA(1), $X_t$ and $X_{t+h}$ share no shocks when $h\ge2$, so $\gamma(h)=0$. In finite samples, sample ACFs carry noise of order $1/\sqrt n$: the AR(1) tail merges into the noise band after a few lags, and the MA(1) shows a few spurious spikes beyond lag 1 (about 5% outside the bands).
-5. Mean: $\mu=1/(1-0.8)=5$. Variance: $\sigma^2/(1-\phi^2)=1/(1-0.64)=1/0.36\approx2.778$. For $\phi=1$ the process is $X_t=1+X_{t-1}+\varepsilon_t$, a random walk with drift: the root of $1-\phi z$ is on the unit circle, there is no finite stationary mean or variance, $\operatorname{Var}(X_t)=t\sigma^2$ grows without bound, and the drift gives mean $X_0+t$.
-6. Yule-Walker: $\rho_1=\phi_1/(1-\phi_2)=0.6/1.2=0.5$. $\rho_2=\phi_1\rho_1+\phi_2=0.3-0.2=0.1$. $\rho_3=\phi_1\rho_2+\phi_2\rho_1=0.06-0.10=-0.04$.
-7. $\pi(B)=1/(1+\theta B)=\sum(-\theta)^jB^j$, so coefficients $1,-0.5,0.25,-0.125$ (and $(-0.5)^j$ onwards, summable). For $\theta=2$ they are $1,-2,4,-8,\dots$, which diverge, so $\varepsilon_t$ cannot be written as a convergent combination of the past $X$.
-8. The PACF of an AR(2) cuts off after lag 2 (sharp, with later lags inside the band) while the ACF tails off. Code:
-   ```python
-   from statsmodels.tsa.arima_process import ArmaProcess
-   x = ArmaProcess([1,-0.6,0.2],[1]).generate_sample(1000, distrvs=rng.normal)
-   plot_acf(x); plot_pacf(x)
-   ```
-9. Model answer: the AR plots (path, geometric ACF, PACF cutoff) illustrate AR; the cutoff ACF plots illustrate MA; the unit-circle or inverse-filter weight plots show invertibility/stationarity; residual ACF/Q-Q plots are diagnostics. Run the script and map each panel's title to these four.
-10. Model answer: $\phi=0.2$ has a small lag-1 spike and quickly disappears; $\phi=0.7$ decays slowly ($0.7,0.49,\dots$); $\phi=-0.7$ gives $(-0.7)^h$, alternating signs with the same magnitude decay, because each value tends to be pushed to the opposite side of the mean.
-    ```python
-    for phi in (0.2, 0.7, -0.7):
-        x = ArmaProcess([1,-phi],[1]).generate_sample(500, distrvs=rng.normal)
-        print(phi, acf(x, nlags=4))
-    ```
-11. Both have $\rho(1)=0.4$, so the ACFs match. Only $\theta=0.5$ is invertible: its inverse filter $\sum(-0.5)^jB^j$ converges. $\theta=2$ has a divergent inverse; its invertible equivalent is $\theta=0.5$ with variance $\sigma^2\cdot4$.
-12. $0.2z^2-0.6z+1=0$: $z=\dfrac{0.6\pm\sqrt{0.36-0.8}}{0.4}=1.5\pm1.658i$. Modulus $\sqrt{2.25+2.75}=\sqrt5\approx2.236>1$, so the AR(2) is stationary (equivalently the characteristic roots $1/z$ have modulus $0.447<1$). Complex roots imply a damped pseudo-cycle with period about $2\pi/\arccos(\phi_1/(2\sqrt{-\phi_2}))=2\pi/\arccos(0.671)\approx 7.5$ steps.
-13. Example: $r_t=\sigma_tz_t$ with $\sigma_t^2=0.2+0.7r_{t-1}^2$, $z_t$ iid $N(0,1)$. Then $\operatorname{Corr}(r_t,r_{t-1})=0$ but $\operatorname{Corr}(r_t^2,r_{t-1}^2)=0.7$. A mean-only diagnostic (ACF of $r_t$, Ljung-Box on $r_t$) tests only linear predictability of the level, so it passes; use the ACF of $r_t^2$ or an ARCH-LM test.
-14. Candidate explanations: (i) deterministic seasonal mean pattern: check seasonal means/dummy regression; (ii) stochastic seasonal unit root: check seasonal-difference ACF and seasonal unit-root test; (iii) seasonal MA/AR term or a one-off outlier/calendar effect: compare seasonal-ARMA fits, and look for an isolated spike in residuals. Each pair is separated by fitting both and comparing residual ACF at lags 12, 24 and out-of-sample error.
-15. For $x=(1,2,4,3)$ at $h=1$: denominator $n$ gives $0.1875$; denominator $n-h=3$ gives $0.25$. The $n$ version guarantees a positive semidefinite autocovariance sequence and is used by `statsmodels.acf` (by default `adjusted=False`) and R `acf`. Report which your software uses.
-16. $\gamma(0)=\sigma^2/(1-\phi^2)=2/0.36=5.\overline5$, $\gamma(1)=\phi\gamma(0)=0.8(5.\overline5)=4.\overline4$.
-17. Complex roots $re^{\pm i\omega}$ give $\rho(h)\propto r^{h}\cos(\omega h+\psi)$ with $r=\sqrt{-\phi_2}$. For $\phi_1=1.2,\phi_2=-0.8$: $r=0.894$, $\cos\omega=\phi_1/(2r)=0.671$, $\omega\approx0.83$ rad, period $\approx7.5$ steps. The ACF oscillates with that period and amplitude shrinks by $0.894$ per step.
-18. $\gamma(0)=\sigma^2(1+\theta^2)$ and $\gamma(1)=\theta\sigma^2$. Replace $(\theta,\sigma^2)$ by $(1/\theta,\theta^2\sigma^2)$: $\theta^2\sigma^2(1+1/\theta^2)=\sigma^2(\theta^2+1)$ and $(1/\theta)\theta^2\sigma^2=\theta\sigma^2$. Same $\gamma$, so same second-order behavior; only one choice (with $|\theta|<1$) is invertible.
-19. Compute `acf(res)`, `acf(res**2)` and the turning-point count (expected $2(n-2)/3$, variance $(16n-29)/90$). A white-noise but ARCH series passes the first and the turning-point test and fails the second; a series with remaining linear dependence fails the first. Each statistic detects a different departure from iid.
-20. Approximate 95% band $\pm1.96/\sqrt{400}=\pm0.098$. Limitations: it assumes iid noise (invalid for residuals of a fitted model, where it is conservative at small lags), ignores multiple testing (about 1 in 20 lags exceeds it by chance), and is asymptotic.
-21. Model answer:
-    ```python
-    from statsmodels.regression.linear_model import yule_walker
-    from statsmodels.tsa.ar_model import AutoReg
-    rho, _ = yule_walker(x, order=2, method="mle")
-    cls = AutoReg(x, lags=2, trend="n").fit().params
-    np.roots(np.r_[1, -rho]), np.roots(np.r_[1, -cls])
-    ```
-    The coefficients agree closely for long series; in short samples Yule-Walker estimates are biased toward zero (roots pulled away from the unit circle) when the process is near-nonstationary, while conditional least squares conditions on, and so drops, the first two observations.
+<details>
+<summary>Solution</summary>
 
-## Submission check
+The mean is 80, the deviations are 20 on weekdays and $-50$ at the weekend. The mean square is $(5\cdot400+2\cdot2500)/7=1000$.
 
-State the covariance convention, sign convention for the MA polynomial, stationarity/invertibility conditions, and why the final model is adequate for the stated task.
+Among the seven pairs of neighbouring days in a week, four are weekday with weekday, one is Sunday with Saturday, and two are mixed. The sum of the products is $4\cdot400+2500-2\cdot1000=2100$, so $\rho(1)=2100/7/1000=0.3$. At lag 2 there are three pairs of weekdays and four mixed ones, $1200-4000=-2800$, so $\rho(2)=-0.4$. Continuing like this gives
+
+```math
+0.3,\quad-0.4,\quad-0.4,\quad-0.4,\quad-0.4,\quad0.3,\quad1 .
+```
+
+An AR(1) would need $0.3^2=0.09$ at lag 2. Nothing is handed on from day to day here. The whole correlogram is a picture of the calendar, and after subtracting the mean of each weekday nothing is left. The value 1 at lag 7 says where to look.
+
+</details>
+
+## 3. The same game all the time?
+
+Let $w_1$ and $w_2$ be independent with mean 0 and variance 1, drawn once at the beginning. Which of these processes are weakly stationary? (a) $x_t=w_1\cos(30^\circ t)$. (b) $x_t=w_1\cos(30^\circ t)+w_2\sin(30^\circ t)$. (c) $y_t=(-1)^tx_t$, where $x_t$ is any stationary process.
+
+<details>
+<summary>Solution</summary>
+
+(a) No. The variance is $\cos^2(30^\circ t)$. At $t=3$ it is zero, at $t=6$ it is 1.
+
+(b) Yes. The variance is $\cos^2+\sin^2=1$ at all times, and the covariance of two times is
+
+```math
+\cos(30^\circ t)\cos(30^\circ(t+h))+\sin(30^\circ t)\sin(30^\circ(t+h))=\cos(30^\circ h) .
+```
+
+It depends only on the distance. Still, after two observations every future value is known exactly. Stationary does not mean unpredictable.
+
+(c) It depends on the mean. The covariance $(-1)^h\gamma(h)$ depends only on $h$. But the mean is $(-1)^t\mu$, which jumps back and forth unless $\mu=0$.
+
+</details>
+
+## 4. What is "not rejected" worth?
+
+You have many series of 100 values. Half of them are random walks, half are stationary with $\phi=0.9$. According to the table in the note on stationarity, the ADF test rejects the unit root for 5% of the first kind and 34% of the second. The test does not reject. How probable is a random walk now? And if it does reject, how probable is the stationary model?
+
+<details>
+<summary>Solution</summary>
+
+Of 200 series, 100 of each kind, the test does not reject $95+66=161$, and 95 of these are random walks: 59%. Before the test it was 50%, so we have learned very little.
+
+It rejects $5+34=39$, and 34 of these are stationary: 87%. A rejection carries weight, a non-rejection hardly any. The usual habit "not rejected, so we take differences" treats 59% as if it were certainty. That may still be a sensible decision for a forecast of one or two steps, where both models say nearly the same. It is not a finding about the series.
+
+</details>
+
+## 5. A report that cannot be true
+
+A report on a stationary series gives $\rho(1)=0.9$ and $\rho(2)=0.5$. Show that this is impossible. Which values of $\rho(2)$ are possible with $\rho(1)=0.9$? How can such numbers come out of real data?
+
+<details>
+<summary>Solution</summary>
+
+The partial autocorrelation at lag 2 would be
+
+```math
+\frac{0.5-0.9^2}{1-0.9^2}=\frac{-0.31}{0.19}=-1.63 ,
+```
+
+but it is a correlation and must lie between $-1$ and 1. The lower limit is reached when $\rho(2)-0.81=-0.19$, so $\rho(2)$ must lie between 0.62 and 1. If both neighbours resemble the middle day so strongly, they cannot differ much from each other.
+
+Usually the two numbers were not calculated from the same values, for instance because of gaps in the record, or because each lag was divided by its own number of pairs. With sums over the same deviations and the divisor $n$ it cannot happen.
+
+</details>
+
+## 6. The sum forgets
+
+A company has two shops. Their weekly sales deviate from the mean by $x_t=w_t+0.5w_{t-1}$ and $y_t=v_t-0.5v_{t-1}$, with independent shocks of variance 1. Head office looks only at the total $x_t+y_t$. What autocorrelations does it see? Compare the best forecasts for next week with and without the numbers of the single shops.
+
+<details>
+<summary>Solution</summary>
+
+Each shop has the variance 1.25. The covariances of neighbouring weeks are $+0.5$ and $-0.5$. For independent series covariances add up, so the total has the variance 2.5, the covariance $0.5-0.5=0$ at lag 1 and zero afterwards. The total is white noise.
+
+Head office can only forecast the mean, with the error variance 2.5. Whoever has both records can calculate the last shocks and forecasts $0.5w_t-0.5v_t$. Only the new shocks remain, with the variance 2.
+
+"The total is white noise, so there is nothing to forecast" is true only for someone who knows nothing but the total. By adding up one can lose information that no method brings back.
+
+</details>
+
+## 7. A longer memory than it seems
+
+A quantity follows an AR(1), but it is measured with an independent error each day. The autocorrelations of the *measurements* are 0.60, 0.48 and 0.384 at lags 1 to 3. Find $\phi$ and the share of the error in the variance. What goes wrong if somebody fits an AR(1) directly to the measurements?
+
+<details>
+<summary>Solution</summary>
+
+The errors add to the variance but not to the covariances. If the quantity has the share $k$ of the variance, then $\rho(h)=k\phi^h$. The quotient of neighbouring values gives $\phi=0.48/0.60=0.8$, and $k=0.60/0.8=0.75$. A quarter of the variance is measurement error.
+
+A fitted AR(1) has $\phi=0.6$. After five days it keeps $0.6^5=0.08$ of a deviation, while the quantity itself keeps $0.8^5=0.33$. The sign that something is wrong is lag 2, where the AR(1) expects 0.36 and we see 0.48. A pure AR(1) falls geometrically from 1. This one falls geometrically too, but from 0.75. It is the correlogram of an ARMA(1,1).
+
+</details>
+
+## 8. Averages make memory
+
+A price is a random walk from day to day. A magazine publishes the mean of each pair of days, $M_1=\frac12(x_1+x_2)$, $M_2=\frac12(x_3+x_4)$ and so on. Show that the changes $M_2-M_1$ and $M_3-M_2$ have the correlation $\frac16$. For means of 21 days it is 0.249. An analyst finds this number in monthly mean prices and wants to trade on it.
+
+<details>
+<summary>Solution</summary>
+
+Write the change with the daily steps: $x_3-x_1=w_2+w_3$ and $x_4-x_2=w_3+w_4$, so
+
+```math
+M_2-M_1=\tfrac12(w_2+2w_3+w_4),\qquad M_3-M_2=\tfrac12(w_4+2w_5+w_6) .
+```
+
+The variance is $\frac14(1+4+1)=\frac32$ in units of $\sigma_w^2$. The shared shock $w_4$ gives the covariance $\frac14$, and $\frac14/\frac32=\frac16$. The published changes are an MA(1).
+
+The memory was made by averaging. The analyst cannot earn anything with it, because nobody can buy at last month's mean. When it is published, the price has already moved on, and from there the walk has no memory. Use the prices at the end of each month, and the correlation is zero.
+
+</details>
+
+## 9. Removing an echo
+
+A recording contains the voice $s_t$ and its echo half a second later with 80% of the strength, $y_t=s_t+0.8s_{t-1}$ (one step is half a second). How do you calculate the voice, and after how many seconds is a wrong start below 1%? What do you do in a strange hall, where the echo is *louder* than the voice, $y_t=s_t+1.25s_{t-1}$?
+
+<details>
+<summary>Solution</summary>
+
+Solve for the present, $s_t=y_t-0.8s_{t-1}$. An error is multiplied by $-0.8$ in each step. From $0.8^{20}=0.012$ and $0.8^{21}=0.009$ it takes 21 steps, or 10.5 seconds. If the recording begins before anybody speaks, the start $s_0=0$ is right and there is no error at all.
+
+In the strange hall errors grow by the factor 1.25, almost tenfold in ten steps, so even the noise of the microphone explodes. But the recording is complete. Start at its end and go backwards, $s_{t-1}=(y_t-s_t)/1.25$. Now errors shrink by the factor 0.8. The model is not invertible, which only means that the *past* of $y$ does not suffice. With a live transmission there would be no remedy without a delay.
+
+</details>
+
+## 10. What the changes tell about the level
+
+Let $X_t$ be an AR(1) with coefficient $\phi$. Show that the first autocorrelation of its differences is $-(1-\phi)/2$. Someone finds $r_1=-0.05$ for the differences of 100 values and says: "The changes are uncorrelated, so the level is a random walk." What does the formula say?
+
+<details>
+<summary>Solution</summary>
+
+With $D_t=X_t-X_{t-1}$ and $\gamma(h)=\phi^h\gamma(0)$,
+
+```math
+\mathrm{Var}(D_t)=2\gamma(0)-2\gamma(1)=2\gamma(0)(1-\phi),
+```
+
+```math
+\mathrm{Cov}(D_t,D_{t-1})=2\gamma(1)-\gamma(0)-\gamma(2)=-\gamma(0)(1-\phi)^2 .
+```
+
+The quotient is $-(1-\phi)/2$. For $\phi=0$ it is $-0.5$, as for differenced noise, and for $\phi\to1$ it goes to zero.
+
+Solved for the coefficient, $\phi=1+2r_1=0.9$. But $r_1$ has an error of about $1/\sqrt{100}=0.1$, so $\phi$ has one of about 0.2. A random walk fits, and so does $\phi=0.7$. A pull back to the mean leaves only a faint trace in the changes, and 100 values are too few to see it.
+
+</details>
+
+## 11. Two heads take turns
+
+A machine fills bottles with two heads in turn. Each head has its own memory, and the two know nothing of each other. The weights follow $X_t=0.6X_{t-2}+w_t$. Find the autocorrelations and carry out the first two steps of the Levinson-Durbin recursion. What does somebody conclude who checks only neighbouring bottles?
+
+<details>
+<summary>Solution</summary>
+
+Even and odd bottles are two separate AR(1) series. So $\rho$ is zero at odd lags and 0.6, 0.36, 0.216 at lags 2, 4, 6.
+
+Step 1: $\phi_{1,1}=\rho(1)=0$, and the noise share stays 1. Step 2: $\phi_{2,2}=(0.6-0)/1=0.6$, and the noise share falls to $1-0.36=0.64$. The first lag explains nothing and the second 36%.
+
+Whoever stops after the first lag, or looks only at the Durbin-Watson statistic, reports that the bottles are independent. A rule like "add lags until one of them is not significant" would stop at zero lags. It is better to look at a dozen lags at once, and at how the machine works.
+
+</details>

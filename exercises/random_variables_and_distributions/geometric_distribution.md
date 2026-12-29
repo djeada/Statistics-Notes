@@ -1,47 +1,100 @@
-# Geometric Distribution - Exercises
+# Geometric Distribution: Exercises
 
-Read [Geometric distribution](../../notes/random_variables_and_distributions/discrete/geometric_distribution.md) first. $X$ counts trials up to and including the first success.
+These problems belong to the note [Geometric Distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/discrete/geometric_distribution.md). There is also a [notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/random_variables_and_distributions/geometric_distribution.ipynb). As in the note, $X$ counts the attempts up to and including the first success.
 
-## Problems
+## 1. The busy line
 
-1. $X\sim\text{Geometric}(0.2)$. Find $P(X=4)$ and $P(X>5)$.
-2. Find the mean, variance and standard deviation for $p=0.2$.
-3. Derive the CDF $F(k)=1-(1-p)^k$ by summing the pmf.
-4. Show the memoryless property $P(X>m+n\mid X>m)=P(X>n)$, and evaluate $P(X>8\mid X>3)$ for $p=0.2$.
-5. Derive $E[X]=1/p$ by a first-step (conditioning) argument.
-6. How many trials are needed so that the probability of at least one success is at least 95% when $p=0.1$?
-7. A coin lands heads with $p=0.5$. Find $P(X\text{ is even})$ and $E[X]$.
-8. Let $Y=X-1$ be the number of failures before the first success. Give the pmf, mean and variance of $Y$ for $p=0.25$, and note which software convention it matches.
+A telephone line is free with probability $0.2$ whenever you call, independently of earlier calls. How probable is it that you get through with the fourth call? That you need more than five? You have failed three times. How probable is it that you need more than five *further* calls? How many calls are needed on average, and with which standard deviation?
 
-## Solutions
+<details>
+<summary>Solution</summary>
 
-### 1.
-$P(X=4)=(0.8)^3(0.2)=0.512(0.2)=0.1024$.
-$P(X>5)$ means the first 5 trials all fail: $0.8^5=0.32768$.
+$P(X=4)=0.8^3\cdot0.2=0.102$, and $P(X>5)=0.8^5=0.328$.
 
-### 2.
-$E[X]=\tfrac1p=5$. $\operatorname{Var}(X)=\tfrac{1-p}{p^2}=\tfrac{0.8}{0.04}=20$. $\text{SD}=\sqrt{20}=4.472$.
+The three failures change nothing, so the third answer is $0.328$ again. The mean is $1/0.2=5$ calls, and the standard deviation is $\sqrt{0.8}/0.2=4.5$ calls.
 
-### 3.
-Let $q=1-p$. $F(k)=\sum_{i=1}^kq^{i-1}p=p\cdot\dfrac{1-q^k}{1-q}=p\cdot\dfrac{1-q^k}{p}=1-q^k$.
+In reality a busy line often stays busy for some minutes. If you call again at once, the attempts are not independent, and long waits are more frequent than the formula says.
 
-### 4.
-$P(X>m)=q^m$. Then $P(X>m+n\mid X>m)=\dfrac{P(X>m+n)}{P(X>m)}=\dfrac{q^{m+n}}{q^m}=q^n=P(X>n)$.
-For $p=0.2$: $P(X>8\mid X>3)=P(X>5)=0.8^5=0.32768$.
+</details>
 
-### 5.
-Condition on the first trial: with probability $p$ it succeeds ($X=1$); otherwise one trial is used and the process restarts.
-$E[X]=p\cdot1+(1-p)(1+E[X])\Rightarrow E[X]=1+(1-p)E[X]\Rightarrow pE[X]=1\Rightarrow E[X]=\tfrac1p$.
+## 2. The number that is due
 
-### 6.
-Need $1-0.9^k\ge0.95\iff0.9^k\le0.05\iff k\ge\dfrac{\ln0.05}{\ln0.9}=\dfrac{-2.9957}{-0.10536}=28.43$.
-So $k=29$ trials. Check: $0.9^{28}=0.0523>0.05$, $0.9^{29}=0.0471<0.05$.
+In a lottery 6 of 49 numbers are drawn each time. The number 13 has not appeared in the last 40 draws. A newspaper writes: "This is so improbable that 13 must come soon." How improbable is it, and what is wrong?
 
-### 7.
-$P(X\text{ even})=\sum_{j\ge1}q^{2j-1}p=p\,q\sum_{j\ge0}q^{2j}=\dfrac{pq}{1-q^2}=\dfrac{0.25}{0.75}=\tfrac13$.
-(So an even number is less likely than odd, because the geometric pmf decreases.) $E[X]=1/0.5=2$.
+<details>
+<summary>Solution</summary>
 
-### 8.
-$P(Y=j)=(1-p)^jp$ for $j=0,1,2,\dots$, i.e. $(0.75)^j(0.25)$.
-$E[Y]=E[X]-1=\tfrac1p-1=\tfrac{1-p}{p}=\tfrac{0.75}{0.25}=3$. The variance is unchanged by the shift: $\tfrac{1-p}{p^2}=\tfrac{0.75}{0.0625}=12$.
-This failures-before-success form is the convention of `scipy.stats.nbinom(1, p)`; `scipy.stats.geom` uses the trial-count convention of the note.
+A given number appears in a draw with probability $\frac6{49}$. It is missing 40 times in a row with probability $(43/49)^{40}=0.0054$, one in 185.
+
+But the newspaper looked at all 49 numbers and picked the one with the longest absence. On average $49\cdot0.0054=0.26$ of the numbers have been missing for 40 draws or more. So a number like that is found at about one in four moments.
+
+And even a really rare past says nothing about the future. In the next draw 13 has the probability $\frac6{49}$, as always, and the average wait for it is still $49/6=8.2$ draws.
+
+</details>
+
+## 3. Try again, three times at most
+
+A program sends a request that succeeds with probability $0.8$. It tries at most three times. How often does it fail altogether, and how many attempts does it make on average? Later it turns out that in 5% of all cases the server is down, and then every attempt fails. In the other cases an attempt succeeds with $0.8$. What is the probability of failure now, and what would ten attempts achieve?
+
+<details>
+<summary>Solution</summary>
+
+All three fail with probability $0.2^3=0.008$. The second attempt is made with probability $0.2$ and the third with $0.04$, so the average is $1+0.2+0.04=1.24$ attempts.
+
+With the server problem the probability of failure is $0.05+0.95\cdot0.008=0.058$, seven times as large. Ten attempts bring it to practically $0.05$ and no lower. Repeating helps against bad luck. It does not help against a cause that stays. After three failures one should suspect the cause: given three failures, the server is down with probability $0.05/0.0576=0.87$.
+
+</details>
+
+## 4. When to stop
+
+You throw a die as often as you like. Each throw costs 1 euro. When you stop, you receive the last number in euros. Suppose you stop as soon as a throw shows at least $k$. Which $k$ is best, and what is the game worth?
+
+<details>
+<summary>Solution</summary>
+
+At least $k$ comes with probability $(7-k)/6$, so $6/(7-k)$ throws are needed on average. The last number is equally likely to be any of $k,\ldots,6$, with the mean $(k+6)/2$.
+
+| $k$ | throws | last number | profit |
+|--:|--:|--:|--:|
+| 1 | 1.0 | 3.5 | 2.5 |
+| 2 | 1.2 | 4.0 | 2.8 |
+| 3 | 1.5 | 4.5 | 3.0 |
+| 4 | 2.0 | 5.0 | 3.0 |
+| 5 | 3.0 | 5.5 | 2.5 |
+| 6 | 6.0 | 6.0 | 0.0 |
+
+The value is 3 euros, with $k=3$ or $k=4$. That both are equal has a reason. Going on after a 3 costs 1 euro for the throw and brings the whole game again. A new game is worth 3 euros after its cost, exactly the 3 that you hold. Waiting for the 6 eats up everything it wins. Earlier throws do not matter for the decision, since the die does not remember them and the money is gone.
+
+</details>
+
+## 5. Two at a time
+
+Anna and Ben each throw a die, once per round, until they get their first six. How many rounds does it take on average until the *first* of them has a six? Until both have one?
+
+<details>
+<summary>Solution</summary>
+
+In a round at least one six appears with probability $1-(5/6)^2=\frac{11}{36}$. So the first six needs $36/11=3.27$ rounds on average. It is not quite the half of 6, because sometimes both succeed in the same round, and one success is wasted.
+
+For the second question note that the smaller and the larger of two numbers add up to their sum: $\min+\max=X+Y$. Averages may be added, so the later one needs $6+6-3.27=8.73$ rounds. For a third player one can go on in this way. Waiting for the last of many players takes long, though each of them needs only 6 rounds on average.
+
+</details>
+
+## 6. A fair game with two coins
+
+Two players toss in turn, and the first head wins. The player who begins has an advantage if both use the same coin. The second player has a fair coin. Which probability of heads should the coin of the first player have to make the game fair? What if the second player's coin always shows heads?
+
+<details>
+<summary>Solution</summary>
+
+Let the coins have the probabilities $a$ and $b$. In each double round the first wins with probability $a$, the second with $(1-a)b$, and otherwise everything starts again. Only the ratio of the two matters, so the game is fair if
+
+```math
+a=(1-a)b,\qquad a=\frac b{1+b} .
+```
+
+For $b=\frac12$ this is $a=\frac13$. The first player's one third against the second's $\frac23\cdot\frac12=\frac13$ in each double round.
+
+For $b=1$ it is $a=\frac12$. The game is then over after one double round at the latest, and the whole decision lies in the first toss.
+
+</details>

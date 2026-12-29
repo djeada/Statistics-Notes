@@ -18,7 +18,9 @@ standardise: $z_t=(x_t-\mu_0)/\sigma$.
 
 Two one-sided sums accumulate the part of each deviation that exceeds the **reference value** $k$ (the allowance):
 
-$$C_t^{+}=\max\bigl(0,\;C_{t-1}^{+}+z_t-k\bigr),\qquad C_t^{-}=\max\bigl(0,\;C_{t-1}^{-}-z_t-k\bigr),\qquad C_0^{\pm}=0.$$
+```math
+C_t^{+}=\max\bigl(0,\;C_{t-1}^{+}+z_t-k\bigr),\qquad C_t^{-}=\max\bigl(0,\;C_{t-1}^{-}-z_t-k\bigr),\qquad C_0^{\pm}=0.
+```
 
 An alarm is raised the first time $C_t^{\pm}>h$, the **decision threshold**. Interpretation:
 
@@ -27,8 +29,8 @@ An alarm is raised the first time $C_t^{\pm}>h$, the **decision threshold**. Int
 - $h$ controls how much accumulated evidence you demand; $h=4$ or $5$ with $k=0.5$ is the textbook default.
 - The point where $C^{+}$ last equalled 0 before the alarm is a natural estimate of the change start.
 
-Worked example ($k=0.5$): standardised readings $0.2,\;0.9,\;1.1,\;0.6,\;1.4$ give
-$C^{+}=\max(0,0.2-0.5)=0,\;0.4,\;1.0,\;1.1,\;2.0$. No single reading exceeds 1.5 sigma, but the sum reaches 2.0 after five
+Worked example ($k=0.5$): standardised readings $0.2,\enspace 0.9,\enspace 1.1,\enspace 0.6,\enspace 1.4$ give
+$C^{+}=\max(0,0.2-0.5)=0,\enspace 0.4,\enspace 1.0,\enspace 1.1,\enspace 2.0$. No single reading exceeds 1.5 sigma, but the sum reaches 2.0 after five
 readings; with $h=2$ that is an alarm, with $h=5$ it would still be silent.
 
 ## Best split (offline estimate of $\tau$)
@@ -36,11 +38,13 @@ readings; with $h=2$ that is an alarm, with $h=5$ it would still be silent.
 For every candidate split $j$ fit one mean to $x_1..x_j$ and another to $x_{j+1}..x_n$ and compute the total
 sum of squared errors
 
-$$\mathrm{SSE}(j)=\sum_{t\le j}(x_t-\bar x_{1:j})^2+\sum_{t>j}(x_t-\bar x_{j+1:n})^2 .$$
+$$
+\mathrm{SSE}(j)=\sum_{t\le j}(x_t-\bar x_{1:j})^2+\sum_{t>j}(x_t-\bar x_{j+1:n})^2 .
+$$
 
 The estimate is $\hat\tau=\arg\min_j \mathrm{SSE}(j)$; under Gaussian noise this is the maximum-likelihood change point.
-Worked example: $x=\{1,2,1,4,5,4\}$. A single mean (2.833) gives $\mathrm{SSE}=14.83$; splitting after $j=3$ gives means 1.333
-and 4.333 and $\mathrm{SSE}=0.667+0.667=1.33$ - a 91 % reduction. The SSE-versus-$j$ curve is V-shaped, and its depth tells you
+Worked example: $x=\lbrace 1,2,1,4,5,4\rbrace$. A single mean (2.833) gives $\mathrm{SSE}=14.83$; splitting after $j=3$ gives means 1.333
+and 4.333 and $\mathrm{SSE}=0.667+0.667=1.33$ - a 91 % reduction. The curve of SSE against $j$ is V-shaped, and its depth tells you
 how convincing the change is. Always keep a few points at each end (here 10) since a split near the edge fits one mean to a handful of
 values.
 
@@ -52,10 +56,12 @@ Two numbers summarise a CUSUM chart. **ARL0** is the average number of readings 
 **ARL1** is the average number of readings until an alarm after a real shift. Raising $h$ raises both. For one-sided CUSUM,
 Siegmund's approximation with $b=h+1.166$ and $\Delta=\delta-k$ is
 
-$$\mathrm{ARL}_1\approx\frac{e^{-2\Delta b}+2\Delta b-1}{2\Delta^2},\qquad
-\mathrm{ARL}_0\approx\frac{e^{2kb}-2kb-1}{2k^2}\quad(\Delta=-k).$$
+$$
+\mathrm{ARL}_1\approx\frac{e^{-2\Delta b}+2\Delta b-1}{2\Delta^2},\qquad
+\mathrm{ARL}_0\approx\frac{e^{2kb}-2kb-1}{2k^2}\quad(\Delta=-k).
+$$
 
-For $k=0.5,\,h=5$ this gives $\mathrm{ARL}_0\approx 938$ one-sided (about 465 for the two-sided chart) and $\mathrm{ARL}_1\approx 10$ readings for
+For $k=0.5,\thinspace h=5$ this gives $\mathrm{ARL}_0\approx 938$ one-sided (about 465 for the two-sided chart) and $\mathrm{ARL}_1\approx 10$ readings for
 a 1-sigma shift. $\mathrm{ARL}_0$ grows like $e^{2kh}$ while delay grows only linearly in $h$ - so a moderate increase
 of $h$ buys a lot of false-alarm protection for a few extra readings of delay.
 

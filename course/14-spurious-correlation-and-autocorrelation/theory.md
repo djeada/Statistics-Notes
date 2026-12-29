@@ -10,7 +10,7 @@ significance test is invalid.
 
 ## Autocorrelation
 
-The lag-$k$ autocorrelation of a series $x_1,\dots,x_n$ with mean $\bar x$ is
+The autocorrelation at lag $k$ of a series $x_1,\dots,x_n$ with mean $\bar x$ is
 
 $$
 r_k = \frac{\sum_{t=k+1}^{n} (x_t-\bar x)(x_{t-k}-\bar x)}{\sum_{t=1}^{n} (x_t-\bar x)^2}.
@@ -39,15 +39,15 @@ All of the levels correlation came from both series going up.
 2. **Detrend / de-season** and model the remainder (lessons 07-08).
 3. **Model the dynamics**: include lagged $y$ as a predictor, or use regression with autocorrelated errors.
 4. **Reduce the sample size honestly**: with autocorrelations $\rho_x,\rho_y$, the effective sample size is roughly
-   $n_{\text{eff}} \approx n\,\dfrac{1-\rho_x\rho_y}{1+\rho_x\rho_y}$ (Bartlett). Use it in the $t$ test of a correlation.
+   $n_{\text{eff}} \approx n\thinspace \dfrac{1-\rho_x\rho_y}{1+\rho_x\rho_y}$ (Bartlett). Use it in the $t$ test of a correlation.
 
 ## Durbin-Watson
 
 For regression residuals $e_t$:
 
-$$
+```math
 DW = \frac{\sum_{t=2}^{n} (e_t-e_{t-1})^2}{\sum_{t=1}^{n} e_t^2} \approx 2\,(1-r_1(e)).
-$$
+```
 
 $DW\approx 2$ means no first-order autocorrelation, $DW\to 0$ strong positive autocorrelation, $DW\to 4$ negative. **Worked
 example**: residuals $1.0, 0.8, 0.5, -0.2, -0.6, -0.9$ give $\sum(\Delta e)^2 = 0.87$, $\sum e^2 = 3.10$, so $DW = 0.28$: smooth,

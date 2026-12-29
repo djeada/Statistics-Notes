@@ -20,7 +20,8 @@ and `common.py` first; copy its structure.
 
 ## Bar for theory.md (60-130 lines)
 - Open with *why this matters / the failure it prevents* (1 short paragraph), then precise definitions.
-- Math in `$...$` / `$$...$$` (GitHub-safe: no `\\tag`, no `\\begin{align}` with `&` problems - plain `$$ ... $$` lines).
+- Math in `$...$` / `$$...$$`, in normal LaTeX. `md()` in `common.py` rewrites what GitHub would garble (`\,`, `\{`, `*`, a trailing `\%`)
+  and stops with an error if something is left. Write amounts of money as `\$12`, otherwise two of them on one line become a formula.
 - At least one **small worked numeric example** whose numbers you have actually computed (verify in Python).
 - Assumptions, when the method fails, 3-5 concrete pitfalls, how it connects to the other lessons (relative links
   `../NN-slug/theory.md`; only link lessons that exist in the curriculum list below) and optionally to the repo notes
@@ -64,21 +65,17 @@ and `common.py` first; copy its structure.
 - Non-time data (histograms, scatter, bootstrap distributions): `bars` (category strings, **not bare numbers** - bare numbers
   get K/M-formatted) and `xy`.
 - 4-6 panels: one `stat` row of key numbers, 2-4 charts, optionally a `table`. Give panels a `description`.
-- `python check_grafana.py http://localhost:3055 stats-NN` runs every panel query against a live Grafana (a shared one is
-  running with the course folder mounted; new/changed dashboards appear within ~10-20 s) and must print `OK`.
-- Look at the result: `PLAYWRIGHT_BROWSERS_PATH=$S/pw $S/venv/bin/python screenshot.py <uid> $S/x.png` then read the PNG.
+- Start Grafana (`cd ../grafana && docker compose up`), then run `python check_grafana.py <Grafana address> stats-NN`. It sends the
+  query of every panel to the running Grafana and must print `OK`. New or changed dashboards appear after 10 to 20 seconds.
+- Look at the result: `python screenshot.py <uid> picture.png` (needs `pip install playwright` and `playwright install chromium`).
   Fix anything that looks wrong (empty panel, unreadable axis, everything one colour, wrong units).
 - dashboard `uid` = `stats-NN-<short-slug>`; title = `NN · <Title>`.
 
-## Rules for working in parallel
-- Only create/modify files for **your own lessons** (`lessons/lNN_*.py` and the generated outputs in your lesson folders).
-  Do **not** edit `common.py`, `build.py`, `check_grafana.py`, other lessons, or anything outside `course/`.
-  If you need a helper that `common.py` lacks, define it inside your lesson module. Mention such needs in your final report.
-- Use the scratchpad venv: `$S/venv/bin/python` (numpy pandas scipy statsmodels openpyxl are installed), with
-  `S=/tmp/claude-1000/-home-adam-my-repos/bf183163-6f74-4da0-9104-290abf8d0d9e/scratchpad`. Run from `course/_generator`.
-- Do not commit; do not touch git.
-- Original (weak) material for each lesson is extracted at `$S/zip/Applied_Statistics_Course/NN-slug/` (lesson.md,
-  spreadsheet.xlsx). Use it only for topic/driving-question hints; the new content must be better and the datasets different.
+## Practical rules
+- A lesson lives in one module, `lessons/lNN_*.py`. Everything in its folder is generated: change the module and build again,
+  never the output. A helper that only one lesson needs stays in its module.
+- Install the packages of `requirements.txt` and run the commands from `course/_generator`. `build.py` also needs LibreOffice.
+- After adding or renaming a lesson run `python make_readme.py`, which writes the table in `course/README.md`.
 
 ## Curriculum (slug = folder name; link as `../<slug>/theory.md`)
 01-distribution-shapes-and-heavy-tails, 02-robust-statistics, 03-percentiles-and-extreme-values, 04-outlier-detection,

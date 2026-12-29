@@ -336,9 +336,9 @@ Work in a spreadsheet (import `data.csv`), then compare with `solution.xlsx`.
 
 1. Compute the Pearson correlation of `ad_spend_usd` and `signups` **on the same day**. Compare with the rough noise band
    $2/\sqrt{n}$.
-2. Compute the **cross-correlation** $r_k = \operatorname{corr}(\text{spend}_t, \text{signups}_{t+k})$ for $k = 0,\dots,10$. Which lag is highest?
+2. Compute the **cross-correlation** $r_k = \operatorname{corr}(s_t, n_{t+k})$, with the spend $s_t$ and the sign-ups $n_t$, for $k = 0,\dots,10$. Which lag is highest?
    Why are the neighbouring lags high as well?
-3. Compute the reverse direction, $\operatorname{corr}(\text{signups}_t, \text{spend}_{t+k})$, for $k = 1,\dots,10$. What does the comparison say?
+3. Compute the reverse direction, $\operatorname{corr}(n_t, s_{t+k})$, for $k = 1,\dots,10$. What does the comparison say?
 4. At the best lag compute **Pearson** and **Spearman** correlation (Spearman = Pearson of the ranks; ties get average ranks). Find the day with
    the most sign-ups and say what it does to the two coefficients.
 5. Fit a line of sign-ups on spend (at the best lag). How many extra sign-ups per extra 1,000 USD?

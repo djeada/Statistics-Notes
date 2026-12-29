@@ -1,701 +1,228 @@
-# ARMA, ARIMA, and SARIMA Models
+# ARIMA and Seasonal ARIMA Models
 
-ARMA, ARIMA, and SARIMA describe related mechanisms at increasing levels of structure. An **ARMA** model combines feedback from past observations with the effects of current and past shocks around a stable mean. **ARIMA** first takes differences to remove an integrated level, then models the changes with ARMA. **SARIMA** adds corresponding seasonal operators at a known period.
+On Mauna Loa in Hawaii the carbon dioxide in the air has been measured since 1958. It rises from year to year, and within each year it goes up until May and down until autumn. Suppose it is the end of 1991 and you are to forecast every month of the next ten years, with an honest statement of how far off you may be.
 
-The distinction is about what is modeled. Forecasting monthly changes is a different equation from forecasting monthly levels, even when the changes are later accumulated into level forecasts. A seasonal lag compares the same position in earlier cycles rather than simply adding many ordinary lags without structure.
+An ARIMA model does this in three moves. It takes differences until the series no longer wanders off. It describes what is left with a few numbers: how much of the last values, and of the last surprises, carries over. Then it undoes the differences and adds everything up again. The letters stand for these parts: autoregressive (AR), integrated (I), moving average (MA).
 
-Separate the decisions represented by the orders. Choose $d$ and $D$ to address ordinary and seasonal integration. Choose $p,q,P,Q$ to describe dependence remaining in the transformed series. A variance-stabilizing transformation addresses another issue and is not replaced by differencing. These decisions interact, but increasing every order until the training fit improves hides which feature each term is supposed to explain.
+The data are the monthly means of the weekly samples that come with statsmodels (`statsmodels.datasets.co2`), from January 1965 on, because no month is missing after that. The model sees the 324 months until December 1991. The other 120 wait.
 
-## Worked calculation: ordinary and seasonal differencing
+## The I: work with changes
 
-For the short series
+Four months are enough to see what differences do.
 
-$$
-120,\ 123,\ 126,\ 130,
-$$
+| | December | January |
+| --- | ---: | ---: |
+| 1990 / 1991 | 354.14 | 354.68 |
+| 1991 / 1992 | 355.02 | 355.90 |
 
-the first differences are
+The *first difference* compares neighbors. From December 1991 to January 1992 the value rose by 0.88 ppm (parts per million). The *seasonal difference* compares a month with the same month of the year before. From January 1991 to January 1992 it was $355.90-354.68=1.22$.
 
-$$
-3,\ 3,\ 4.
-$$
-
-A first difference measures the change from one observation to the next, so a model fitted to the differenced series describes changes rather than the original level. For monthly data with seasonal period $s=12$, the seasonal difference is
+Both can be combined. This January rose by 0.88, last January by $354.68-354.14=0.54$. The difference, 0.34 ppm, says how much more happened than a year ago. With the [backshift operator](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/backward_shift_operator.md) $B$, which turns $x_t$ into $x_{t-1}$, this is
 
 $$
-\nabla_{12}y_t=y_t-y_{t-12}.
+(1-B)(1-B^{12})x_t=x_t-x_{t-1}-x_{t-12}+x_{t-13}.
 $$
 
-For example, if January sales are 100 this year and 92 last year, the January seasonal difference is $100-92=8$. Ordinary and seasonal differencing can also be combined:
+![Four panels: the rising wave of CO2, the monthly changes that keep the season, the yearly changes that wander slowly between 0 and 3 ppm, and the change of the yearly change, which scatters around zero](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/arima_models_differences.svg)
+
+The monthly changes have lost the rise and kept the season. The yearly changes have lost the season, but their level still wanders: in some periods CO₂ grows by 1 ppm per year, in others by 2 or 3. Only the fourth series scatters around a fixed level. That is what we need, a [stationary](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/stationarity.md) series.
+
+Why not one more difference, to be safe? Because differences of noise are noisier. If $z_t=w_t$ is already pure noise with variance $\sigma_w^2$, then $w_t-w_{t-1}$ has the variance $2\sigma_w^2$ and, since neighbors share one term with opposite signs, the autocorrelation $-0.5$ at lag 1. The CO₂ shows it. The standard deviations are
+
+| Differences | none | monthly | yearly | both | both, and monthly again |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| standard deviation (ppm) | 10.95 | 1.19 | 0.60 | **0.41** | 0.65 |
+| autocorrelation at lag 1 | 0.99 | 0.70 | 0.77 | $-0.29$ | $-0.61$ |
+
+Take the smallest number of differences that stops the wandering. A spread that rises again, and a lag 1 autocorrelation near $-0.5$ or below, are signs that you took one too many. The number of ordinary differences is called $d$, that of seasonal ones $D$. Here $d=1$ and $D=1$.
+
+## The AR and the MA: two kinds of memory
+
+What is left after differencing need not be noise. An [autoregressive](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autoregressive_models.md) part remembers *values*: a share $\phi_1$ of the last value goes into the next one, and so the memory fades but never ends. A [moving average](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/moving_average_models.md) part remembers *surprises*: a share $\theta_1$ of the last noise value is added once more, and then it is forgotten. An ARMA(1,1) model has both:
 
 $$
-(1-B)(1-B^{12})y_t.
+x_t=\phi x_{t-1}+w_t+\theta w_{t-1}.
 $$
 
-A difference is a subtraction applied to both signal and noise. It can remove accumulated level behavior, but an extra difference also transforms the noise and reduces the available sample. For a random walk, one difference gives the original shocks; a second gives adjacent shock differences, creating negative short-lag covariance. Prefer a justified transformed process to the visually flattest possible plot.
-
-The following figure contrasts ordinary and seasonal differencing. The main point is that ordinary differencing compares adjacent observations, whereas seasonal differencing compares observations one full seasonal cycle apart.
-
-![Ordinary and seasonal differencing](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/student/12_arima_and_seasonal_differencing.png)
-
-## Three related model families
-
-The distinction between ordinary and seasonal differences carries through the three model families:
-
-- **ARMA (autoregressive moving average)** combines dependence on past observations with dependence on current and past innovations around a stable mean.
-- **ARIMA (autoregressive integrated moving average)** first differences an integrated series, then models dependence in those changes with an ARMA structure.
-- **SARIMA (seasonal ARIMA)** adds seasonal differencing and seasonal AR or MA terms at a fixed period.
-
-Each extension retains the dependence model while changing which features are handled before or alongside it. Together, the families represent serial dependence, stochastic trends, and seasonal structure through explicitly stated lag polynomials.
-
-## Autoregressive Moving Average (ARMA) Models
-
-The AR component carries earlier observations forward through feedback, while the MA component allows recent innovations to enter directly at selected lags. These are not separate observed series added together: they are two parts of one equation for $X_t$. In ARMA(1,1), for example, the latest shock affects the next observation both through the AR feedback and through its explicit lagged-shock coefficient.
-
-### Mathematical Definition of ARMA Models
-
-An ARMA($p, q$) model is defined by
+Such a mixture arises easily. Let the true state follow an AR(1) model $s_t=\phi s_{t-1}+u_t$, and let our instrument add its own noise, $x_t=s_t+v_t$. Then
 
 $$
-X_t=c+\sum_{i=1}^{p}\phi_iX_{t-i}+\epsilon_t+\sum_{j=1}^{q}\theta_j\epsilon_{t-j}.
+x_t-\phi x_{t-1}=u_t+v_t-\phi v_{t-1}.
 $$
 
-Using the backshift operator $B$, the same model can be written as
+The right-hand side is correlated with its neighbor through $v$, and with nothing further away. That is a moving average of order 1, with a negative $\theta$ if $\phi$ is positive. Measured with error, an AR(1) series becomes ARMA(1,1). In the same way a random walk measured with error becomes ARIMA(0,1,1).
+
+To see how a surprise travels, put one unit of noise into the equation and follow it. At once it adds 1. After one step it adds $\phi+\theta$, once through the last value and once directly. From then on it shrinks by the factor $\phi$ per step. These weights are called $\psi_j$:
 
 $$
-\phi(B)X_t=c+\theta(B)\epsilon_t,
+\psi_0=1,\qquad \psi_j=\phi^{j-1}(\phi+\theta)\quad\text{for }j\ge1.
 $$
 
-where
-
-- $\phi(B)=1-\phi_1B-\phi_2B^2-\dots-\phi_pB^p$;
-- $\theta(B)=1+\theta_1B+\theta_2B^2+\dots+\theta_qB^q$.
-
-The AR polynomial collects observed-value feedback on the left; the MA polynomial collects shocks on the right. Their roles explain the two root conditions. Inverting the AR polynomial expresses observations as a past-shock history and requires causal stability. Inverting the MA polynomial recovers shocks from observations and requires invertibility. Sharing a common factor can make the apparent order redundant, so check cancellation before interpreting every coefficient as a distinct mechanism.
-
-### Stationarity of AR Processes
-
-The standard causal AR($p$) process has a stationary solution when every zero $z$ of the lag polynomial $\phi(z)$ satisfies $|z|>1$. This is the outside-unit-circle condition used for the past-driven models in this chapter; noncausal stationary solutions are distinguished explicitly in the ARMA(1,1) example below. Under this condition, the process has a time-invariant mean and variance, and its autocovariance depends on the lag rather than on calendar time.
-
-### Invertibility of MA Processes
-
-An MA($q$) process is invertible when all roots of $\theta(B)=0$ lie outside the unit circle. Invertibility makes the innovation sequence recoverable from current and past observations and gives the MA model a unique, stable infinite-AR representation.
-
-### Causality of ARMA Processes
-
-For the zero-mean form, an ARMA process is causal if it can be written as a convergent linear filter of current and past shocks. If the mean is nonzero, apply this representation to $X_t-\mu$:
+For $\phi=0.7$ and $\theta=0.2$ they are 1, 0.9, 0.63, 0.441 and so on. They give the autocorrelations as well, because $x_t$ is the sum of all past noise values with these weights, and $x_t$ and $x_{t-1}$ are correlated only through the noise they share. With geometric series,
 
 $$
-X_t=\sum_{j=0}^{\infty}\psi_j\epsilon_{t-j}.
+\gamma(0)=\sigma_w^2\left(1+\frac{0.9^2}{1-0.7^2}\right)=2.588\thinspace\sigma_w^2,\qquad
+\gamma(1)=\sigma_w^2\left(0.9+\frac{0.7\cdot0.9^2}{1-0.7^2}\right)=2.012\thinspace\sigma_w^2,
 $$
 
-For an ARMA model without cancellation between the AR and MA polynomials, causality requires the AR polynomial to have no roots on or inside the unit circle. The current value then depends only on present and past innovations, not future shocks.
+so $\rho(1)=0.777$, and then $\rho(2)=0.7\cdot0.777=0.544$ and $\rho(3)=0.381$. The moving average sets the first value, the autoregression the decay.
 
-### Infinite Order Representations
+One trap belongs here. If $\theta=-\phi$, all $\psi_j$ after the first are zero, and $x_t$ is plain noise. The model $x_t=0.5x_{t-1}+w_t-0.5w_{t-1}$ looks as if it had memory and has none. If a program reports an AR and an MA coefficient of about the same size with opposite signs, leave out both.
 
-The infinite representations change the viewpoint without changing the process. A causal AR model can be written as infinitely many decaying shock effects. An invertible MA model can be written with infinitely many observed-value lags. The formulas below use a zero-mean or centered series; a nonzero mean must be handled separately. An infinite representation is useful only when finite truncations converge under the required conditions.
+## One model written out
 
-$$
-X_t=\sum_{k=1}^{\infty}\pi_kX_{t-k}+\epsilon_t,
-$$
-
-while a causal AR process has an MA($\infty$) representation,
+A seasonal model has the short name $(p,d,q)(P,D,Q)$ with the season $s$ as an index. The first bracket counts AR terms, differences and MA terms at the lags 1, 2, ..., the second one the same at the lags $s$, $2s$, .... For CO₂ we try $(0,1,1)(0,1,1)_{12}$. In operators,
 
 $$
-X_t=\sum_{k=0}^{\infty}\psi_k\epsilon_{t-k}.
+(1-B)(1-B^{12})x_t=(1+\theta B)(1+\Theta B^{12})w_t .
 $$
 
-These representations show that AR and MA behavior are closely related: one emphasizes dependence on past observations, while the other emphasizes how shocks propagate through time.
-
-### Example: ARMA(1,1) Process
-
-Consider the ARMA(1,1) model
+Multiply both sides out and leave only $x_t$ on the left:
 
 $$
-X_t=\phi X_{t-1}+\epsilon_t+\theta\epsilon_{t-1}.
+x_t=x_{t-1}+x_{t-12}-x_{t-13}+w_t+\theta w_{t-1}+\Theta w_{t-12}+\theta\Theta w_{t-13}.
 $$
 
-Let $\phi=0.7$, $\theta=0.2$, and let $\epsilon_t$ be white noise.
+The product of the two brackets also produces the term at lag 13. Its coefficient is not a free parameter. With seasonal AR terms it is the same: $(1-\phi B)(1-\Phi B^{12})x_t=w_t$ means $x_t=\phi x_{t-1}+\Phi x_{t-12}-\phi\Phi x_{t-13}+w_t$.
 
-For existence and causality, the AR coefficient determines how the recursive part behaves. Without an exact AR-MA cancellation, a stationary solution exists when $|\phi|\ne1$. If $|\phi|<1$, the stationary solution is causal and can be written as
-
-$$
-X_t=\epsilon_t+(\theta+\phi)\sum_{j=1}^{\infty}\phi^{j-1}\epsilon_{t-j}.
-$$
-
-If $|\phi|>1$, a stationary solution can still be written, but it is noncausal and depends on future shocks:
+Why this model? Call the differenced series $z_t$. It is a sum of four noise values, and we get its autocovariances by counting which ones $z_t$ and $z_{t-h}$ share. At lag 1 these are $w_{t-1}$ and $w_{t-13}$, at lag 12 $w_{t-12}$ and $w_{t-13}$, at lag 11 only $w_{t-12}$, and at lag 13 only $w_{t-13}$. Divided by $\gamma(0)=\sigma_w^2(1+\theta^2)(1+\Theta^2)$ this gives
 
 $$
-X_t=-\theta\phi^{-1}\epsilon_t-(\theta+\phi)\sum_{j=1}^{\infty}\phi^{-j-1}\epsilon_{t+j}.
+\rho(1)=\frac{\theta}{1+\theta^2},\qquad \rho(12)=\frac{\Theta}{1+\Theta^2},\qquad \rho(11)=\rho(13)=\rho(1)\rho(12),
 $$
 
-When $\theta+\phi=0$, the AR and MA factors cancel and the model reduces to white noise.
+and zero everywhere else. Now look at the data.
 
-Invertibility is controlled by the MA coefficient. If $|\theta|<1$, the model is invertible, so innovations can be recovered from present and past observations. If $|\theta|>1$, the usual past-dependent inverse is not stable. At $|\theta|=1$, the MA root lies on the unit circle, so the model is not invertible in the standard sense.
+![Autocorrelations of the differenced series: minus 0.29 at lag 1, 0.21 at lag 11, minus 0.43 at lag 12, all others small; diamonds of the fitted model lie close to these bars](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/arima_models_acf.svg)
 
-#### Simulation
+Two large negative bars at 1 and 12, a positive one at 11, and nothing else outside the band (0.06 at lag 13 is lower than expected). This is how a plot suggests a model: not by a table of rules, but because we know which equation leaves this trace.
 
-A long simulated series can be used to compare sample behavior with the model's theoretical properties. For example, the following R code generates observations from the ARMA(1,1) process with the chosen parameters:
+The noise values are not observed, so the coefficients cannot be found by least squares. The program maximizes the likelihood. For given $\theta$ and $\Theta$ it can compute the noise step by step from the data, and it searches for the pair that makes these values most plausible.
 
-```r
-set.seed(500)
-data <- arima.sim(n = 1e6, list(ar = 0.7, ma = 0.2))
+```python
+from statsmodels.datasets import co2
+from statsmodels.tsa.statespace.sarimax import SARIMAX
+
+x = co2.load_pandas().data["co2"].resample("MS").mean()["1965":"1991"]
+model = SARIMAX(x, order=(0, 1, 1), seasonal_order=(0, 1, 1, 12)).fit(disp=0)
+print(model.params.round(4).tolist())   # [-0.3847, -0.8332, 0.0925]
 ```
 
-With a sufficiently long simulation, the sample autocorrelations should be close to the theoretical values derived below.
+So $\theta=-0.385$, $\Theta=-0.833$ and $\sigma_w=\sqrt{0.0925}=0.304$ ppm. Negative signs mean that surprises are partly taken back. If a month comes out 1 ppm too high, the forecast for the next one rises by only $1+\theta=0.615$. The rest is regarded as an accident of that month. This is the same rule as in [exponential smoothing](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/forecasting.md) with $\alpha=0.615$.
 
-#### Converting ARMA to Infinite Order Processes
+## The next value by hand
 
-For the AR($\infty$) representation, start from
+For January 1992 we need the three values from the table above and the noise of the same three months, which the fitted model reports: 0.052 for December 1991, $-0.467$ for January 1991, 0.272 for December 1990. The new noise value $w_t$ is unknown, and its best guess is zero.
 
 $$
-(1-\phi B)X_t=(1+\theta B)\epsilon_t.
+\hat x=\underbrace{355.02+354.68-354.14}_{355.56}-0.385\cdot0.052-0.833\cdot(-0.467)+0.321\cdot0.272=356.02.
 $$
 
-If $|\theta|<1$, invert the MA polynomial:
+The first part says: like last January, on this year's level. The rest corrects it. Last January was unusually low by 0.467, so its rise should not simply be repeated, and this adds 0.39 ppm. The true value was 355.90.
 
-$$
-\epsilon_t=(1+\theta B)^{-1}(1-\phi B)X_t.
-$$
-
-Using $(1+\theta B)^{-1}=1-\theta B+\theta^2B^2-\dots$ gives
-
-$$
-\epsilon_t=X_t-(\phi+\theta)X_{t-1}+\theta(\phi+\theta)X_{t-2}-\theta^2(\phi+\theta)X_{t-3}+\dots.
-$$
-
-Rearranging expresses $X_t$ in terms of past observations and the current innovation:
-
-$$
-X_t=(\phi+\theta)X_{t-1}-\theta(\phi+\theta)X_{t-2}+\theta^2(\phi+\theta)X_{t-3}-\dots+\epsilon_t.
-$$
-
-For the MA($\infty$) representation, invert the AR polynomial. When $|\phi|<1$,
-
-$$
-X_t=(1-\phi B)^{-1}(1+\theta B)\epsilon_t,
-$$
-
-so
-
-$$
-X_t=[1+\phi B+\phi^2B^2+\dots](1+\theta B)\epsilon_t.
-$$
-
-Multiplying the series gives
-
-$$
-X_t=[1+(\phi+\theta)B+(\phi^2+\phi\theta)B^2+\dots]\epsilon_t.
-$$
-
-Thus $\psi_0=1$ and, for $k\ge1$,
-
-$$
-\psi_k=\phi^k+\theta\phi^{k-1}=\phi^{k-1}(\phi+\theta).
-$$
-
-#### Theoretical Autocorrelations
-
-For the ARMA(1,1) model with the sign convention used here, the lag-1 autocorrelation is
-
-$$
-\rho_1=\frac{(\phi+\theta)(1+\phi\theta)}{1+2\phi\theta+\theta^2},
-$$
-
-and subsequent autocorrelations decay geometrically:
-
-$$
-\rho_k=\phi^{k-1}\rho_1,\qquad k\ge2.
-$$
-
-With $\phi=0.7$ and $\theta=0.2$,
-
-$$
-\rho_1=\frac{(0.7+0.2)(1+0.7\times0.2)}{1+2\times0.7\times0.2+0.2^2}\approx0.777.
-$$
-
-Therefore,
-
-$$
-\rho_2=0.7\rho_1\approx0.544,
-$$
-
-and
-
-$$
-\rho_3=0.7\rho_2\approx0.381.
-$$
-
-#### Results and Interpretation
-
-For lags after the first, the AR(1) feedback multiplies each autocorrelation by 0.7. The MA coefficient changes the initial correlation from which that decay starts. This is why the ARMA ACF can resemble an AR tail without having the pure-AR lag-1 value. A long simulation checks the numerical implication of the chosen equation; matching the first spike alone would not check the full dependence pattern.
-
-## Autoregressive Integrated Moving Average (ARIMA) Models
-
-The “integrated” part means that the stationary dynamic equation is applied to differences. For $d=1$, define $Y_t=X_t-X_{t-1}$ and model $Y_t$ with ARMA. Reconstructing $X_t$ then accumulates those modeled changes. The original level need not be stationary, and its shock effects can remain permanent even when the differenced ARMA dynamics are stable.
-
-### Mathematical Definition of ARIMA Models
-
-An ARIMA($p, d, q$) model is defined by
-
-$$
-\phi(B)(1-B)^dX_t=c+\theta(B)\epsilon_t,
-$$
-
-where
-
-- $\phi(B)$ is the autoregressive polynomial;
-- $\theta(B)$ is the moving average polynomial;
-- $d$ is the number of ordinary differences applied before fitting the ARMA component.
-
-The differencing order determines how the level is reconstructed and therefore affects long-horizon behavior. With $d=1$, a nonzero mean in the stationary changes produces a drift in levels. In an ARMA equation for those changes, the intercept $c$ is generally not that mean: under stationarity it is divided by $1-\sum_i\phi_i$. Record the parameterization when interpreting a reported constant or drift.
-
-### Determining Differencing Order
-
-Several pieces of evidence should be considered together:
-
-- Unit-root tests such as the Augmented Dickey-Fuller (ADF) test can provide evidence about whether a stochastic trend is present.
-- A time-series plot can reveal persistent level movement, trend, or changes in variance.
-- A slowly decaying ACF can indicate non-stationary behavior.
-- In the Box-Jenkins approach, differencing is increased only until the transformed series looks reasonably stable and its ACF and PACF resemble a short-memory process.
-
-The following synthetic example shows the effect visually. Compare the original sequence with its differenced version: differencing removes persistent level movement so that the remaining changes are easier to model.
-
-![arima differencing](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/arima_differencing.png)
-
-### Fitting ARIMA Models: Numerical Example
-
-Suppose a time series $X_t$ shows an upward stochastic trend. A simple ARIMA workflow moves from transformation to identification, estimation, diagnostics, and forecasting.
-
-#### Differencing
-
-Apply a first difference:
-
-$$
-Y_t=(1-B)X_t=X_t-X_{t-1}.
-$$
-
-The values of $Y_t$ describe period-to-period increments. A positive fitted mean on this scale means persistent expected growth in the original level, not a high fixed level. Examine its time plot and covariance pattern to see whether the differencing step has produced a plausible stationary input before selecting AR and MA orders. A unit-root decision and an order-selection decision should not be collapsed into one lookup from the level ACF.
-
-#### Model Identification
-
-Inspect the ACF and PACF of $Y_t$ rather than those of the undifferenced level series. A cutoff in the ACF can suggest an MA component, while a cutoff in the PACF can suggest an AR component. These patterns are heuristics rather than exact rules in finite samples.
-
-For illustration, include AR(1), MA(1), and ARMA(1,1) among the candidates for the differenced series. Evidence at the first lag in both plots does not by itself identify ARMA(1,1); estimation, information criteria, and residual checks distinguish the candidates.
-
-#### Parameter Estimation
-
-A corresponding ARIMA(1,1,1) model is
-
-$$
-(1-\phi B)(1-B)X_t=c+(1+\theta B)\epsilon_t.
-$$
-
-The parameters $\phi$, $\theta$, and $c$ can then be estimated by maximum likelihood.
-
-#### Model Diagnostics
-
-After fitting, check whether the residuals behave like white noise. Useful diagnostics include
-
-- residual plots for remaining structure, changing variance, or outliers;
-- the Ljung-Box test for residual autocorrelation;
-- AIC and BIC for comparing plausible models fitted to the same response and sample.
-
-A model with a good information criterion but structured residuals is not adequate; the residual checks determine whether important dependence remains unexplained.
-
-#### ACF/PACF Signatures for Model Identification
-
-The sample ACF and PACF often show characteristic patterns that help narrow the candidate orders $p$ and $q$:
-
-| Model | ACF pattern | PACF pattern |
-|---|---|---|
-| AR($p$) | Tails off, often exponentially or with damped oscillation | Cuts off after lag $p$ |
-| MA($q$) | Cuts off after lag $q$ | Tails off, often exponentially or with damped oscillation |
-| ARMA($p, q$) | Tails off | Tails off |
-
-When both functions tail off gradually, an ARMA structure may be needed. If neither plot gives a clean cutoff, fit a small set of parsimonious $(p,q)$ candidates and compare their diagnostics and information criteria rather than choosing an order from a single spike.
-
-#### Forecasting
-
-For the ARIMA(1,1,1) example, forecasting is most clearly described on the differenced series $Y_t=(1-B)X_t$. Its one-step structure is
-
-$$
-\hat Y_{t+h}=c+\phi\hat Y_{t+h-1}+\theta\hat\epsilon_{t+h-1}.
-$$
-
-At the forecast origin, recent innovations have been estimated from observed data, so their MA contributions can affect near-term forecasts. Innovations arriving after that origin have conditional expectation zero under the model. Forecast the differenced recursion using those rules, replacing unknown future changes with their forecasts. Then add the forecast changes to the last observed level, as shown below:
-
-$$
-\hat X_{t+h}=\hat X_{t+h-1}+\hat Y_{t+h}.
-$$
-
-This two-stage view makes the interpretation clear: ARIMA models the changes first and then reconstructs forecasts for the original series.
-
-## Seasonal ARIMA Processes (SARIMA)
-
-Seasonal ARIMA (SARIMA) extends ARIMA to series that contain both non-seasonal dependence and a repeating seasonal pattern. It combines ordinary and seasonal differencing with AR and MA terms at both ordinary and seasonal lags.
-
-### Mathematical Formulation
-
-A SARIMA$(p,d,q)(P,D,Q)_s$ model is
-
-$$
-\Phi_P(B^s)\phi_p(B)(1-B^s)^D(1-B)^dX_t=\Theta_Q(B^s)\theta_q(B)\epsilon_t.
-$$
-
-The non-seasonal part contains three familiar terms:
-
-- $\phi_p(B)$ is the non-seasonal AR polynomial and captures dependence on recent observations;
-- $d$ is the ordinary differencing order;
-- $\theta_q(B)$ is the non-seasonal MA polynomial and captures the effect of recent innovations.
-
-The seasonal part applies the same ideas at lags tied to the seasonal period:
-
-- $\Phi_P(B^s)$ is the seasonal AR polynomial;
-- $D$ is the seasonal differencing order;
-- $\Theta_Q(B^s)$ is the seasonal MA polynomial;
-- $s$ is the seasonal period, such as $12$ for monthly data with annual seasonality.
-
-The backshift operator links this notation to the underlying observations. For ordinary lags, $BX_t=X_{t-1}$; for seasonal lags, $B^sX_t=X_{t-s}$, which refers to the same position in the previous seasonal cycle.
-
-### Examples of SARIMA Models
-
-#### Example: SARIMA(1, 0, 0)(1, 0, 0)$_{12}$
-
-The model equation is
-
-$$
-(1-\phi_1B)(1-\Phi_1B^{12})X_t=\epsilon_t.
-$$
-
-It contains a non-seasonal AR(1) term and a seasonal AR(1) term with period 12. Expanding the product shows the interaction explicitly:
-
-$$
-X_t=\phi_1X_{t-1}+\Phi_1X_{t-12}-\phi_1\Phi_1X_{t-13}+\epsilon_t.
-$$
-
-The lag-13 interaction is imposed by multiplying the ordinary and seasonal factors. It is not an independently chosen extra AR coefficient. Expanding the product produces a coefficient determined by the ordinary and seasonal coefficients, tying short-lag and annual dependence together. This restricted structure is what distinguishes the multiplicative SARIMA specification from an unrestricted AR model with lags 1, 12, and 13.
-
-#### Example: SARIMA(0, 1, 1)(0, 1, 1)$_{4}$
-
-The model equation is
-
-$$
-(1-B)(1-B^4)X_t=(1+\theta_1B)(1+\Theta_1B^4)\epsilon_t.
-$$
-
-Here $(1-B)X_t$ is the first ordinary difference, $(1-B^4)X_t$ is the first seasonal difference for a period of four, $\theta_1B\epsilon_t$ is the non-seasonal MA(1) contribution, and $\Theta_1B^4\epsilon_t$ is the seasonal MA(1) contribution. The model therefore removes both ordinary and seasonal persistence before describing the remaining dependence through MA terms.
-
-#### Simplification and Expansion
-
-Ordinary differencing is
-
-$$
-(1-B)X_t=X_t-X_{t-1}.
-$$
-
-Seasonal differencing is
-
-$$
-(1-B^s)X_t=X_t-X_{t-s}.
-$$
-
-Applying both operators gives
-
-$$
-(1-B)(1-B^s)X_t=X_t-X_{t-1}-X_{t-s}+X_{t-s-1}.
-$$
-
-This expansion shows that combined differencing compares both adjacent observations and corresponding observations across seasonal cycles.
-
-### Stationarity and Invertibility Conditions
-
-After the required differencing has been applied, the AR part is stationary when the roots of the combined non-seasonal and seasonal AR polynomial lie outside the unit circle. Likewise, the model is invertible when the roots of the combined non-seasonal and seasonal MA polynomial lie outside the unit circle. These conditions ensure stable AR dynamics and a stable past-dependent representation of the innovations.
-
-### Seasonal Differencing
-
-Seasonal differencing removes persistent seasonal level behavior by comparing an observation with the corresponding observation from an earlier cycle. The first seasonal difference is
-
-$$
-\nabla_sX_t=X_t-X_{t-s}.
-$$
-
-A second seasonal difference is
-
-$$
-\nabla_s^2X_t=X_t-2X_{t-s}+X_{t-2s}.
-$$
-
-As with ordinary differencing, the smallest adequate seasonal order is preferred because unnecessary differencing can introduce extra dependence and reduce the effective sample size.
-
-### Autocorrelation Function (ACF) of SARIMA Processes
-
-The ACF of a SARIMA model can contain both short-lag and seasonal patterns. Seasonal structure often appears at lags near multiples of $s$, while interactions between ordinary and seasonal terms can also create correlations at nearby lags such as $s-1$ or $s+1$.
-
-#### Example: SARIMA(0, 0, 1)(0, 0, 1)$_{12}$
-
-Consider
+For February the same equation is used again. The unknown value of January is replaced by its forecast 356.02 and its noise by zero. One goes on like this for as many months as wanted.
 
-$$
-X_t=\epsilon_t+\theta_1\epsilon_{t-1}+\Theta_1\epsilon_{t-12}+\theta_1\Theta_1\epsilon_{t-13},
-$$
-
-with $\theta_1=0.7$, $\Theta_1=0.6$, and white-noise errors $\epsilon_t$ having mean zero and variance $\sigma^2$.
-
-#### Calculating Autocovariances
-
-The variance is
-
-$$
-\gamma_0=\mathrm{Var}(X_t)=\sigma^2\left(1+\theta_1^2+\Theta_1^2+\theta_1^2\Theta_1^2\right).
-$$
-
-At lag 1, the overlapping innovation terms give
-
-$$
-\gamma_1=\mathrm{Cov}(X_t,X_{t-1})=\sigma^2\theta_1\left(1+\Theta_1^2\right).
-$$
-
-At the seasonal lag 12,
+## Why the interval widens
 
-$$
-\gamma_{12}=\sigma^2\Theta_1\left(1+\theta_1^2\right).
-$$
-
-At lag 11 only the cross term $\Theta_1\epsilon_{t-12}$ in $X_t$ overlaps with $\theta_1\epsilon_{t-12}$ in $X_{t-11}$, so $\gamma_{11}=\sigma^2\theta_1\Theta_1$. At lag 13, only the lag-13 interaction term overlaps with the current innovation, so
-
-$$
-\gamma_{13}=\sigma^2\theta_1\Theta_1.
-$$
+How large is the error $h$ steps ahead? The future values and their forecasts follow the same equation. They start from the same known past. The only thing the forecasts lack is the future noise. Subtract the two, and the past cancels. What remains is the noise since the origin $T$, and every piece of it has traveled some steps, so it counts with its weight $\psi_j$:
 
-List the shock indices present in $X_t$ and in the shifted observation before multiplying coefficients. Covariance comes only from indices shared by the two expressions, because distinct shocks are uncorrelated. The product terms therefore create correlations at seasonal neighbors such as 11 and 13 as well as at 1 and 12. This overlap calculation is more reliable than assuming that seasonality can produce spikes only at exact multiples of the period.
-
-#### Calculating Autocorrelations
-
-For any lag $k$, the autocorrelation is obtained by normalizing the autocovariance:
-
 $$
-\rho_k=\frac{\gamma_k}{\gamma_0}.
+x_{T+h}-\hat x_{T+h}=w_{T+h}+\psi_1w_{T+h-1}+\psi_2w_{T+h-2}+\dots+\psi_{h-1}w_{T+1}.
 $$
-
-Large correlations at seasonal lags such as 12 can indicate seasonal dependence, while lower lags reflect non-seasonal structure. Interaction terms can also create neighboring seasonal spikes, so the full ACF pattern should be interpreted rather than checking only exact multiples of $s$.
-
-### Example: Monthly Airline Passenger Data
-
-Consider monthly airline passenger data with an upward trend and a pattern that repeats every 12 months. The modeling task is to separate persistent level movement from recurring seasonal behavior, then fit a forecasting model to the remaining structure.
-
-Decompose the series into trend, seasonal, and residual components. Classical decomposition or STL can help reveal how these components contribute to the observed data. The trend shows the long-term direction, the seasonal component shows the repeating within-year pattern, and the residual contains variation not explained by either component.
 
-Next, stabilize the series if necessary. A logarithmic, square-root, or Box-Cox transformation can help when variability increases with the level. Differencing addresses persistence in the mean: ordinary differencing subtracts the previous observation from the current observation, while seasonal differencing subtracts the value from the same position in the previous cycle.
+The noise values are uncorrelated, so their variances add:
 
-Then fit a model that reflects the observed structure. SARIMA uses ordinary and seasonal ARIMA terms, with $(p,d,q)$ describing the non-seasonal part and $(P,D,Q)_s$ the seasonal part. ETS provides another forecasting approach based on error, trend, and seasonal components and can represent additive or multiplicative seasonal behavior.
-
-Finally, use the fitted model to forecast future values and report prediction intervals to show forecast uncertainty at each horizon.
-
-The following figure brings these stages together. Read it from the original series and trend, through the seasonal and differenced views, to the final forecast comparison.
-
-![Airline passenger decomposition, differencing, and forecast comparison](https://github.com/djeada/Statistics-Notes/assets/37275728/218ec3bc-81a7-492e-a69b-3bf3d97ba8de)
-
-Read the panels in sequence. The original series in blue and trend in orange show the long-run movement. The seasonal component in green isolates the within-year pattern, and the purple differenced series shows the change of modeling scale.
-
-The forecast-versus-actual panel then compares observed values in blue with forecasts in red; shading represents forecast uncertainty. Taken together, the panels connect structure, transformation, and forecast reconstruction. A forecasting evaluation must additionally check that each transformation and fitted component used only information available at the forecast origin.
-
-## Combining the operators into an evaluated forecasting procedure
-
-The next calculations combine transformation, identification, fitting, and reconstruction. The same fitted ARIMA label can hide different preprocessing and intercept conventions, so follow the actual sequence of operations on the data. A forecast should remain interpretable as a level, change, or growth rate after every transformation has been reversed for reporting.
-
-The letters in ARIMA$(p,d,q)$ describe three linked operations:
-
-- $d$ differences address integration or stochastic trend;
-- an AR($p$) structure models dependence in the transformed series;
-- an MA($q$) structure models the effect of recent innovations.
-
-The notation is compact, but the modeling decisions are not automatic. A low ACF at lag 1 after differencing is not enough to choose an order, and an information criterion is not a substitute for residual checks and out-of-sample forecast evaluation.
-
-### The operator equation
-
-For a non-seasonal ARIMA model,
-
 $$
-\phi(B)(1-B)^dy_t=c+\theta(B)\varepsilon_t.
+\sigma_h^2=\sigma_w^2\left(1+\psi_1^2+\psi_2^2+\dots+\psi_{h-1}^2\right).
 $$
 
-For example, an ARIMA$(1,1,1)$ can be written as
+Each step adds a square, and squares are not negative. So the interval $\hat x_{T+h}\pm1.96\sigma_h$ never becomes narrower. How fast it grows depends on the weights.
 
-$$
-(1-\phi B)(1-B)y_t=c+(1+\theta B)\varepsilon_t.
-$$
+In an AR(1) model $\psi_j=\phi^j$. Say $\phi=0.8$, $\sigma_w=1$ and the last value is 5. The forecast for two steps ahead is $0.8^2\cdot5=3.2$, its variance $1+0.8^2=1.64$, and the interval $3.2\pm1.96\sqrt{1.64}$ reaches from 0.69 to 5.71. Far ahead the forecast goes to the mean 0 and the variance to $1/(1-0.8^2)=2.78$. That is the variance of the series itself. The model then knows no more than its mean and its spread, but it also does not get worse.
 
-If $y=(120,123,126,130)$, then
+In a random walk every surprise stays for good, $\psi_j=1$, so $\sigma_h^2=h\sigma_w^2$ and the interval grows without limit, like $\sqrt h$. In ARIMA(0,1,1) only the share $1+\theta$ stays, and
 
 $$
-(1-B)y=(3,3,4).
+\sigma_h^2=\sigma_w^2\bigl(1+(h-1)(1+\theta)^2\bigr).
 $$
-
-The ARMA structure is therefore applied to these changes, not automatically to the original levels. Keeping that distinction clear prevents interpretation and forecasting errors later in the workflow.
 
-### Seasonal extension
+With two differences a surprise changes the slope, its effect grows from step to step ($\psi_j=j+1$), and the interval opens like a trumpet. The choice of $d$ is thus a statement about the distant future.
 
-For seasonal period $s$,
+![Left: standard errors against the horizon; flat for an AR(1), slowly growing for ARIMA(0,1,1), like a square root for the random walk, steep for two differences. Right: the formula for the CO2 model and the observed size of the errors for 1 to 36 months agree roughly](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/arima_models_widening.svg)
 
-$$
-\Phi(B^s)\phi(B)(1-B)^d(1-B^s)^Dy_t=c+\Theta(B^s)\theta(B)\varepsilon_t.
-$$
+For CO₂ the weights are 0.615 for the first eleven months, as in ARIMA(0,1,1). So the standard error one year ahead is
 
-With $s=12$, one seasonal difference compares an observation with the same month in the previous year:
-
 $$
-(1-B^{12})y_t=y_t-y_{t-12}.
+\sigma_{12}=0.304\sqrt{1+11\cdot0.615^2}=0.69\text{ ppm}.
 $$
-
-Ordinary and seasonal differences can interact. Each difference also removes usable observations from a finite sample, so unnecessarily large values of $d$ and $D$ leave less information for estimation.
 
-Seasonality can also behave differently depending on the scale of the series. The next figure contrasts additive seasonality, whose amplitude stays roughly constant, with multiplicative seasonality, whose amplitude grows or shrinks with the series level. This distinction can guide whether a transformation such as a logarithm is useful before fitting a seasonal model.
+After that the season has its turn: $\psi_{12}=0.615+1-0.833=0.782$. The weights go on rising once a year, because a surprise may also mean that the yearly growth has changed. After ten years the standard error is 3.7 ppm.
 
-![Additive and multiplicative seasonality](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/arima_seasonality/02_additive_multiplicative_seasonality.png)
+## Which orders
 
-A decomposition view makes the same idea more concrete by separating an observed series into level or trend, seasonal structure, and remainder. The figure below is useful for seeing which features should be handled by transformation, differencing, or explicit seasonal terms rather than being left for the residual process.
+The number of differences is chosen first, from the plots. For the rest, the ACF suggests one or two candidates, and one tries their neighbors. All fits below use $d=D=1$.
 
-![Additive decomposition](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/arima_seasonality/03_additive_decomposition.png)
+| Model | AIC | Ljung-Box, 24 lags | RMSE 1992 to 2001 |
+| --- | ---: | ---: | ---: |
+| $(0,1,1)(0,1,1)_{12}$ | 162.7 | 0.76 | 0.87 |
+| $(1,1,1)(0,1,1)_{12}$ | 163.0 | 0.74 | 0.86 |
+| $(0,1,1)(1,1,1)_{12}$ | 164.0 | 0.78 | 0.89 |
+| $(1,1,0)(1,1,0)_{12}$ | 233.1 | 0.003 | 2.45 |
 
-### Choosing the differencing order
+The first three are the same model for all practical purposes. The additional terms gain nothing, so we keep the smallest. The fourth has just as few parameters as the first, but its AIC is 70 higher, its residuals are still [correlated](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/randomness_tests.md), and after ten years it is off by 4.5 ppm. It remembers values where it should take back surprises, and so it prolongs the accidents of the last two years into the future.
 
-Use several kinds of evidence together:
+The AIC must not be used to choose $d$ or $D$. A model for the differences describes other numbers than a model for the values, and the likelihoods of different data cannot be compared. How the whole path from plot to choice looks, with a case where the first candidate fails, is shown in [time series modeling](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/time_series_modeling.md).
 
-1. a level plot and rolling mean or variance;
-2. the level ACF;
-3. domain knowledge about a trend or accumulation mechanism;
-4. unit-root tests as supporting evidence;
-5. the behavior of the differenced series;
-6. residual diagnostics after fitting.
+Then there is the constant. In a model with $d=1$ it is a steady slope: a constant $c$ adds $c/(1-\phi_1-\dots-\phi_p)$ per step in the long run. The class `ARIMA` of statsmodels leaves it out as soon as $d\ge1$, and without it the forecasts of a growing series level off. Write `trend="t"` if you want a slope. For $d=0$ it does estimate a `const`, but this is the *mean* of the series, not the $c$ of the equation. With $d+D=2$, as here, no constant is needed: the model takes the growth from the last years. A constant would make the growth itself grow.
 
-The purpose of differencing is to remove persistent stochastic level behavior, not simply to make the plot look flatter. The following figure compares different differencing orders and shows why the smallest adequate order is usually preferred.
+## Ten years later
 
-![Differencing orders](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/arima_seasonality/01_differencing_orders.png)
+![Left: the forecast from December 1991 follows the observed CO2 to 2001 within a widening band. Right: the difference stays between minus 1.6 and plus 1.8 ppm while the band opens to plus or minus 7](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/arima_models_forecast.svg)
 
-Under-differencing often leaves a slowly decaying ACF and unstable long-horizon forecasts. After an appropriate difference, the ACF should usually look more like that of a short-memory process. The next figure shows this change directly by comparing the ACF before and after differencing.
+The forecast from December 1991 misses the next 120 months by 0.87 ppm (RMSE). A rule for the back of an envelope, "the same month of 1991 plus 1.56 ppm per year, the average rise of the last ten years", misses them by 1.07. The model is better by a fifth. Most of its success comes from the regularity of the series.
 
-![ACF before and after differencing](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/arima_seasonality/04_acf_before_after_differencing.png)
+All 120 months lie inside the 95% interval. This does not show that the interval is good, or that it is too wide. The errors have the same early noise in common, so they stay on one side for years. It is one experiment, not 120. To check the widths we have to start from many months. With the coefficients of 1991 we forecast from every month up to 2001, up to three years ahead. The dots in the right panel further up show the result. One month ahead the observed RMSE is 0.28 ppm and the formula says 0.30. At twelve months it is 0.81 against 0.69, and 94% of the values are inside the interval.
 
-Over-differencing creates a different problem: it can introduce a strong negative lag-1 correlation and make the series noisier than necessary. For a random walk,
+The formula leaves something out, and it always errs in the same direction. It treats $\theta$, $\Theta$ and $\sigma_w$ as if they were known, and it assumes that the world after the origin works as before. With 324 months the first point costs little, with 40 it would matter. The second cannot be calculated. An ARIMA model knows nothing but the past of its own series. If a new policy, a new product or a new instrument changes the series, the model will notice afterwards, one surprise at a time.
 
-$$
-y_t=y_{t-1}+\varepsilon_t,
-$$
-
-one difference gives $\nabla y_t=\varepsilon_t$. Differencing again gives $\varepsilon_t-\varepsilon_{t-1}$, an MA(1)-like process with negative lag dependence. The figure below illustrates the visual and autocorrelation consequences of taking this extra, unnecessary difference.
+[Lesson 9](https://github.com/djeada/Statistics-Notes/blob/main/course/09-differencing-and-growth-rates/theory.md) of the course practises differences and growth rates in a spreadsheet, and [lesson 25](https://github.com/djeada/Statistics-Notes/blob/main/course/25-prediction-intervals-and-forecast-uncertainty/theory.md) builds intervals from observed errors instead of a formula.
 
-![Over-differencing](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/arima_seasonality/05_over_differencing.png)
+## Questions
 
-This is why removing visible trend is not, by itself, evidence that additional differencing is better.
+**1.** Write out an ARIMA(1,1,0) model with $c=1$ and $\phi=0.5$ and forecast two steps after the values 120, 123. What is the slope far ahead?
 
-### Identification after differencing
+<details>
+<summary>Answer</summary>
 
-Once the transformed series is reasonably stable, use the ACF and PACF to propose a small set of AR and MA orders:
+The changes follow an AR(1) model: $x_t-x_{t-1}=1+0.5(x_{t-1}-x_{t-2})+w_t$, or $x_t=1+1.5x_{t-1}-0.5x_{t-2}+w_t$. The last change was 3, so the next ones are $1+0.5\cdot3=2.5$ and $1+0.5\cdot2.5=2.25$. The forecasts are 125.5 and 127.75. Far ahead each step adds $1/(1-0.5)=2$.
 
-- an AR($p$) process often has an ACF that tails off and a PACF that cuts off near $p$;
-- an MA($q$) process often has an ACF that cuts off near $q$ and a PACF that tails off;
-- an ARMA process usually has both functions tailing off.
+</details>
 
-These patterns are heuristics. Finite samples, seasonal terms, structural breaks, near-unit roots, and outliers can obscure them. The practical goal is therefore to build a short list of plausible models rather than mechanically reading a single order from one plot.
+**2.** The model gives a standard error of 0.304 ppm for January 1992 and 0.357 ppm for February. What is the standard error for the mean of the two months?
 
-### Numerical candidate comparison
+<details>
+<summary>Answer</summary>
 
-Suppose two models are fitted to the same transformed observations:
+Not $\frac12\sqrt{0.304^2+0.357^2}=0.234$, because the errors are correlated. January's error is $w_1$, February's is $w_2+0.615w_1$. The sum is $1.615w_1+w_2$, with the variance $\sigma_w^2(1.615^2+1)=3.609\sigma_w^2$. So the standard error of the mean is $0.304\sqrt{3.609}/2=0.289$. Intervals for sums and means cannot be put together from the intervals of the single months.
 
-| model | log likelihood | parameters |
-|---|---:|---:|
-| ARIMA$(1,1,0)$ | $-120$ | 3 |
-| ARIMA$(1,1,1)$ | $-116$ | 4 |
+</details>
 
-Then
+**3.** A colleague differences a random walk twice, fits an MA(1) model and gets $\hat\theta=-0.98$. What does this number tell?
 
-$$
-\mathrm{AIC}_1=240+6=246,\qquad \mathrm{AIC}_2=232+8=240.
-$$
+<details>
+<summary>Answer</summary>
 
-The ARIMA$(1,1,1)$ candidate has the lower AIC, so it is preferred by this criterion among these two models. That result is only one part of the decision: the model still needs residual checks and temporal forecast evaluation. If its residual ACF contains a seasonal spike, seasonality should be modeled rather than ignored because the AIC happens to be lower.
+One difference already gives the noise $w_t$. The second gives $w_t-w_{t-1}$, a moving average with $\theta=-1$. So a coefficient close to $-1$ undoes a difference that should not have been taken: $(1-B)^2x_t=(1-B)w_t$ has the factor $1-B$ on both sides. Go back to $d=1$. Note that $\Theta=-0.833$ for CO₂ is not far from this either. The season is almost fixed, and a model with twelve fixed monthly values would be a reasonable rival.
 
-The following model-order figure illustrates this role of information criteria: they help compare a candidate set, but they do not replace the diagnostics used to determine whether the selected model has captured the relevant dependence.
+</details>
 
-![Model order selection](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/arima_seasonality/08_model_order_selection.png)
+**4.** For daily sales someone fits $(0,1,1)(0,1,1)_{365}$ to two years of data. What is wrong with that?
 
-### Forecasting from differences
+<details>
+<summary>Answer</summary>
 
-When a model is fitted to differences, its forecasts must be transformed back to levels before they can be interpreted on the original scale. If the forecasted changes are $\hat d_{T+1}=1.2$ and $\hat d_{T+2}=0.8$ with $y_T=100$, then
+The seasonal difference uses up the first year, so only one is left, and $\Theta$ has to be estimated from pairs of days that are a year apart, with hardly any pairs. Moreover the 14th of March is a Tuesday in one year and a Wednesday in the next. For daily data the week is the season to begin with, $s=7$. The slow yearly wave is better described by a few sine and cosine terms as [regressors](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/dynamic_regression.md).
 
-$$
-\hat y_{T+1}=101.2,\qquad \hat y_{T+2}=102.0.
-$$
+</details>
 
-The second level forecast includes both predicted increments: $100+1.2+0.8=102$. Its error also includes the errors of both increments, which can be correlated. Do not obtain a level prediction interval by adding interval widths or by summing variances while ignoring those covariances. Propagate the model's joint forecast uncertainty through the same reconstruction. Seasonal integration additionally restores the required earlier seasonal levels.
-
-The next figure shows this inverse transformation visually. The model works on a transformed series internally, but the reported forecast is reconstructed on the level scale so it can be compared directly with the observed data.
-
-![ARIMA level forecast](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/arima_seasonality/06_arima_level_forecast.png)
-
-### Seasonal model diagnostics
-
-For monthly data, inspect
-
-- residual ACF values at 12, 24, and nearby lags;
-- errors from a seasonal-naive benchmark;
-- whether seasonal amplitude changes with the level;
-- whether holiday or calendar effects are missing;
-- forecast performance at horizons 1, 3, 6, and 12.
-
-A seasonal-naive forecast is especially useful because it provides a simple benchmark: each forecast repeats the most recent observation from the same season. The figure below shows how that benchmark behaves, making it easier to judge whether a fitted seasonal model is adding forecasting value beyond the baseline.
-
-![Seasonal naive forecast](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/arima_seasonality/07_seasonal_naive_forecast.png)
-
-An apparent seasonal AR or MA term can sometimes be a proxy for omitted deterministic calendar structure. When known calendar variables directly describe the mechanism, include them rather than forcing stochastic seasonal terms to absorb the effect.
-
-### Common failure modes
-
-- Differencing because a test p-value crosses a threshold without inspecting the series.
-- Fitting a high-order model to compensate for a missing seasonal term.
-- Comparing likelihood criteria across models fitted to different transformed responses.
-- Using a future seasonal index or full-sample decomposition during backtesting.
-- Reporting a level forecast without explaining how differenced forecasts were integrated.
-- Treating an ARIMA label as a causal or structural model.
-
-### Workflow
-
-1. Plot levels, logs, and relevant seasonal views.
-2. Decide whether the target is a level, change, growth rate, or log level.
-3. Apply the smallest justified ordinary and seasonal differences.
-4. Inspect the ACF and PACF and propose a small candidate set.
-5. Estimate candidates using consistent initialization and data.
-6. Check residual autocorrelation, variance, outliers, and seasonal structure.
-7. Compare AIC, AICc, or BIC within the candidate set.
-8. Backtest level forecasts against naive and seasonal-naive baselines.
-9. Examine interval coverage and forecast errors by horizon.
-10. Document all transformations and the inverse transformation used for reporting.
-
-A remaining seasonal residual pattern is evidence to revisit the seasonal representation, while unstable transformed values can require reconsidering differencing or a break. After a revision, repeat the chronological evaluation of the whole procedure. The goal is a reproducible relationship between observations, transformed dynamics, and reported forecasts, with each term addressing an identifiable feature rather than simply improving one training statistic.
-
-## Formula reference
-
-| Model / quantity | General formula | Important special case / condition |
-|---|---|---|
-| White noise | $X_t=\varepsilon_t$ | ARIMA$(0,0,0)$. |
-| AR($p$) | $\phi(B)X_t=c+\varepsilon_t$ | ARIMA$(p,0,0)$. |
-| MA($q$) | $X_t=\mu+\theta(B)\varepsilon_t$ | ARIMA$(0,0,q)$. |
-| ARMA($p,q$) | $\phi(B)X_t=c+\theta(B)\varepsilon_t$ | ARIMA$(p,0,q)$. |
-| Pure integration $I(d)$ | $(1-B)^dX_t=\varepsilon_t$ | ARIMA$(0,d,0)$. |
-| Random walk | $(1-B)X_t=\varepsilon_t$ | ARIMA$(0,1,0)$. |
-| Random walk with drift | $(1-B)X_t=\delta+\varepsilon_t$ | ARIMA$(0,1,0)$ with drift under the usual parameterization. |
-| ARIMA$(p,d,q)$ | $\phi(B)(1-B)^dX_t=c+\theta(B)\varepsilon_t$ | Fit ARMA dynamics to the $d$th-differenced series. |
-| ARIMA$(1,1,1)$ | $(1-\phi B)(1-B)X_t=c+(1+\theta B)\varepsilon_t$ | Common low-order mixed model for first differences. |
-| Ordinary difference | $\nabla^dX_t=(1-B)^dX_t$ | $d=1$: $X_t-X_{t-1}$; $d=2$: $X_t-2X_{t-1}+X_{t-2}$. |
-| Seasonal difference | $\nabla_s^DX_t=(1-B^s)^DX_t$ | $D=1$: $X_t-X_{t-s}$. |
-| SARIMA$(p,d,q)(P,D,Q)_s$ | $\Phi(B^s)\phi(B)(1-B^s)^D(1-B)^dX_t=c+\Theta(B^s)\theta(B)\varepsilon_t$ | General seasonal ARIMA form. |
-| Seasonal random walk | $(1-B^s)X_t=\varepsilon_t$ | SARIMA$(0,0,0)(0,1,0)_s$; seasonal-naive benchmark has the same conditional-mean recursion. |
-| Seasonal AR(1) | $(1-\Phi B^s)X_t=\varepsilon_t$ | SARIMA$(0,0,0)(1,0,0)_s$. |
-| Seasonal MA(1) | $X_t=(1+\Theta B^s)\varepsilon_t$ | SARIMA$(0,0,0)(0,0,1)_s$. |
-| Combined ordinary + seasonal difference | $(1-B)(1-B^s)X_t=X_t-X_{t-1}-X_{t-s}+X_{t-s-1}$ | Frequently used with $d=D=1$. |
-| AR stationarity/causality | $\phi(z)=0\Rightarrow\lvert z\rvert>1$ and $\Phi(z^s)=0\Rightarrow\lvert z\rvert>1$ | Applied after differencing; excludes unit roots from the stationary AR component. |
-| MA invertibility | $\theta(z)=0\Rightarrow\lvert z\rvert>1$ and seasonal MA roots likewise | Gives a stable innovation representation. |
-| ARMA MA($\infty$) form | $X_t=\sum_{j=0}^{\infty}\psi_j\varepsilon_{t-j}$ | Exists for a causal ARMA model. |
-| Invertible AR($\infty$) form | $X_t=\sum_{j=1}^{\infty}\pi_jX_{t-j}+\varepsilon_t$ | Exists for an invertible MA/ARMA representation. |
-| Forecast reintegration, $d=1$ | $\hat X_{T+h\mid T}=\hat X_{T+h-1\mid T}+\widehat{\Delta X}_{T+h\mid T}$ | Cumulate forecasted changes back to the level scale. |
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/time_series/arima_and_seasonality.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/arima_models.ipynb).

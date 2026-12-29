@@ -1,3 +1,3 @@
-# Regression Notebooks
+# Regression: Notebooks
 
-Interactive companions for [`notes/regression`](../../notes/regression/README.md). The notebooks progress from simple linear regression through multiple regression, ANOVA, and logistic regression. Predictive metrics and validation are kept in the model-assessment unit.
+Each notebook belongs to the note of the same name in [`notes/regression/`](../../notes/regression/README.md) and goes one step further. It asks you to guess first, then to run the experiment and compare.

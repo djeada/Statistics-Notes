@@ -1,7 +1,7 @@
 """Correlation matrix of four related variables, shown as an annotated heatmap."""
 
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
 
 
 def generate_random_data(seed: int, num_samples: int) -> np.ndarray:

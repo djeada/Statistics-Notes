@@ -1,44 +1,117 @@
-# Correlation Exercises
+# Correlation: Exercises
 
-Read the note first: [Correlation](../../notes/joint_distributions_and_covariance/correlation.md). Solutions are at the end of this file.
+These problems belong to the note [Correlation](https://github.com/djeada/Statistics-Notes/blob/main/notes/joint_distributions_and_covariance/correlation.md). There is also a [notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/joint_distributions_and_covariance/correlation.ipynb).
 
-## Problems
+## 1. Two judges
 
-1. For $X=(1,2,3,4,5)$ and $Y=(2,1,4,3,5)$, compute Pearson's $r$ by hand.
-2. For the same data compute Spearman's $r_s$ using the rank-difference formula.
-3. For $X=(1,2,3,4,5,6)$ and $Y=(1,2,3,4,5,30)$ compute Pearson's $r$ and Spearman's $r_s$. Explain the difference.
-4. Suppose $\operatorname{Cov}(X,Y)=-12$, $\sigma_X=3$ and $\sigma_Y=5$. Find $\rho_{XY}$ and the proportion of variance of $Y$ linearly explained by $X$. Could $\operatorname{Cov}(X,Y)=20$ with the same standard deviations?
-5. Let $X$ take the values $-2,-1,0,1,2$ and $Y=X^2$. Compute Pearson's $r$ and Spearman's $r_s$ and comment.
-6. If $r(X,Y)=0.6$, find $r(2X+3,\,-5Y+1)$. Does Spearman's $r_s$ change if $Y$ is replaced by $e^Y$? Does Pearson's $r$ necessarily stay the same?
-7. A city finds a correlation of $0.85$ between monthly ice cream sales and monthly drowning incidents. Give two interpretations that do not involve ice cream causing drownings.
-8. For the joint pmf below, compute $\rho_{XY}$ by hand.
+Two judges put five wines in order, from 1 (worst) to 5 (best):
 
-| | $Y=0$ | $Y=1$ | $Y=2$ |
-|---|---|---|---|
-| $X=0$ | 0.10 | 0.15 | 0.05 |
-| $X=1$ | 0.10 | 0.20 | 0.40 |
+| Wine | A | B | C | D | E |
+|---|--:|--:|--:|--:|--:|
+| Judge 1 | 1 | 2 | 3 | 4 | 5 |
+| Judge 2 | 2 | 1 | 4 | 3 | 5 |
 
-9. A report states $r=-0.8$ between $X$ and $Y$, with $s_X=2$ and $s_Y=10$. Interpret the sign and $r^2$, and find the least-squares slope of $Y$ on $X$.
+Calculate Pearson's $r$, Spearman's $r_s$ and Kendall's $\tau$. Why are two of them equal? What does $\tau$ say in plain words?
 
-## Solutions
+<details>
+<summary>Solution</summary>
 
-**1.** $\bar X=3$, $\bar Y=3$. Deviations: $x$: $(-2,-1,0,1,2)$, $y$: $(-1,-2,1,0,2)$. Products: $(2,2,0,0,4)$, sum $8$. $\sum(x-\bar x)^2=10$, $\sum(y-\bar y)^2=1+4+1+0+4=10$. So $r=8/\sqrt{10\cdot10}=0.8$.
+The deviations from the mean 3 are $-2,-1,0,1,2$ and $-1,-2,1,0,2$. Their products add up to $2+2+0+0+4=8$, and both sums of squares are 10. So $r=8/10=0.8$.
 
-**2.** With no ties the ranks equal the values. $d=R(X)-R(Y)=(-1,1,-1,1,0)$, $\sum d^2=4$. $r_s=1-\dfrac{6\cdot4}{5(25-1)}=1-\dfrac{24}{120}=0.8$.
+The data are already ranks, so Spearman's coefficient is the same calculation. The shortcut agrees: the differences are $\pm1$ four times and 0 once, and $1-6\cdot4/(5\cdot24)=0.8$.
 
-**3.** Pearson: $\bar X=3.5$, $\bar Y=45/6=7.5$. $\sum(x-\bar x)^2=17.5$, $\sum(y-\bar y)^2=6.5^2+5.5^2+4.5^2+3.5^2+2.5^2+22.5^2=617.5$, $\sum(x-\bar x)(y-\bar y)=77.5$. Hence $r=77.5/\sqrt{17.5\cdot617.5}=77.5/103.95\approx0.746$.
-Spearman: the ranks of $Y$ equal those of $X$, so $\sum d^2=0$ and $r_s=1$. The single outlier ($30$) pulls the points away from a line and reduces $r$, but the relationship is perfectly monotone, so $r_s$ is unaffected.
+Of the 10 pairs of wines, the judges disagree on two, A with B and C with D. So $\tau=(8-2)/10=0.6$. In plain words: if you pick two of these wines at random, both judges prefer the same one with probability 80%.
 
-**4.** $\rho=-12/(3\cdot5)=-0.8$. Variance explained by linear fit: $\rho^2=0.64$ (64%). $|\operatorname{Cov}|\le\sigma_X\sigma_Y=15$, so $\operatorname{Cov}=20$ is impossible (it would give $\rho=1.33$).
+</details>
 
-**5.** $Y=(4,1,0,1,4)$, $\bar X=0$, $\bar Y=2$. $\sum x(y-\bar y)=(-2)(2)+(-1)(-1)+0+(1)(-1)+(2)(2)=-4+1+0-1+4=0$, so $r=0$.
-Ranks of $Y$ (with ties averaged): $(4.5,2.5,1,2.5,4.5)$; ranks of $X$: $(1,2,3,4,5)$. Both have mean $3$; deviations $(-2,-1,0,1,2)$ and $(1.5,-0.5,-2,-0.5,1.5)$; products $(-3,0.5,0,-0.5,3)$ sum to $0$. So $r_s=0$.
-Both are zero although $Y$ is a deterministic function of $X$: the relationship is not monotone, so neither coefficient detects it.
+## 2. One point, two effects
 
-**6.** Multiplying by a positive constant keeps the sign and multiplying $Y$ by $-5$ flips it: $r(2X+3,-5Y+1)=\operatorname{sign}(2)\operatorname{sign}(-5)\,r=-0.6$. Spearman depends only on ranks and $e^Y$ is increasing in $Y$, so $r_s$ is unchanged. Pearson's $r$ is not invariant to non-linear transformations and generally changes.
+(a) Calculate Pearson's $r$ and Spearman's $r_s$ for $x=1,2,3,4,5,6$ and $y=1,2,3,4,5,30$. (b) Four points lie at the corners of a square, $(0,0)$, $(0,1)$, $(1,0)$ and $(1,1)$. What is $r$? A fifth point $(10,10)$ is added. What is $r$ now?
 
-**7.** (i) A confounder: hot weather increases both ice cream sales and swimming (hence drownings). (ii) Seasonality or time trend: both series peak in summer, so they are correlated through shared calendar structure. (Spurious chance correlation or a reverse/other mechanism are also acceptable.) Correlation alone does not establish causation.
+<details>
+<summary>Solution</summary>
 
-**8.** From the table: $E[X]=0.7$, $E[Y]=1.25$, $E[XY]=0.20+0.80=1.00$, so $\operatorname{Cov}=1.00-0.875=0.125$. $\operatorname{Var}(X)=0.21$, $\operatorname{Var}(Y)=2.15-1.5625=0.5875$. $\rho=0.125/\sqrt{0.21\cdot0.5875}=0.125/0.3512\approx0.356$: weak-to-moderate positive linear association.
+(a) The means are $3.5$ and $7.5$. The products of the deviations add up to $77.5$, the squares to $17.5$ and $617.5$, so $r=77.5/\sqrt{17.5\cdot617.5}=0.746$. The order is the same in both rows, so $r_s=1$. The far point pulls $r$ down, because the points no longer lie on a line.
 
-**9.** Negative sign: larger $X$ goes with smaller $Y$ on average. $r^2=0.64$: about 64% of the variance of $Y$ is linearly associated with $X$. The least-squares slope is $b=r\,s_Y/s_X=-0.8\cdot10/2=-4$ units of $Y$ per unit of $X$.
+(b) For the square $r=0$. With the fifth point both means are $2.4$, the products add up to $101-5\cdot2.4^2=72.2$ and the squares to $102-5\cdot2.4^2=73.2$ for each variable. So $r=72.2/73.2=0.986$. Here the far point creates a correlation out of nothing.
+
+One point can push $r$ in either direction. A correlation without a picture is a rumour.
+
+</details>
+
+## 3. Two slopes
+
+A report on used cars gives $r=-0.8$ between age ($s_x=2$ years) and price ($s_y=10$ thousand euros). What share of the variation of the price does a line in age account for? What is the slope of the regression line for the price? A colleague says: "The price falls by 4 thousand per year, so a car that is 4 thousand cheaper is one year older on average." Is that right?
+
+<details>
+<summary>Solution</summary>
+
+The share is $r^2=0.64$. The slope is the covariance divided by the variance of $x$:
+
+```math
+\frac{r\thinspace s_xs_y}{s_x^2}=r\frac{s_y}{s_x}=-0.8\cdot\frac{10}2=-4 .
+```
+
+For the other question, age has to be predicted from price, and the variance of the price stands in the denominator: $-0.8\cdot\frac2{10}=-0.16$ years per thousand euros. A car that is 4 thousand cheaper is $0.64$ years older on average, and not one year.
+
+The product of the two slopes is $4\cdot0.16=0.64=r^2$. Only for $r=\pm1$ is one slope the inverse of the other. In all other cases each prediction is pulled towards its own mean.
+
+</details>
+
+## 4. The lowest gain the most
+
+In a course every pupil is tested at the beginning ($X$) and at the end ($Y$). The teacher finds a correlation of $-0.71$ between the first score and the *gain* $Y-X$, and concludes that the course helps the weak most. Suppose that both scores are pure noise: independent, with the same variance. Which correlation would one expect between $X$ and $Y-X$?
+
+<details>
+<summary>Solution</summary>
+
+By the rules for covariances,
+
+```math
+\mathrm{Cov}(X,Y-X)=\mathrm{Cov}(X,Y)-\mathrm{Var}(X)=-\sigma^2,\qquad \mathrm{Var}(Y-X)=2\sigma^2 .
+```
+
+So the correlation is $-\sigma^2/(\sigma\cdot\sqrt2\sigma)=-1/\sqrt2=-0.71$. This is exactly what the teacher found. $X$ appears in both quantities, once with a minus sign, and that is enough. Whoever had bad luck in the first test starts low and "gains".
+
+If the two scores have the correlation $\rho$, the same calculation gives $-\sqrt{(1-\rho)/2}$, which is negative for every $\rho<1$. To see whether the course helps the weak more, compare with pupils who did not take it.
+
+</details>
+
+## 5. Noisy instruments
+
+Two quantities have the correlation $0.8$. Neither can be measured exactly: each reading contains an additional independent error, whose variance is a quarter of the variance of the quantity itself. Which correlation do the readings have? Can the true correlation be recovered?
+
+<details>
+<summary>Solution</summary>
+
+The errors are independent of everything, so they do not change the covariance. But they raise both variances from $\sigma^2$ to $1.25\thinspace\sigma^2$. The quotient becomes
+
+```math
+\frac{0.8\thinspace\sigma_X\sigma_Y}{\sqrt{1.25}\thinspace\sigma_X\cdot\sqrt{1.25}\thinspace\sigma_Y}=\frac{0.8}{1.25}=0.64 .
+```
+
+Errors of measurement always weaken a correlation on average, and more data do not help. With a million readings we would know very precisely that it is $0.64$.
+
+One can undo the effect if the size of the errors is known. Measure the same objects twice: two readings of the same quantity have the correlation $1/1.25=0.8$, called the *reliability*. Dividing the observed correlation by the root of the product of both reliabilities gives $0.64/\sqrt{0.8\cdot0.8}=0.8$ again.
+
+</details>
+
+## 6. How many pairs?
+
+You expect a correlation of about $0.3$. How large must $n$ be so that an observed $r=0.3$ is just significant at the 5% level (two-sided)? How well do you know the correlation then? What does this say about planning the study with this $n$?
+
+<details>
+<summary>Solution</summary>
+
+We need $t=0.3\sqrt{(n-2)/(1-0.09)}$ to exceed the quantile $t_{0.975}$ with $n-2$ degrees of freedom, which is close to 2. Setting $t=2$ gives $n-2=4\cdot0.91/0.09=40.4$. Checking near this value with the exact quantiles:
+
+| $n$ | $t$ | quantile |
+|--:|--:|--:|
+| 43 | 2.014 | 2.020 |
+| 44 | 2.038 | 2.018 |
+
+So 44 pairs are needed. Fisher's interval with $z=\frac12\ln\frac{1.3}{0.7}=0.310$ and the standard error $1/\sqrt{41}=0.156$ runs from $0.00$ to $0.55$. We would know little more than the sign.
+
+And 44 is too few for a plan. If the true correlation is $0.3$, the observed one lies below $0.3$ in about half of all studies, so half of them would miss the 5% level. With 400 pairs the interval would run from $0.21$ to $0.39$.
+
+</details>

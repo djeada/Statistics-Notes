@@ -344,7 +344,7 @@ TASK = r"""
 ## Scenario
 
 A retail chain wants to know whether to increase its weekly advertising budget. A first regression of sales on ad spend gives a
-striking slope, and the finance team has already used it to forecast the return on an extra 10 k$ per week. You are asked to
+striking slope, and the finance team has already used it to forecast the return on an extra 10 k\$ per week. You are asked to
 review that estimate before the budget is signed. You also have weekly price, a promotion flag and a holiday flag.
 
 ## Data
@@ -375,7 +375,7 @@ Work in a spreadsheet (import `data.csv`), then compare with `solution.xlsx`. Us
 6. Add `temp_c` as a fifth predictor. What happens to R-squared and adjusted R-squared? Keep it or drop it?
 7. Compute the VIF of `ad_spend_k` against the other three predictors. What does it imply for the precision of its coefficient
    (give the 95% interval from question 4)?
-8. Using the full model, how many extra units does +10 k$ per week buy in an otherwise normal week? How many would the
+8. Using the full model, how many extra units does +10 k\$ per week buy in an otherwise normal week? How many would the
    simple regression have promised?
 9. *In two or three sentences:* what would have to be true for the full-model coefficient to still be biased?
 
@@ -389,6 +389,6 @@ Import `grafana/dashboard.json` (see `../grafana/README.md`; no data-source setu
 
 ## Deliverable
 
-A short note (6-8 lines) to the finance team: the corrected return on +10 k$, why the earlier estimate was too high, the
+A short note (6-8 lines) to the finance team: the corrected return on +10 k\$, why the earlier estimate was too high, the
 uncertainty of the corrected number, and one residual risk. Include one chart.
 """

@@ -1,42 +1,27 @@
 # Quizzes on Time Series Analysis
 
-This series of quizzes covers essential topics in time series analysis, including:
-
-- **Time Series Components**: Test your understanding of trends, seasonality, and noise in time series data.
-- **Stationarity**: Learn about stationary and non-stationary series, and how to use tests like the Augmented Dickey-Fuller (ADF) test.
-- **Autocorrelation and Partial Autocorrelation**: Explore how past values influence future values, and how to use ACF and PACF plots.
-- **Moving Averages**: Assess your knowledge of simple, weighted, and exponential moving averages, and how they smooth time series data.
-- **ARIMA Models**: Understand autoregressive, integrated, and moving average components in ARIMA models and how to fit them to time series data.
-- **Seasonal Decomposition**: Learn about seasonal decomposition of time series, using techniques like STL to break down series into trend, seasonality, and residuals.
-- **Forecasting**: Test your ability to forecast future values using various models, including exponential smoothing, ARIMA, and seasonal ARIMA (SARIMA).
-- **Evaluation Metrics**: Assess your understanding of how to evaluate the accuracy of time series models using metrics like Mean Absolute Error (MAE), Root Mean Squared Error (RMSE), and Mean Absolute Percentage Error (MAPE).
+Cards on trends and seasons, stationarity, autocorrelation, ARIMA models and forecasts, with one question each and a short answer behind it. In the formulas $w_t$ is white noise with the variance $\sigma_w^2$.
 
 ## Time Series Components
 
 <details>
-<summary>What are the main components of a time series?</summary>
+<summary>What makes a list of numbers a time series?</summary>
 
-A time series is commonly decomposed into three components:
-
-1. **Trend (or trend-cycle)**: the long-term movement of the level (upward, downward or flat), sometimes including slower non-periodic cycles.
-2. **Seasonality**: patterns that repeat with a fixed, known period, such as every 12 months or every 7 days.
-3. **Remainder (noise)**: irregular fluctuations not explained by the trend or seasonality.
-
-They can combine additively ($y_t = T_t + S_t + R_t$) or multiplicatively ($y_t = T_t \times S_t \times R_t$).
+The order carries information. If the values are shuffled, mean and histogram stay the same, but one can no longer see that wet years follow wet years. The usual formulas for independent observations ignore the order and often give standard errors that are too small.
 
 </details>
 
 <details>
-<summary>What is an example of seasonality in time series data?</summary>
+<summary>What is the difference between a season and a cycle?</summary>
 
-Retail sales that peak every December because of holiday shopping are a classic example. The pattern repeats every 12 months, so the seasonal period is $m = 12$ for monthly data. Other examples are higher electricity demand every summer afternoon and weekly cycles in website traffic.
+A season has a fixed, known period, such as a week or a year, so the date of the next peak is known. A cycle goes up and down as well, but at irregular intervals, like sunspots or the economy. Seasonal models can only describe the first.
 
 </details>
 
 <details>
-<summary>How can a trend affect a time series?</summary>
+<summary>When do you multiply trend and season instead of adding them?</summary>
 
-A **trend** is a persistent long-term change in the level of the series. It can be upward, downward, or absent (a flat level). Because a trend makes the mean change over time, the series is non-stationary. The trend usually has to be removed, by differencing or detrending, or modelled explicitly before fitting a stationary model such as ARMA.
+When the swings grow with the level. If the summer peak is always 20% above the trend, the season is a factor of 1.2. Taking logarithms turns the product into a sum.
 
 </details>
 
@@ -45,222 +30,214 @@ A **trend** is a persistent long-term change in the level of the series. It can 
 <details>
 <summary>What is a stationary time series?</summary>
 
-A (weakly) **stationary** time series has a constant mean, a constant variance, and an autocovariance $\text{Cov}(X_t, X_{t+h})$ that depends only on the lag $h$, not on time $t$. Series with trends, seasonality or unit roots are not stationary. ARMA models assume stationarity, while ARIMA handles some non-stationarity by differencing first.
+One whose law does not change over time: the mean and the variance are constant, and the covariance of $x_t$ and $x_{t-h}$ depends only on the distance $h$. The curve itself may be restless. A trend, a fixed season or a random walk breaks the rule.
 
 </details>
 
 <details>
-<summary>How do you test for stationarity?</summary>
+<summary>When is an AR(1) process stationary?</summary>
 
-- The **augmented Dickey–Fuller (ADF) test** has the null hypothesis of a unit root (non-stationarity). A p-value below $\alpha$ (e.g. 0.05) rejects it, which is evidence of stationarity.
-- The **KPSS test** reverses the roles: its null hypothesis is stationarity.
-
-Using both tests together, along with time plots and the ACF, gives a more reliable picture than either test alone.
+The process $x_t = c + \phi x_{t-1} + w_t$ settles down if $\phi$ lies between $-1$ and 1. Then each deviation from the mean $c/(1 - \phi)$ shrinks by the factor $\phi$ per step. For $\phi = 1$ every shock stays forever, and the series is a random walk.
 
 </details>
 
 <details>
-<summary>How do you make a time series stationary?</summary>
+<summary>How do the ADF test and the KPSS test differ?</summary>
 
-Common ways to make a time series stationary are:
+In their null hypotheses. The ADF test starts from a unit root, that is a random walk, and the KPSS test from a stationary series. So a small p-value means the opposite in each. With short series often neither rejects, and then the question stays open.
 
-1. **Differencing**: replace $y_t$ with $y_t - y_{t-1}$ to remove a stochastic trend or unit root.
-2. **Detrending**: subtract a fitted deterministic trend.
-3. **Log or Box–Cox transformation**: stabilise a variance that grows with the level of the series.
-4. **Seasonal differencing**: replace $y_t$ with $y_t - y_{t-m}$ to remove a stable seasonal pattern of period $m$.
+</details>
+
+<details>
+<summary>When do you take differences, and when do you subtract a fitted line?</summary>
+
+Differences are right if the shocks add up, as in a random walk with drift. A line is right if the series scatters around it with fading errors. Differencing a line with white noise removes the trend but doubles the variance of the noise.
+
+</details>
+
+<details>
+<summary>How do you notice that one difference too many was taken?</summary>
+
+The standard deviation grows instead of falling, and the autocorrelation at lag 1 becomes strongly negative. Differences of white noise have the value $-0.5$ there.
 
 </details>
 
 ## Autocorrelation and Partial Autocorrelation
 
 <details>
-<summary>What is autocorrelation?</summary>
+<summary>What does the autocorrelation at lag h say?</summary>
 
-**Autocorrelation** is the correlation between a time series and a lagged copy of itself:
-
-$$\rho(h) = \frac{\gamma(h)}{\gamma(0)}$$
-
-where $\gamma(h)$ is the autocovariance at lag $h$. Positive autocorrelation means high values tend to follow high values. Negative autocorrelation means high values tend to follow low values, and vice versa.
+How strongly values $h$ steps apart move together: $\rho(h) = \gamma(h)/\gamma(0)$, where $\gamma(h)$ is the autocovariance. It lies between $-1$ and 1, and only straight-line relations count.
 
 </details>
 
 <details>
-<summary>What is a partial autocorrelation function (PACF)?</summary>
+<summary>What does the band in a plot of autocorrelations mean?</summary>
 
-The **partial autocorrelation** at lag $k$ is the correlation between $X_t$ and $X_{t-k}$ after removing the linear effect of the intermediate values $X_{t-1}, \dots, X_{t-k+1}$. For an AR(p) process the PACF cuts off after lag $p$, so it helps choose the number of autoregressive terms.
+For independent values about 95% of the sample autocorrelations lie between $-1.96/\sqrt n$ and $1.96/\sqrt n$. With 100 values these limits are $\pm 0.196$. One bar in twenty lies outside by chance, so a single one is no discovery.
 
 </details>
 
 <details>
-<summary>What are ACF and PACF plots used for?</summary>
+<summary>What does the partial autocorrelation add?</summary>
 
-**ACF plots** show the sample autocorrelation at each lag, and **PACF plots** show the partial autocorrelation at each lag, usually with approximate significance bounds $\pm 1.96/\sqrt{n}$. They help identify ARMA orders:
+It shows what lag $h$ contributes when all shorter lags are already used. In an AR(1) process with $\phi = 0.7$ values two steps apart have the correlation 0.49, but the partial one is 0, since the connection only runs through the value in between.
 
-- **AR(p)**: the ACF tails off and the PACF cuts off after lag $p$.
-- **MA(q)**: the ACF cuts off after lag $q$ and the PACF tails off.
-- **ARMA**: both tail off.
+</details>
 
-They are also used to check that residuals look like white noise.
+<details>
+<summary>How do AR and MA processes differ in ACF and PACF?</summary>
+
+In an AR($p$) process the autocorrelations fade and the partial ones stop after lag $p$. In an MA($q$) process it is the other way round. If both fade, a mixed model is a candidate.
 
 </details>
 
 ## Moving Averages
 
 <details>
-<summary>What is a simple moving average?</summary>
+<summary>How long should a moving average be to remove a season?</summary>
 
-A **simple moving average (SMA)** is the unweighted mean of the most recent $n$ observations. Sliding it along the series smooths short-term fluctuations, which makes trends easier to see:
-
-$$\text{SMA}_t = \frac{1}{n} \sum_{i=t-n+1}^{t} X_i$$
-
-where $n$ is the window size. This smoothing tool is different from an MA(q) model, which is built from past innovations.
+Exactly one period or a multiple of it: 7 days for a weekly pattern, 12 months for a yearly one. Any other length lets a part of the season through. For an even length the two ends get half weights, so that the window has a middle.
 
 </details>
 
 <details>
-<summary>What is an exponential moving average (EMA)?</summary>
+<summary>What is the difference between a smoothing average and an MA model?</summary>
 
-An **exponential moving average** weights recent observations more heavily than older ones, so it reacts faster to changes than an SMA. It is computed recursively with a smoothing factor $0 < \alpha \le 1$:
-
-$$\text{EMA}_t = \alpha X_t + (1 - \alpha)\,\text{EMA}_{t-1}$$
-
-The weight on $X_{t-j}$ is $\alpha(1 - \alpha)^j$, so it decays exponentially with age.
+The average in a chart is the mean of observed values and says nothing about how they arose. An MA model such as $x_t = \mu + w_t + \theta w_{t-1}$ builds the series from shocks that nobody sees, and $\theta$ has to be estimated.
 
 </details>
 
 <details>
-<summary>How are moving averages used in time series forecasting?</summary>
+<summary>How far ahead can an MA(q) model forecast?</summary>
 
-**Moving averages** are used mainly to smooth noise so the trend and seasonality are easier to see. They are also used to estimate the trend in classical decomposition, for example with a centred 12-month moving average. As a simple forecast, the latest moving average can be used as the next value, which works only for series without a strong trend or seasonality.
+Exactly $q$ steps. After that all shocks in the equation lie in the future, and the forecast is the mean $\mu$. An AR forecast approaches the mean gradually instead.
+
+</details>
+
+<details>
+<summary>What does invertible mean for an MA(1) model?</summary>
+
+That its shocks can be calculated from the observed past, which requires $\theta$ between $-1$ and 1. The values $\theta = 0.5$ and $\theta = 2$ give the same autocorrelations, and programs report the invertible one, 0.5.
+
+</details>
+
+<details>
+<summary>Why can smoothing create cycles that do not exist?</summary>
+
+Neighbouring averages share most of their values. A 9-day average of pure noise has the correlation $8/9 = 0.89$ between neighbours, so it wanders in slow waves. Look for cycles in the raw series.
 
 </details>
 
 ## ARIMA Models
 
 <details>
-<summary>What does ARIMA stand for?</summary>
+<summary>What do the three numbers in ARIMA(p, d, q) mean?</summary>
 
-**ARIMA** stands for **AutoRegressive Integrated Moving Average**:
-
-1. **AR (autoregressive)**: the current value depends linearly on past values.
-2. **I (integrated)**: the series is differenced to make it stationary.
-3. **MA (moving average)**: the current value depends on past forecast errors (innovations).
-
-Plain ARIMA is used for non-seasonal series. SARIMA adds seasonal terms.
+$p$ is the number of past values in the equation, $d$ the number of differences taken before, and $q$ the number of past shocks. An ARIMA(0,1,0) model is a random walk, and ARIMA(0,1,1) gives the forecasts of simple exponential smoothing.
 
 </details>
 
 <details>
-<summary>What are the parameters of an ARIMA model?</summary>
+<summary>What does the backshift operator do?</summary>
 
-An ARIMA(p, d, q) model has three orders:
-
-1. **p**: the number of autoregressive (AR) terms.
-2. **d**: the number of differences needed to make the series stationary.
-3. **q**: the number of moving-average (MA) terms.
-
-In backshift notation the model is $\phi(B)(1 - B)^d X_t = c + \theta(B)\varepsilon_t$.
+It takes the previous value: $Bx_t = x_{t-1}$. So $(1 - B)x_t$ is the difference to the last month and $(1 - B^{12})x_t$ the one to the same month a year ago. One may multiply such brackets like ordinary polynomials.
 
 </details>
 
 <details>
-<summary>What is the difference between ARIMA and SARIMA?</summary>
+<summary>What does a seasonal ARIMA model add?</summary>
 
-**SARIMA (seasonal ARIMA)** extends ARIMA with seasonal autoregressive, seasonal differencing and seasonal moving-average terms of orders (P, D, Q). These act at multiples of the seasonal period $m$. The model is written ARIMA(p, d, q)(P, D, Q)$_m$, for example ARIMA(1,1,1)(1,1,1)$_{12}$ for monthly data with yearly seasonality.
+A difference and AR or MA terms at multiples of the season, such as the lags 12 and 24 for months. With one ordinary and one yearly difference the first 13 months are used up.
+
+</details>
+
+<details>
+<summary>Why do the forecast intervals of a random walk keep growing?</summary>
+
+Every shock stays in the series, so the error after $h$ steps is a sum of $h$ shocks with the variance $h\sigma_w^2$. The width grows like $\sqrt h$: nine days ahead it is three times as large as for tomorrow. For a stationary model it approaches a limit instead.
+
+</details>
+
+<details>
+<summary>May the AIC be used to choose the number of differences?</summary>
+
+No. The likelihood of the values and that of their differences describe different data and cannot be compared. Choose $d$ from plots and unit root tests, and then compare models with the same $d$ by the AIC.
 
 </details>
 
 ## Seasonal Decomposition
 
 <details>
-<summary>What is seasonal decomposition of time series?</summary>
+<summary>What does a decomposition do?</summary>
 
-**Seasonal decomposition** splits a series into **trend**, **seasonal** and **remainder** components. Classical decomposition estimates the trend with a centred moving average and averages the detrended values by season. **STL** (Seasonal-Trend decomposition using Loess) uses local regression, which lets the seasonal pattern change slowly over time and is more robust to outliers.
+It splits a series into trend, season and remainder. The classical method takes a centered average over one year as the trend and then averages the deviations of all Januaries, all Februaries and so on. STL does the same with local curves and lets the season change slowly.
 
 </details>
 
 <details>
-<summary>Why is it important to decompose a time series?</summary>
+<summary>What are seasonally adjusted values?</summary>
 
-Decomposition shows the structure of a series: how strong the trend and seasonality are, and what the remainder looks like. It supports seasonal adjustment (removing $S_t$ to compare periods), helps choose a forecasting model, and makes unusual observations easier to spot in the remainder.
+The series without its season. If the third quarter has the factor 1.5 and sales of 60, the adjusted value is $60/1.5 = 40$. If the fourth has the factor 0.6 and sales of 30, it is 50, so business improved although sales fell.
 
 </details>
 
 ## Forecasting
 
 <details>
-<summary>What is time series forecasting?</summary>
+<summary>Which simple rules should every forecast be compared with?</summary>
 
-**Time series forecasting** predicts future values from past observations of the series and, optionally, related variables. Common methods include simple benchmarks (naive, seasonal naive, drift), exponential smoothing, ARIMA and SARIMA, regression with ARMA errors, and machine-learning models. Good forecasts include prediction intervals, not just point forecasts.
-
-</details>
-
-<details>
-<summary>What is exponential smoothing?</summary>
-
-**Exponential smoothing** forecasts with weighted averages of past observations, with weights that decrease exponentially with age. The main forms are:
-
-1. **Simple exponential smoothing (SES)**: for series with no trend or seasonality.
-2. **Holt's linear trend method**: adds a trend component.
-3. **Holt–Winters method**: adds both trend and seasonal components, in additive or multiplicative form.
+The last value, the same season of last year, the mean, and the last value plus the average change. They cost nothing. A model that does not beat the best of them on later data is not worth its trouble.
 
 </details>
 
 <details>
-<summary>When should you use ARIMA vs exponential smoothing for forecasting?</summary>
+<summary>How does simple exponential smoothing learn?</summary>
 
-- **Exponential smoothing (ETS)** describes the level, trend and seasonality explicitly, so it suits series where these components are clear.
-- **ARIMA** describes the autocorrelation structure after differencing, so it suits series with rich short-term dependence and can include covariates through regression with ARMA errors.
+It moves its level by the share $\alpha$ of each surprise. If the level is 50, the new value 60 and $\alpha = 0.2$, the level becomes 52. The weights of older values shrink by the factor $1 - \alpha$ per step.
 
-Linear exponential smoothing models are special cases of ARIMA. In practice, compare candidates on out-of-sample forecast accuracy.
+</details>
+
+<details>
+<summary>When do you need Holt-Winters?</summary>
+
+When the series has a trend and a season. Simple smoothing forecasts the same value for all future months, Holt's method adds a slope, and Holt-Winters adds a slope and a season.
+
+</details>
+
+<details>
+<summary>What does an AR(1) model forecast far ahead?</summary>
+
+Its mean. The deviation of today shrinks by the factor $\phi$ per step: with the mean 10, $\phi = 0.5$ and today's value 18 the forecasts are 14, 12, 11 and so on.
 
 </details>
 
 ## Evaluation Metrics
 
 <details>
-<summary>What is Mean Absolute Error (MAE)?</summary>
+<summary>What is the difference between MAE and RMSE?</summary>
 
-**Mean absolute error** is the average absolute difference between actual and forecast values:
-
-$$\text{MAE} = \frac{1}{n} \sum_{i=1}^{n} | y_i - \hat{y}_i |$$
-
-where $y_i$ are the actual values and $\hat{y}_i$ the forecasts. It is in the units of the data, ignores the direction of errors, and weights all errors equally.
+The MAE is the mean of the absolute errors, the RMSE the root of the mean squared error, so large misses count more. For the errors $-1$, 2 and 0 they are 1 and 1.29. The RMSE is never smaller than the MAE.
 
 </details>
 
 <details>
-<summary>What is Root Mean Squared Error (RMSE)?</summary>
+<summary>When does the percentage error MAPE mislead?</summary>
 
-**Root mean squared error** is the square root of the average squared forecast error:
-
-$$\text{RMSE} = \sqrt{\frac{1}{n} \sum_{i=1}^{n} (y_i - \hat{y}_i)^2}$$
-
-Squaring gives large errors more weight, so RMSE is more sensitive to occasional big misses and outliers than MAE. RMSE is always at least as large as MAE.
+When actual values are zero or close to it, because it divides by them, and when the zero of the scale is arbitrary, as in degrees Celsius. It also favors forecasts that are too low: an actual value of 50 with the forecast 100 counts as 100%, the reverse as only 50%.
 
 </details>
 
 <details>
-<summary>What is Mean Absolute Percentage Error (MAPE)?</summary>
+<summary>What does the MASE compare?</summary>
 
-**Mean absolute percentage error** expresses forecast errors as percentages of the actual values:
-
-$$\text{MAPE} = \frac{100}{n} \sum_{i=1}^{n} \left| \frac{y_i - \hat{y}_i}{y_i} \right|$$
-
-Because it is scale-free, it can compare accuracy across series. However, it is undefined when an actual value is zero and unstable near zero, and it is asymmetric. Scaled measures such as MASE avoid these problems.
+The mean absolute error of a method with that of the rule "same as last season" on the training data. A value of 1.5 means an error 1.5 times as large. Also calculate the simple rule on the test data, because the test period may be harder or easier.
 
 </details>
 
 <details>
-<summary>How do you choose the best model for time series forecasting?</summary>
+<summary>Why must a forecast not be tested on randomly deleted values?</summary>
 
-Choose using several criteria:
-
-1. **Out-of-sample accuracy**: compare MAE, RMSE or MASE on a hold-out period or with rolling-origin evaluation, never with random shuffling.
-2. **Residual diagnostics**: the residuals should resemble white noise, for example by passing a Ljung–Box test.
-3. **Parsimony**: among models that perform similarly, prefer simpler ones, for example by lower AIC or BIC.
-4. **Domain knowledge**: make sure the model captures known features such as seasonality and structural breaks.
-
-Always compare against simple benchmarks such as the naive or seasonal naive forecast.
+A gap has known neighbours on both sides, the future only on one. Move the starting point through the past instead, forecast from each one with earlier data only, and report the errors for each distance.
 
 </details>

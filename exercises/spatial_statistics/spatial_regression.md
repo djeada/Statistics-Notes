@@ -1,175 +1,136 @@
-# Spatial Regression Exercises
+# Spatial Regression: Exercises
 
-Use this problem set with the [chapter notes](../../notes/spatial_statistics/spatial_regression.md) and the [visualization script](../../scripts/spatial_statistics/spatial_regression_visualizations.py).
+These problems belong to the note [Spatial Regression](https://github.com/djeada/Statistics-Notes/blob/main/notes/spatial_statistics/spatial_regression.md). There is also a [notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/spatial_statistics/spatial_regression.ipynb).
 
+## 1. What is a street worth?
 
-## Exercise 1: OLS point estimate
+The errors of two thermometers in the same street have the correlation 0.8, those in different streets are independent. All errors have the variance 1. Which variance has the mean of $m$ thermometers in one street? How many independent thermometers is a street worth at most? You have ten thermometers for the mean of the town. What do you do with them?
 
-Let
+<details>
+<summary>Solution</summary>
 
-$$
-X=
-\begin{bmatrix}
-1&0\\
-1&1\\
-1&2
-\end{bmatrix}
-$$
+The mean of $m$ errors with equal correlation has the variance
 
-and
+```math
+\frac{1+(m-1)\cdot0.8}{m}=0.8+\frac{0.2}{m} .
+```
 
-$$
-y=
-\begin{bmatrix}
-2\\
-3\\
-6
-\end{bmatrix}.
-$$
+One thermometer has 1, two have 0.9, ten have 0.82, and no number of them gets below 0.8. A street full of thermometers is worth at most $1/0.8=1.25$ independent ones. The second thermometer already brings half of all that the street can ever give.
 
-Calculate the OLS intercept and slope.
+Two thermometers in two streets have the variance 0.5, less than any crowd in one street. Put the ten into ten different streets, and the variance is 0.1. (To estimate the correlation itself, one needs some pairs in the same street.)
 
----
+</details>
 
-## Exercise 2: covariance interpretation
+## 2. The coefficient that shrank
 
-Suppose
+A regression of the house price on the income of the district gives the coefficient 8. After the mean price of the neighbours has been added, with $\hat\rho=0.75$, the coefficient of income is 2. The author writes: "Three quarters of the effect of income were an illusion." Is that so?
 
-$$
-\Sigma_{ij}
-=
-3e^{-d_{ij}/4}
-$$
+<details>
+<summary>Solution</summary>
 
-for $i\neq j$.
+In the lag model 2 is only the first step: what income does to the price of a district while the prices of the neighbours are held fixed. But they do not stay fixed, because their buyers also look around. If income rises by one unit everywhere, prices rise by
 
-Calculate the covariance for locations 4 units apart.
+```math
+\frac{2}{1-0.75}=8 .
+```
 
----
+That is the coefficient of the first model, so nothing has become an illusion. The second model only tells how the 8 come about, partly through the neighbours, provided that prices really act on each other. In a lag model report the direct and the total effect, not the bare coefficient.
 
-## Exercise 3: whitening
+</details>
 
-If
+## 3. Where to plant the trees?
 
-$$
-LL^\top=\Sigma,
-$$
+Three districts A, B, C lie in a row. The temperature follows a lag model with $\rho=0.5$, rows of $W$ that add up to 1, and $\beta=-1.2$ °C per 10 points of green. The town has the money for 10 points in *one* district. Calculate the cooling of all three for each choice. Where does the money do the most?
 
-what transformed outcome and design matrix are used to express GLS as OLS?
+<details>
+<summary>Solution</summary>
 
----
+Let $a,b,c$ be the changes. A and C have only B as a neighbour, and B has both with the weight one half. For trees in A,
 
-## Exercise 4: spatial error interpretation
+```math
+a=0.5b-1.2,\qquad b=0.25a+0.25c,\qquad c=0.5b .
+```
 
-Explain why
+Inserting the first and the last into the second gives $b=0.25b-0.3$, so $b=-0.4$, $a=-1.4$ and $c=-0.2$. The sum is $-2.0$. Trees in C give the mirror image.
 
-$$
-u=\lambda Wu+\varepsilon
-$$
+For trees in B, $b=0.25a+0.25c-1.2$ and $a=c=0.5b$. Hence $b=-1.6$ and $a=c=-0.8$, with the sum $-3.2$.
 
-does not imply that neighboring observed outcomes directly cause one another.
+The middle wins clearly. The mean over the three choices is $-2.4=\beta/(1-\rho)$, the total effect, and it hides that the place matters. One caution: B owes its strength to the row-standardised weights. As the *only* neighbour of A and C it fills their whole mean. The advice is as good as this assumption about the air.
 
----
+</details>
 
-## Exercise 5: SAR multiplier
+## 4. Lamps and burglaries
 
-Suppose
+In 200 districts the number of burglaries rises with the number of street lamps, by 1 for each unit of lamps. The residuals show a strong spatial pattern. A colleague fits an error model, gets 1 again, and recommends removing lamps. Suppose the truth is $-2$ for lamps and $+6$ for the density of buildings, and that density rises by 0.5 per unit of lamps. Explain the 1. Why did the error model not help?
 
-$$
-\rho=0.
-$$
+<details>
+<summary>Solution</summary>
 
-What is
+The short regression charges the lamps with what comes along with them:
 
-$$
-(I-\rho W)^{-1}?
-$$
+```math
+-2+6\cdot0.5=+1 .
+```
 
-What does the SAR model reduce to?
+Lamps prevent burglaries, but they stand where the buildings are, and there the burglars are too.
 
----
+The error model assumes that the errors are correlated *with each other* and not with the predictor. Here the error contains the density, and this is correlated with the lamps. Weighting the districts differently does not remove it. It has only given a wrong number a more respectable standard error.
 
-## Exercise 6: direct and indirect effects
+The pattern in the residuals was the hint. Look at the map, ask what the districts with high residuals have in common, and measure it.
 
-Suppose the first column of an SAR impact matrix is
+</details>
 
-$$
-\begin{bmatrix}
-1.8\\
-0.4\\
-0.1
-\end{bmatrix}.
-$$
+## 5. Sixty percent?
 
-If predictor $x_1$ increases by one unit, interpret all three numbers.
+"The error model gives $\hat\lambda=0.6$. So 60% of the temperature of a district is determined by the temperature of its neighbours, and a new park next door will cool us too." Find two mistakes. What is the correlation of the errors of two districts that are each other's only neighbour?
 
----
+<details>
+<summary>Solution</summary>
 
-## Worked solutions
+First, $\lambda$ acts on the errors, that is, on what the predictors leave unexplained. It says nothing about the temperature as a whole. And it is no share: for the two districts the correlation is $2\lambda/(1+\lambda^2)=1.2/1.36=0.88$.
 
-### Solution 1
+Second, in the error model the mean of a district is $x_i^T\beta$ and contains only its *own* predictors. A park next door changes nothing here. It would in a lag model, or if the neighbours' green area $Wx$ were in the equation. The data may support one of these, but then it has to be fitted.
 
-$$
-X^\top X=\begin{bmatrix}3&3\\3&5\end{bmatrix},\qquad
-X^\top y=\begin{bmatrix}2+3+6\\0\cdot2+1\cdot3+2\cdot6\end{bmatrix}=\begin{bmatrix}11\\15\end{bmatrix}.
-$$
+</details>
 
-The determinant is $3\cdot5-3\cdot3=6$, so
+## 6. Four plots in a row
 
-$$
-(X^\top X)^{-1}=\frac16\begin{bmatrix}5&-3\\-3&3\end{bmatrix},\qquad
-\hat\beta=\frac16\begin{bmatrix}5\cdot11-3\cdot15\\-3\cdot11+3\cdot15\end{bmatrix}
-=\frac16\begin{bmatrix}10\\12\end{bmatrix}.
-$$
+Two kinds of wheat are to be compared on four plots in a row, two plots each. The errors have the variance 1, and those of plots $k$ steps apart have the correlation $0.6^k$. Compare the layouts AABB, ABAB and ABBA by the variance of the difference of the two means. What happens if the soil also gets better steadily, by $g$ per plot?
 
-The intercept is $10/6\approx1.667$ and the slope is $2$.
+<details>
+<summary>Solution</summary>
 
-Check: fitted values are $1.667,\ 3.667,\ 5.667$, residuals are $0.333,\ -0.667,\ 0.333$; they sum to 0 and are orthogonal to $x=(0,1,2)$ ($0-0.667+0.667=0$).
+The difference has the coefficients $\pm\frac12$. Its variance is $\frac14$ times the sum of the four variances, plus twice the correlations of equal plots, minus twice those of unequal ones. The six pairs have the correlations 0.6 (three times), 0.36 (twice) and 0.216 (once).
 
-### Solution 2
+| layout | equal pairs | unequal pairs | variance | error from the soil |
+|---|---:|---:|---:|---:|
+| AABB | 1.2 | 1.536 | 0.832 | $2g$ |
+| ABAB | 0.72 | 2.016 | 0.352 | $g$ |
+| ABBA | 0.816 | 1.92 | 0.448 | 0 |
 
-$$
-\Sigma_{ij}=3e^{-4/4}=3e^{-1}\approx3(0.3679)=1.104.
-$$
+For ABAB this is $(4+1.44-4.032)/4=0.352$. With independent errors all three would have the variance 1.
 
-Locations 4 units apart (equal to the scale $a=4$) retain a fraction $e^{-1}\approx0.368$ of the spatial variance $3$.
+It pays to put *different* kinds next to each other, because neighbours share their errors and the difference removes what is shared. ABBA is slightly less precise than ABAB, but each kind has the mean position 2.5, so a steady gradient cancels exactly. If a gradient is likely, take ABBA.
 
-### Solution 3
+</details>
 
-Take any factor with $LL^\top=\Sigma$ (e.g. Cholesky) and set
+## 7. Why not simply least squares?
 
-$$
-y^*=L^{-1}y,\qquad X^*=L^{-1}X.
-$$
+Two districts are each other's only neighbour. Both errors are 3, and $\varepsilon_1,\varepsilon_2$ are independent and normal with the known variance 1. Which $\lambda$ minimises $\varepsilon_1^2+\varepsilon_2^2$? Which one maximises the likelihood? Explain the difference.
 
-Then $\mathrm{Cov}(\varepsilon^*)=L^{-1}\Sigma L^{-\top}=L^{-1}LL^\top L^{-\top}=I$, and OLS on $(y^*,X^*)$ gives
+<details>
+<summary>Solution</summary>
 
-$$
-(X^{*\top}X^*)^{-1}X^{*\top}y^*=(X^\top\Sigma^{-1}X)^{-1}X^\top\Sigma^{-1}y,
-$$
+We have $\varepsilon_1=\varepsilon_2=3-3\lambda$. The sum of squares $18(1-\lambda)^2$ is zero at $\lambda=1$. Least squares always chooses this value if the two errors are equal, for 3 and 3 as well as for 0.1 and 0.1.
 
-because $X^{*\top}X^*=X^\top L^{-\top}L^{-1}X=X^\top\Sigma^{-1}X$ (and similarly for $X^{*\top}y^*$).
+The determinant of $I-\lambda W$ is $1-\lambda^2$. Up to a constant,
 
-### Solution 4
+```math
+\ln L=\ln(1-\lambda^2)-9(1-\lambda)^2 .
+```
 
-In $u=\lambda Wu+\varepsilon$ the spatial dependence is in the unobserved disturbance, $u=(I-\lambda W)^{-1}\varepsilon$. A shock $\varepsilon_A$ leaks into neighbors' disturbances, but the mean $X\beta$ of each outcome does not contain neighbors' $y$ values. Example with the chain $A-B-C$, $\lambda=0.4$, row-standardized $W$ and $\varepsilon=(1,0,0)^\top$: $u\approx(1.095,\ 0.238,\ 0.095)^\top$. B and C have correlated disturbances because of shared unmodeled factors (omitted variables, common measurement process), not because $y_A$ enters the equation for $y_B$. Changing $x_A$ would not move $E[y_B]$.
+The derivative is zero if $\lambda=9(1-\lambda)^2(1+\lambda)$. Trying values gives $\lambda=0.78$.
 
-### Solution 5
+At $\lambda=1$ the transformation maps all pairs $(u,u)$ to zero. It would make any such data look perfect, so a perfect look is no merit. The logarithm of the determinant goes to $-\infty$ there and charges for this. It measures how much the transformation has squeezed the space, and only what is small *beyond* that counts as a good fit.
 
-With $\rho=0$,
-
-$$
-(I-0\cdot W)^{-1}=I.
-$$
-
-The model becomes $y=X\beta+\varepsilon$, ordinary regression with no spatial spillover; all indirect effects are zero and impacts equal $\beta$ times the identity.
-
-### Solution 6
-
-The first column gives $\partial E[y_i]/\partial x_1$ for each location $i$ (with $x_1$ the predictor at location 1):
-
-- location 1 (direct effect): $E[y_1]$ rises by about $1.8$, including feedback through neighbors;
-- location 2 (indirect/spillover): $E[y_2]$ rises by about $0.4$ although $x_2$ did not change;
-- location 3 (indirect, two steps away): $E[y_3]$ rises by about $0.1$.
-
-The spillover decays with network distance. The total effect of the change on the whole system is $1.8+0.4+0.1=2.3$ outcome units.
+</details>

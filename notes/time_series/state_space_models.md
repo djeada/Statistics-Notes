@@ -1,326 +1,244 @@
 # State-Space Models and the Kalman Filter
 
-A noisy measurement need not equal the underlying quantity we want to track. Daily observations can jump because the true level changed, because measurement error changed, or both. A **state-space model** writes one equation for the hidden state and another for the observation, making those sources of variation explicit.
+These are the first seven values of the yearly flow of the Nile at Aswan, in units of $10^8$ cubic metres:
 
-The state can contain a level, a slope, seasonal components, regression coefficients, or a compact representation of ARMA dynamics. It is not directly observed; it is inferred from measurements and from assumptions about how it evolves. That separation gives a common language for signal estimation, missing observations, and forecasting.
+```text
+1871  1872  1873  1874  1875  1876  1877
+1120  1160   963  1210  1160  1160   813
+```
 
-The Kalman filter repeatedly performs two operations. It **predicts** the next state from the previous estimate and the transition equation. It then **updates** that prediction with the new measurement, weighting the discrepancy by the relative uncertainties. Under the linear Gaussian assumptions, it computes the conditional state mean and covariance exactly. The covariance is as central as the mean: it determines how much a surprising observation should change the estimate.
+In 1877 far less water came than in the years before. Has the river changed, or was it one dry year? Someone who plans a dam has to answer this at once, without waiting for 1878.
 
-## Worked calculation: one local-level Kalman update
+A *state-space model* keeps the two possibilities apart. Behind the measurements there is a *state* that we cannot see, here the normal level of the river, which may change slowly. What we see is this level plus the accident of a single year. The *Kalman filter* follows the hidden level. Every year it asks how sure it was before and how reliable the new number is, and moves its estimate accordingly. All of this rests on a single rule: how to combine two uncertain numbers.
 
-Suppose the predicted level is $a_{t\mid t-1}=10$, its predicted variance is $P_{t\mid t-1}=1.25$, and the observation is $y_t=12$ with measurement variance $R=1$. The innovation is
+## Two uncertain numbers
 
-$$
-v_t=12-10=2,
-\qquad
-F_t=1.25+1=2.25.
-$$
-
-The Kalman gain is
+We have an estimate $a$ of the level with the variance $P$, and a measurement $y$ of the same level with the variance $R$. The errors are independent, and neither is systematically too high or too low. Take a compromise that goes the share $K$ of the way from $a$ to $y$:
 
 $$
-K_t=\frac{1.25}{2.25}=0.5556.
+m=a+K(y-a)=(1-K)a+Ky .
 $$
 
-The updated estimate and variance are
+Its variance is $(1-K)^2P+K^2R$. Which $K$ makes it smallest? Set the derivative $-2(1-K)P+2KR$ to zero:
 
 $$
-a_{t\mid t}=10+0.5556(2)\approx11.1111,
-\qquad
-P_{t\mid t}=(1-0.5556)(1.25)\approx0.5556.
+K=\frac{P}{P+R} .
 $$
 
-The new observation is 2 above the prediction. A gain of $5/9$ uses about 56% of that discrepancy, so the level moves from 10 to about 11.11 rather than all the way to 12. The posterior variance falls from 1.25 to about 0.556 because the measurement adds information. This posterior variance concerns the hidden level, not a future noisy observation; observation forecasting must also account for measurement variance.
-
-![Filtering a noisy local level](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/student/18_state_space_filter.png)
-
-The figure shows the role of the latent state: the observed series is noisy, while the filter updates an estimate of the underlying level as each new observation arrives.
-
-## State and observation equations
-
-State-space models distinguish an unobserved **state** from noisy observations. They provide a common framework for latent trends, seasonal components, regression effects, missing observations, and other dynamic structures.
-
-A linear Gaussian state-space model can be written as
+The weight of the measurement is the share of the *other* uncertainty. If the old estimate is vague, $P$ is large and we follow the measurement. If the measurement is poor, $R$ is large and we hardly move. Put this $K$ into the variance, and after some algebra it becomes
 
 $$
-\alpha_t=T_t\alpha_{t-1}+R_t\eta_t,
+(1-K)P=\frac{PR}{P+R},\qquad\text{or}\qquad\frac{1}{\text{new variance}}=\frac1P+\frac1R .
 $$
 
-$$
-y_t=Z_t\alpha_t+d_t+\varepsilon_t.
-$$
+Reciprocal variances add up. The combination is better than either of the two, always.
 
-The first equation describes how the latent state evolves. The second describes how that state produces the observation. The matrices can vary with time, although many familiar models use constant matrices. In the standard linear Gaussian specification, state and observation disturbances have mean zero, the stated covariance matrices, and no serial or mutual correlation, and they are independent of the initial state. The familiar Kalman formulas below use that disturbance specification.
+## The local level model
 
-## Local-Level Model
-
-A simple state-space model is
+Now the river. The level $\mu_t$ changes a little every year, and a single year deviates from it:
 
 $$
-\mu_t=\mu_{t-1}+\eta_t,
-\qquad
-y_t=\mu_t+\varepsilon_t.
+\mu_t=\mu_{t-1}+w_t,\qquad y_t=\mu_t+v_t .
 $$
 
-The two disturbances have different roles. A state shock changes the latent level and influences later observations through that level. An observation shock changes the current measurement without necessarily changing the hidden state. Their variances, $Q$ and $R$, determine which explanation the filter favors when it sees a departure. A large isolated measurement need not imply a permanent level jump.
-
-![Local-level filter](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/state_space_frequency/01_local_level_filter.png)
-
-The local-level figure shows the observed series together with the filtered latent level. The filter follows sustained changes in the signal while avoiding a full reaction to every noisy observation.
-
-## Kalman Filter
-
-For the scalar local-level model, the prediction step is
+The first equation describes the state, the second the observation. Both disturbances are independent white noise. A $w_t$ changes the level and is felt in all later years. A $v_t$ concerns one year only. How strong they are is given by their variances $Q=\sigma_w^2$ and $R=\sigma_v^2$. For the Nile we use
 
 $$
-a_{t\mid t-1}=a_{t-1\mid t-1},
-\qquad
-P_{t\mid t-1}=P_{t-1\mid t-1}+Q,
+Q=1470,\qquad R=15100 .
 $$
 
-where $Q$ is the state-innovation variance.
+So the level moves by about 38 units a year, and a single year deviates from it by about 123. (Where these numbers come from is explained below.)
 
-The observation produces the innovation
+The filter alternates between two steps.
 
-$$
-v_t=y_t-a_{t\mid t-1},
-$$
+*Predict.* From one year to the next the best guess of the level does not change, because $w_t$ is as likely to be positive as negative. But we become less certain: the variance grows from $P$ to $P+Q$.
 
-with innovation variance
+*Update.* Combine this prediction with the new measurement by the rule above.
 
-$$
-F_t=P_{t\mid t-1}+R,
-$$
+### Some steps by hand
 
-where $R$ is the measurement-error variance in this scalar notation. The Kalman gain is
+In 1871 we know nothing but the first number. The estimate is 1120, with the variance 15,100.
 
-$$
-K_t=\frac{P_{t\mid t-1}}{F_t},
-$$
+*1872.* Predicted level 1120, variance $15100+1470=16570$. The measurement is 1160. The weight is $K=16570/(16570+15100)=0.523$. The new level is $1120+0.523\cdot40=1140.9$ and its variance $(1-0.523)\cdot16570=7900$.
 
-and the update is
+![Bell curves for the level in 1872: the prediction 1120 with standard deviation 129 and the measurement 1160 with 123 combine to 1141 with 89](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/state_space_models_combine.svg)
 
-$$
-a_{t\mid t}=a_{t\mid t-1}+K_tv_t,
-\qquad
-P_{t\mid t}=(1-K_t)P_{t\mid t-1}.
-$$
+*1873.* Predicted level 1140.9, variance $7900+1470=9370$. The measurement 963 is much lower. Now $K=9370/(9370+15100)=0.383$, less than before, because two years have made us more certain. The level becomes $1140.9+0.383\cdot(963-1140.9)=1072.8$.
 
-![Kalman gain](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/state_space_frequency/02_kalman_gain.png)
+And so on. The computer does the same with a few lines:
 
-For a scalar level observation, $K_t=P_{t\mid t-1}/(P_{t\mid t-1}+R)$. If the prior level is precise relative to the measurement, the gain is small and the observation receives little weight. If the prior is uncertain, the gain is larger. The variance update also makes a run of informative measurements increase confidence, affecting how the filter responds to the next observation.
+```python
+import statsmodels.api as sm
 
-**Filtering** conditions on observations through the date being estimated. **Smoothing** conditions on a later endpoint as well, allowing future measurements to revise that earlier estimate. **Forecasting** conditions on the current available record and propagates the state beyond it. These operations can use the same fitted model while answering different questions, so a smooth historical state estimate is not interchangeable with the filtered state that would have existed in real time.
+nile = sm.datasets.nile.load_pandas().data
+flow = nile["volume"]
+q, r = 1470, 15100
+level, variance = flow[0], r
+for t in range(1, 7):
+    before = variance + q
+    gain = before / (before + r)
+    level = level + gain * (flow[t] - level)
+    variance = (1 - gain) * before
+    print(f"{nile['year'][t]:.0f}  weight {gain:.3f}  level {level:.1f}  variance {variance:.0f}")
+```
 
-![Filtering and smoothing](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/state_space_frequency/04_filtering_vs_smoothing.png)
+```text
+1872  weight 0.523  level 1140.9  variance 7900
+1873  weight 0.383  level 1072.8  variance 5782
+1874  weight 0.324  level 1117.3  variance 4899
+1875  weight 0.297  level 1130.0  variance 4480
+1876  weight 0.283  level 1138.5  variance 4268
+1877  weight 0.275  level 1048.8  variance 4158
+```
 
-The figure shows why the distinction matters. The smoothed path can use future observations to revise a past state and will often appear cleaner than the real-time filtered path. Using it to evaluate a real-time procedure would leak future information.
+This is the answer for 1877. The flow was 325 below the prediction, and the filter believes about a quarter of it. The estimated level falls from 1138 to 1049. Before the measurement, the variance of the difference between flow and prediction was $5738+15100=20838$, which gives a standard deviation of 144. So 1877 was $-325/144=-2.3$ standard deviations away. That is unusual, but not enough to conclude that the river has changed. And 1878 brought 1230.
 
-A missing measurement removes the update, not the transition. Propagate the predicted state and covariance to the next date, then resume updating when a measurement arrives. This uses the model's uncertainty rather than filling in a value and treating it as observed. Many ARIMA and exponential-smoothing models have state-space representations, so the same machinery can support their likelihoods, missing-data treatment, and forecasts.
+![Left: yearly flows and the filtered level with a 95% band, falling from about 1100 to 850 around 1900. Right: the weight of a new year falls from 0.52 to 0.267 within a few years](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/state_space_models_filter.svg)
 
-## Uncertainty weighting, missing measurements, and likelihood
+The band in the figure belongs to the hidden level, not to the single years. Many points lie outside it, as they should.
 
-The general notation extends the scalar calculation without changing its logic. A vector state can carry several hidden components, and the observation matrix selects or combines them into measured quantities. The covariance matrices describe uncertainty and dependence across components. When constructing a model, specify the dimensions and roles of these matrices before applying a filter formula; an observation-noise covariance and a state-disturbance loading are different objects even if a text uses similar symbols.
+## The weight settles down
 
-### General linear Gaussian form
-
-Write
-
-$$
-\alpha_t=T_t\alpha_{t-1}+R_t\eta_t,
-\qquad
-y_t=Z_t\alpha_t+d_t+\varepsilon_t,
-$$
-
-with
+The weight falls from 0.523 to 0.267 and stays there. In every year the measurement removes some uncertainty and the drift of the level adds some, until the two are in balance. Let $P$ be the variance of the prediction in this balance. An update turns it into $PR/(P+R)$, and the drift adds $Q$. Then we are back at $P$:
 
 $$
-\eta_t\sim N(0,Q_t),
-\qquad
-\varepsilon_t\sim N(0,H_t).
+\frac{PR}{P+R}+Q=P\quad\Rightarrow\quad P^2-QP-QR=0\quad\Rightarrow\quad P=\frac{Q+\sqrt{Q^2+4QR}}{2} .
 $$
 
-Here $R_t$ is a loading matrix for state disturbances, while $H_t$ is the observation-noise covariance. This general notation should not be confused with the scalar symbol $R$ used above for a measurement variance.
-
-The state $\alpha_t$ can contain several quantities. For a local linear trend, for example,
+For the Nile this gives $P=5503$ and $K=5503/(5503+15100)=0.267$. From then on the filter is simply
 
 $$
-\alpha_t=
-\begin{bmatrix}
-\ell_t\\
-b_t
-\end{bmatrix}
+a_t=a_{t-1}+0.267\thinspace(y_t-a_{t-1}) .
 $$
 
-can store level and slope. A seasonal model can store a vector of seasonal states, and a dynamic regression can include time-varying coefficients or an ARMA error state.
+This is [simple exponential smoothing](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/forecasting.md) with the smoothing parameter 0.267. The old recipe turns out to be the best method for a level that wanders like a random walk, and the parameter has got a meaning. It depends only on the ratio $Q/R$, on how restless the level is compared with the noise. If $Q$ were ten times smaller, the weight would be 0.094, and if it were ten times larger, 0.613. The Kalman filter adds two things to the recipe: a start that is not arbitrary, and a variance for every year.
 
-### The scalar local-level update
+The local level model is also an [ARIMA(0,1,1)](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/arima_models.md) model with $\theta=-(1-K)$. Fitting that to the same data gives $\hat\theta=-0.733$, as it should.
 
-For
+## A year without a measurement
 
-$$
-\mu_t=\mu_{t-1}+\eta_t,
-\qquad
-y_t=\mu_t+\varepsilon_t,
-$$
+If a value is missing, there is nothing to combine. Skip the update and only predict: the level stays, and its variance grows by $Q$. No value has to be invented.
 
-suppose $a_{t\mid t-1}=10$, $P_{t\mid t-1}=1.25$, $y_t=12$, and $R=1$. Then
+![The filter with the years 1891 to 1910 and 1931 to 1950 removed: the level stays constant in the gaps and after 1970 while its band widens; the smoother connects the ends of the gaps](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/state_space_models_missing.svg)
 
-$$
-v_t=y_t-a_{t\mid t-1}=2,
-$$
+Suppose that the years 1891 to 1910 were lost. The standard deviation of the level grows from 64 to 183 during the gap. When the measurements return, the variance of the prediction is 34,903, and the first new year gets the weight $34903/(34903+15100)=0.698$ instead of 0.267. After a long silence the filter listens more closely, without being told to.
+
+A forecast is a gap at the end. For 1971 and all later years, the expected flow is the last level, 798. The uncertainty of a single future flow consists of three parts: what we do not know about the level today, its later drift, and the accident of the year itself. After $h$ years that is
 
 $$
-F_t=P_{t\mid t-1}+R=2.25,
+\mathrm{Var}=4033+1470h+15100 .
 $$
 
-and
+The square root is 144 for 1971, so the 95% interval runs from 517 to 1080. For 1980 it runs from 438 to 1159.
+
+## Looking back: the smoother
+
+The filter estimates the level of 1900 from the years up to 1900. Somebody who looks back from 1970 knows more. Improving the past estimates with later data is called *smoothing*, and the rule of combination does this job, too.
+
+Suppose we knew the level of the next year, $\mu_{t+1}$, exactly. It would be a measurement of this year's level with the error $w_{t+1}$, whose variance is $Q$. So combine it with the filtered estimate $a_t$ and its variance $P_t$, with the weight $C=P_t/(P_t+Q)$. In reality we know $\mu_{t+1}$ only through its own smoothed estimate $s_{t+1}$. Put that in its place:
 
 $$
-K_t=\frac{1.25}{2.25}=0.5556.
+s_t=a_t+C(s_{t+1}-a_t) .
 $$
 
-The state update is
+This runs backwards. In the last year there is no future, so $s_{1970}=a_{1970}=798.4$. For 1969 the filter had 819.6 with the variance 4033. The weight is $C=4033/5503=0.733$, and
 
 $$
-a_{t\mid t}=10+0.5556(2)\approx11.1111,
+s_{1969}=819.6+0.733\cdot(798.4-819.6)=804.0 .
 $$
 
-while the posterior variance is
+The variance has two parts: what would remain if the next level were known, and the share $C^2$ of the uncertainty about the next level. For 1969 this is $(1-0.733)\cdot4033+0.733^2\cdot4033=3244$. In the middle of the series, with many years on both sides, the standard deviation is 48 instead of 64.
+
+![Filter and smoother around 1899: the filter falls after the low years, the smoother falls before them, and both turn the sudden step into a slope](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/state_space_models_smooth.svg)
+
+The figure shows the price. In 1898 the smoothed level is already down at 1000, although no low year had occurred yet. It knows what comes. For history this is right. For testing a forecasting method it is a serious mistake: a "forecast" that starts from a smoothed level has seen the future.
+
+## Where the variances come from
+
+$Q$ and $R$ are not known in advance. But for each choice the filter makes a prediction every year, with an error $e_t$ and a variance $F_t=P_{t-1}+Q+R$. If the disturbances are normal, these errors are independent, and the logarithm of the [likelihood](https://github.com/djeada/Statistics-Notes/blob/main/notes/estimation/point_estimation.md) is
 
 $$
-P_{t\mid t}=(1-0.5556)(1.25)\approx0.5556.
+\ell(Q,R)=-\frac12\sum_{t\geq2}\Bigl[\log(2\pi F_t)+\frac{e_t^2}{F_t}\Bigr] .
 $$
 
-The innovation is the discrepancy between the actual measurement and the model's one-step observation prediction. It is the information that the new measurement contributes beyond the past. The gain converts that discrepancy into a state revision, while the covariance update records the remaining uncertainty after the measurement has been used. Updating the mean without updating its covariance would lose the information needed to weight the next observation.
+The second term punishes errors that are large compared with what was announced. The first punishes those who announce large errors to be on the safe side. The computer looks for the maximum and finds $Q=1469$ and $R=15099$, which we rounded.
 
-### How the variance ratio changes the gain
+The same quantities tell whether the model fits. The standardized errors $e_t/\sqrt{F_t}$ should be white noise with variance 1. For the Nile four of the 99 are beyond $\pm2$, in 1877, 1899, 1913 and 1916. About five are expected. The errors show no significant autocorrelation either.
 
-For the scalar local-level update,
+Nothing in the derivation of the weights needed a normal distribution. The filter always gives the best *linear* estimate. With normal disturbances no other estimate is better. With occasional gross errors in the measurements it can be far from the best, since it follows an outlier with the same 27% as any other value.
 
-$$
-K_t=\frac{P_{t\mid t-1}}{P_{t\mid t-1}+R}.
-$$
+## The same machine for other models
 
-A smaller $R$ makes a given measurement more credible relative to the prior state estimate. A larger $Q$ has a different effect: it increases uncertainty during the transition because the state may have moved. Both can produce a larger response to a new measurement, but they imply different sources of uncertainty. Estimate or justify their ratio from the model and data rather than selecting a smooth-looking state path alone.
+The state may consist of several numbers. Collect them in a vector $x_t$ and write
 
-For a prior level of 10 and an observation of 12:
+```math
+x_t=T\thinspace x_{t-1}+w_t,\qquad y_t=Z\thinspace x_t+v_t,\qquad \mathrm{Cov}(w_t)=Q,\quad \mathrm{Cov}(v_t)=R .
+```
 
-| $P_{t\mid t-1}$ | $R$ | gain | updated level |
-|---:|---:|---:|---:|
-| 1.25 | 1 | 0.556 | 11.111 |
-| 1.25 | 4 | 0.238 | 10.476 |
-| 4 | 1 | 0.800 | 11.600 |
+The matrix $T$ says how the state develops by itself, and $Z$ says what of it we get to see. With $a$ and $P$ for the estimated state and its covariance matrix, the two steps are
 
-The update is therefore a variance-weighted compromise between the model prediction and the new measurement.
+```math
+\begin{aligned}
+\text{predict:}\quad & a\leftarrow Ta, & P&\leftarrow TPT^\top+Q,\\
+\text{update:}\quad & K=PZ^\top(ZPZ^\top+R)^{-1}, & a&\leftarrow a+K(y-Za),\quad P\leftarrow P-KZP .
+\end{aligned}
+```
 
-### Filtering, smoothing, and forecasting
+For $T=Z=1$ these are our formulas. Many familiar models fit into this form:
 
-Filtering targets
+| Model | State | $T$ | $Z$ |
+| --- | --- | --- | --- |
+| level that drifts | level | 1 | 1 |
+| level with changing slope | (level, slope) | rows (1, 1) and (0, 1) | (1, 0) |
+| AR(2) | (value, previous value) | rows $(\phi_1,\phi_2)$ and (1, 0) | (1, 0) |
+| regression $y_t=\beta_tx_t+v_t$ with drifting $\beta_t$ | coefficient | 1 | $x_t$ |
 
-$$
-p(\alpha_t\mid y_1,\ldots,y_t).
-$$
+Here $x_t$ in the last row is the predictor. Seasonal patterns, [regressions with ARMA errors](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/regression_with_arma_errors.md) and sums of all these work in the same way. This is why programs calculate the likelihood of ARIMA models with a Kalman filter, and why they can cope with missing values. In statsmodels the local level model is `UnobservedComponents(flow, "local level")`. Its estimates differ slightly from ours, 1479 and 15078, because it treats the first year in another way.
 
-It is a real-time estimate because it uses only information available through time $t$.
+## What the model cannot see
 
-Smoothing targets
+The local level model knows only small changes. In 1899 the flow of the Nile fell from an average of 1098 to one of 850 and stayed there. The filter needed several years to follow, and the smoother draws a gentle slope from 1895 to 1902, where in truth there was a cliff. No warning light goes on. The error of 1899 is $-2.5$ standard deviations, not even the largest.
 
-$$
-p(\alpha_t\mid y_1,\ldots,y_T),
-\qquad T>t.
-$$
+If we tell the model about the step, by adding a predictor that is 0 before 1899 and 1 from then on, it estimates a fall of 247 and changes its mind about everything else. The variance $Q$ becomes 0. Apart from this one year the level did not move at all, and the "restless river" with $Q=1470$ was the attempt of the model to explain a single jump. The log-likelihood improves from $-632.5$ to $-622.4$.
 
-It uses later observations to revise a past state. This is useful for historical decomposition and signal extraction, but it is not available in real time.
+So a smooth curve from a Kalman filter is a consequence of the assumed state equation at least as much as of the data. Ask what kind of change is plausible, and look at the data for others. [Lesson 27](https://github.com/djeada/Statistics-Notes/blob/main/course/27-change-point-detection/theory.md) of the course shows how to search for a jump.
 
-Forecasting propagates the filtered state forward. In a time-varying system,
+## Questions
 
-$$
-a_{t+h\mid t}=T_{t+h}\cdots T_{t+1}a_{t\mid t}.
-$$
+**1.** One thermometer shows 20.0 degrees and has an error with the standard deviation 0.5. A cheaper one shows 21.2 with the standard deviation 1.0. What is the best estimate, and how accurate is it? What changes if both hang in the sun?
 
-Forecast uncertainty accumulates state disturbances and, for future observations, measurement uncertainty. A performance evaluation that uses smoothed states at past forecast origins has used future information unless that retrospective procedure is explicitly the target.
+<details>
+<summary>Answer</summary>
 
-### Missing observations
+The weight of the second is $0.5^2/(0.5^2+1.0^2)=0.2$, so the estimate is $20.0+0.2\cdot1.2=20.24$. The variance is $0.8\cdot0.25=0.20$ and the standard deviation 0.45. Even the poor instrument helps a little. In the sun both are too high by a similar amount. Then the errors are neither independent nor centered at zero, and the 0.45 is an illusion. The rule reduces only independent errors.
 
-If $y_t$ is missing, there is no measurement innovation to use, so the update is skipped:
+</details>
 
-$$
-a_{t\mid t}=a_{t\mid t-1},
-\qquad
-P_{t\mid t}=P_{t\mid t-1}.
-$$
+**2.** What does the filter do if $Q=0$? And if $R=0$?
 
-The next transition still proceeds:
+<details>
+<summary>Answer</summary>
 
-$$
-a_{t+1\mid t}=T_{t+1}a_{t\mid t},
-$$
+If $Q=0$, the level is a constant. Starting with $P=R$, the weights are $R/(R+R)=\frac12$, then $\frac13$, $\frac14$ and so on, and the filter calculates the ordinary mean of all observations so far. If $R=0$, the measurements are exact. Then $K=1$, and the estimate is always the last observation, which is the naive forecast for a random walk. All other cases lie between the mean and the last value.
 
-$$
-P_{t+1\mid t}=T_{t+1}P_{t\mid t}T_{t+1}^{\top}
-+R_{t+1}Q_{t+1}R_{t+1}^{\top}.
-$$
+</details>
 
-![Missing observations](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/state_space_frequency/03_missing_observations.png)
+**3.** From a certain year on, a second gauge measures the same flow with an independent error of twice the variance, 30,200. The filter is in balance. How large are the variance of the level and the weight of the second gauge, if the first is processed as usual and the second afterwards?
 
-The figure shows the prediction-only step across a missing measurement. In this local-level model, the state variance increases by $Q$ at each unobserved step until a new measurement supplies an update. In a general state-space model, the covariance follows its transition equation and need not increase monotonically.
+<details>
+<summary>Answer</summary>
 
-### Innovations and likelihood
+After the first gauge the variance is 4033, as in every year. Between the two there is no time for drift, so nothing is added. The weight of the second is $4033/(4033+30200)=0.118$, and the variance falls to $0.882\cdot4033=3558$. In the following years the balance shifts to a slightly smaller value. (Strictly, this assumes that both gauges differ from the *level* independently. A dry year is dry for both, and then the second gauge helps much less.)
 
-Under Gaussian disturbances, the one-step innovation $v_t$ has variance $F_t$. In the scalar case, its log-likelihood contribution is
+</details>
 
-$$
-\ell_t
-=-\frac12\left[
-\log(2\pi)+\log(F_t)+\frac{v_t^2}{F_t}
-\right].
-$$
+**4.** A colleague tests his method for predicting the Nile. He smooths the whole series, takes the smoothed level of each year as the forecast for the next, and finds smaller errors than the filter. Is his method better?
 
-The likelihood judges innovations relative to their predicted variances. The term $v_t^2/F_t$ penalizes a surprise in units of the uncertainty the model assigned, while $\log F_t$ prevents the model from escaping that penalty simply by making every variance enormous. Summing contributions provides a criterion for estimating transition, variance, and regression parameters, subject to a stated initial-state treatment.
+<details>
+<summary>Answer</summary>
 
-Standardized innovations
+No. The smoothed level of 1898 uses the flows of 1899, 1900 and so on, so his forecast for 1899 contains the answer. In 1898 nobody could have calculated it. For a fair comparison each forecast must use only earlier years, and this is what the filter does. In the last year, where no future is available, his forecast and that of the filter are identical.
 
-$$
-\tilde v_t=\frac{v_t}{\sqrt{F_t}}
-$$
+</details>
 
-provide a scale-adjusted diagnostic. A raw innovation can legitimately be large when its predicted variance is large; the standardized value asks whether it is large relative to that prediction. Under a well-specified model, standardized innovations should have approximately unit variance and no remaining systematic serial structure. Examine their squares and tails as well as their ordinary ACF.
-
-### Relation to familiar models
-
-Many familiar time-series models have state-space forms:
-
-- a local level is closely related to simple exponential smoothing;
-- a local level plus slope is related to Holt-style trend smoothing;
-- ARIMA models can be represented with a finite-dimensional state;
-- seasonal behavior can be encoded through seasonal states;
-- missing observations can be handled without discarding the surrounding series.
-
-Equivalent model labels do not guarantee numerically identical results. Initialization, parameter estimation, deterministic terms, and likelihood conventions can all affect fitted states and forecasts.
-
-### Diagnostics and limitations
-
-After fitting, inspect standardized innovations, their ACF, squared innovations, outliers, missingness patterns, parameter stability, and temporal forecast errors.
-
-A visually smooth state estimate is partly a consequence of the chosen transition and noise assumptions. An abrupt genuine change may be spread over several dates if the model permits only gradual level movement; an outlying measurement can instead be mistaken for state movement if measurement noise is understated. Diagnose innovations and compare forecasts, and consider whether the state equation represents the type of change in the data.
-
-The related frequency-domain material is covered in the [frequency-domain chapter](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/frequency_domain_analysis.md), and the [state-space/frequency notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/state_space_and_frequency.ipynb) provides an additional worked environment.
-
-## Formula reference
-
-| Step / model | General formula | Notes / special case |
-|---|---|---|
-| State equation | $\alpha_t=T_t\alpha_{t-1}+R_t\eta_t$ | $\eta_t\sim N(0,Q_t)$ in the linear Gaussian model. |
-| Observation equation | $y_t=Z_t\alpha_t+d_t+\varepsilon_t$ | $\varepsilon_t\sim N(0,H_t)$. |
-| State prediction | $a_{t\mid t-1}=T_ta_{t-1\mid t-1}$ | Add deterministic state terms if the model contains them. |
-| Prediction covariance | $P_{t\mid t-1}=T_tP_{t-1\mid t-1}T_t^\top+R_tQ_tR_t^\top$ | Propagates previous uncertainty plus state noise. |
-| Innovation | $v_t=y_t-Z_ta_{t\mid t-1}-d_t$ | One-step forecast error. |
-| Innovation covariance | $F_t=Z_tP_{t\mid t-1}Z_t^\top+H_t$ | Uncertainty of the one-step observation forecast. |
-| Kalman gain | $K_t=P_{t\mid t-1}Z_t^\top F_t^{-1}$ | Determines the weight placed on the new observation. |
-| State update | $a_{t\mid t}=a_{t\mid t-1}+K_tv_t$ | Filtering step. |
-| Covariance update | $P_{t\mid t}=P_{t\mid t-1}-K_tF_tK_t^\top$ | Equivalent stable forms are also used numerically. |
-| Local-level model | $\mu_t=\mu_{t-1}+\eta_t$, $y_t=\mu_t+\varepsilon_t$ | Scalar special case with latent random-walk level. |
-| $h$-step state forecast | $a_{t+h\mid t}=T_{t+h}\cdots T_{t+1}a_{t\mid t}$ | For constant $T$, this is $T^ha_{t\mid t}$. |
-| Gaussian log-likelihood contribution | $\ell_t=-\tfrac12[m_t\log(2\pi)+\log\lvert F_t\rvert+v_t^\top F_t^{-1}v_t]$ | $m_t$ is the number of observed components; $m_t=1$ in the scalar examples. |
-| Standardized innovation | $\tilde v_t=F_t^{-1/2}v_t$ | Should resemble white noise under an adequate model. |
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/time_series/state_space.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/state_space_models.ipynb).

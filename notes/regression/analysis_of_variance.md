@@ -1,379 +1,217 @@
-# ANOVA and the Analysis of Variance for Multiple Groups
+# Analysis of Variance
 
-## Scenario: Peer Assessment and Student Learning
+Does it help students to correct each other's work? Fifteen students are divided at random into three groups of five. The first gets no homework. The second does homework. The third does homework and then assesses that of a fellow student. At the end all write the same examination. The marks (made up, out of 100) are:
 
-**Does peer assessment enhance student learning?**
+| | | | | | | mean |
+|---|--:|--:|--:|--:|--:|--:|
+| No homework | 52 | 60 | 61 | 67 | 70 | 62 |
+| Homework | 61 | 66 | 70 | 72 | 81 | 70 |
+| Homework and peer assessment | 66 | 71 | 76 | 80 | 82 | 75 |
 
-- A study **investigated** whether different instructional methods lead to varying learning outcomes, measured by final exam scores.
-- Students were **randomly assigned** to one of three treatment groups to analyze performance.
-- One group **completed homework** assignments independently, without any peer assessment.
-- Another group completed homework and **participated** in peer assessment, where students evaluated each other’s work.
-- A third group **studied independently** without doing homework.
-- Final exam scores for students in each group were **collected** for comparison.
-- The final exam scores were **summarized** and visualized using boxplots.
-- The main objective of the study was to determine if different **instructional methods** significantly affected learning outcomes, as reflected in final exam results.
+The means rise: 62, 70, 75. But within each group the marks differ by about 20 points although everybody was treated alike. Three groups of five drawn from the *same* class would also have different means. Are these differences larger than that?
 
-### Formulating the Hypotheses
+For two groups one would use a t test. For three or more there is the *analysis of variance*, ANOVA for short. The name is confusing at first, because the question is about means. The idea is this: chance alone makes the group means scatter, and from the scatter *inside* the groups we know by how much. If the means scatter more than that, something besides chance is at work.
 
-To statistically assess the impact of the different treatments, we set up the following hypotheses:
+## The idea in one line
 
-I. **Null Hypothesis ($H_0$)**: All group means are equal. That is, the population mean final exam scores are the same under all three treatments.
-  
-$$
-H_0: \mu_1 = \mu_2 = \mu_3
-$$
-
-II. **Alternative Hypothesis ($H_A$)**: At least one group mean is different, indicating that the treatments have different effects on student learning.
+Suppose that all three ways of learning are equally good, and that single marks have the variance $\sigma^2$. Then each group mean has the variance $\sigma^2/5$. The three means have the sample variance
 
 $$
-H_A: \text{At least one } \mu_j \text{ differs}
+\frac{(62-69)^2+(70-69)^2+(75-69)^2}{3-1}=\frac{49+1+36}2=43 .
 $$
 
-### Comparing Two Groups: The Two-Sample t-Test
+So 43 should be about $\sigma^2/5$, and $\sigma^2$ about $5\cdot43=215$. But the marks inside the groups tell us directly how large $\sigma^2$ is, and the answer will be 49. The two estimates of the same number differ by the factor $215/49=4.39$. This factor is the *F statistic*. The rest of this note explains when it is too large to be an accident, and what follows if it is, or if it is not.
 
-When comparing only two groups, the **two-sample t-test** is appropriate. It tests whether there is a significant difference between the means of two independent groups.
+## Splitting the variation
 
-I. **t-Test Formula**
-
-The t-statistic is calculated as:
+Number the groups by $j=1,\ldots,k$ and the students inside a group by $i$. The mark of a student differs from the grand mean $\bar y=69$ for two reasons: the group is better or worse than average, and the student is better or worse than the group.
 
 $$
-t = \frac{\bar{y}_1 - \bar{y}_2}{SE_{\bar{y}_1 - \bar{y}_2}}
+y_{ij}-\bar y=(\bar y_j-\bar y)+(y_{ij}-\bar y_j) .
 $$
 
-where:
-
-- $\bar{y}_1, \bar{y}_2$: Sample means of groups 1 and 2.
-- $SE_{\bar{y}_1 - \bar{y}_2}$: Standard error of the difference between the two sample means.
-
-II. **Standard Error Calculation**
-
-Assuming equal variances:
+For the student with 82 marks this reads $13=6+7$. Square and add over all students. Inside each group the deviations $y_{ij}-\bar y_j$ add up to zero while $\bar y_j-\bar y$ is constant, so the mixed terms disappear, and
 
 $$
-SE_{\bar{y}_1 - \bar{y}_2} = \sqrt{\frac{s^2}{n_1} + \frac{s^2}{n_2}}
+\underbrace{\sum_{j}\sum_i(y_{ij}-\bar y)^2}_{\mathrm{SST}}=\underbrace{\sum_jn_j(\bar y_j-\bar y)^2}_{\mathrm{SSB}}+\underbrace{\sum_j\sum_i(y_{ij}-\bar y_j)^2}_{\mathrm{SSW}} .
 $$
 
-where:
-
-- $s^2 = \dfrac{(n_1-1)s_1^2 + (n_2-1)s_2^2}{n_1+n_2-2}$: Pooled sample variance.
-- $n_1, n_2$: Sample sizes of groups 1 and 2.
-
-Under $H_0$ the statistic follows a $t$ distribution with $n_1 + n_2 - 2$ degrees of freedom. With exactly two groups, the ANOVA F-statistic equals $t^2$ and gives the same p-value.
-
-III. **Limitations**
-
-- The t-test is limited to comparing **two** groups.
-- When dealing with more than two groups, running all pairwise t-tests inflates the family-wise Type I error rate (with 3 groups and $\alpha = 0.05$ per test, it is about $1-0.95^3 \approx 0.14$ if the tests were independent).
-
-## ANOVA: Analysis of Variance for Multiple Groups
-
-To compare **three or more groups**, we use **Analysis of Variance (ANOVA)**. ANOVA tests for significant differences among group means by analyzing variances.
-
-Key Concepts:
-
-- **Between-groups variance** refers to the variability of the group means around the overall mean (treatment differences plus chance variation).
-- **Within-groups variance** refers to the variability within each group that arises from individual differences.
-
-ANOVA Hypotheses:
-
-- The **null hypothesis (H₀)** in ANOVA states that all group means are equal.
-- The **alternative hypothesis (Hₐ)** suggests that not all group means are equal.
-
-### The ANOVA Methodology
-
-ANOVA partitions the total variability in the data into components attributable to various sources.
-
-## Total Sum of Squares (SSTotal)
-
-The **Total Sum of Squares** measures the total variability in the data:
+The total variation SST is the sum of the variation *between* the groups and that *within* them. (Books and programs also call SSB "treatment" and SSW "error" or "residual".) In our example
 
 $$
-SSTotal = \sum_{i=1}^{N} (y_i - \bar{y})^2
+\mathrm{SSB}=5\cdot(49+1+36)=430,\qquad\mathrm{SSW}=194+222+172=588,\qquad\mathrm{SST}=1018 .
 $$
 
-where:
+![Left: the marks of the three groups with group means and grand mean, and one mark split into two parts; right: the F distribution with the observed value 4.39 in the upper 5 percent](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/regression/analysis_of_variance_decomposition.svg)
 
-- $y_i$: Individual observations.
-- $\bar{y}$: Overall mean of all observations.
-- $N$: Total number of observations.
+A sum of squares grows with the number of its terms. To compare them, divide by the *degrees of freedom*, the number of values that can vary freely. The three deviations of the group means add up to zero, which leaves $k-1=2$. Inside the groups each of the three means takes one away from the 15 students, which leaves $N-k=12$. The quotients are called mean squares:
 
-Note that in this note $SST$ denotes the *treatment* sum of squares (some textbooks use SST for the total). The partition is $SSTotal = SST + SSE$.
+| Source | Sum of squares | df | Mean square | F |
+|---|--:|--:|--:|--:|
+| between groups | 430 | 2 | MSB = 215 | 4.39 |
+| within groups | 588 | 12 | MSW = 49 | |
+| total | 1018 | 14 | | |
 
-### 1. Treatment Variance (Between-Groups Variability)
+## Why the quotient works
 
-**Sum of Squares for Treatments (SST)** measures the variability between the group means and the overall mean:
+What do the two mean squares estimate? The model says that every mark is the true mean of its group plus an error, $Y_{ij}=\mu_j+\varepsilon_{ij}$, and that all errors are independent with mean 0 and the same variance $\sigma^2$. Often one writes $\mu_j=\mu+\tau_j$, where $\mu$ is the mean of the $\mu_j$ weighted by the group sizes and $\tau_j$ is the *effect* of treatment $j$. The null hypothesis $H_0$ says that all $\mu_j$ are equal, or that all $\tau_j$ are 0.
 
-$$
-SST = \sum_{j=1}^{k} n_j (\bar{y}_j - \bar{y})^2
-$$
+MSW averages the variances of the groups, $s_1^2$, $s_2^2$ and $s_3^2$. Each of them estimates $\sigma^2$, whether or not the means are equal.
 
-where:
-
-- $n_j$: Sample size of group $j$.
-- $\bar{y}_j$: Mean of group $j$.
-- $k$: Number of groups.
-
-**Treatment Mean Square (MST)** is the average treatment variability:
+For SSB write $\mathrm{SSB}=\sum n_j\bar Y_j^2-N\bar Y^2$ and use the rule $E[Z^2]=E[Z]^2+\mathrm{Var}(Z)$. A group mean has the variance $\sigma^2/n_j$ and the grand mean $\sigma^2/N$. So
 
 $$
-MST = \frac{SST}{k - 1}
+E[\mathrm{SSB}]=\sum_jn_j\mu_j^2+k\sigma^2-N\mu^2-\sigma^2=(k-1)\sigma^2+\sum_jn_j(\mu_j-\mu)^2 .
 $$
 
-Degrees of freedom for treatments: $df_{\text{Treatment}} = k - 1$.
-
-### 2. Error Variance (Within-Groups Variability)
-
-**Sum of Squares for Error (SSE)** measures the variability within the groups:
+Divided by $k-1$ this is
 
 $$
-SSE = \sum_{j=1}^{k} \sum_{i=1}^{n_j} (y_{ij} - \bar{y}_j)^2
+E[\mathrm{MSB}]=\sigma^2+\frac{\sum_jn_j\tau_j^2}{k-1} .
 $$
 
-where:
+MSB estimates $\sigma^2$ *plus* something that is zero under $H_0$ and positive otherwise. This is how a comparison of variances tests a comparison of means. Only large values of $F=\mathrm{MSB}/\mathrm{MSW}$ speak against $H_0$, so the test has one tail, although the means may differ in any direction.
 
-- $y_{ij}$: Individual observation in group $j$.
-- $\bar{y}_j$: Mean of group $j$.
+If the errors are normal and $H_0$ is true, the quotient follows an [F distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/f_distribution.md) with $k-1$ and $N-k$ degrees of freedom, here 2 and 12. It exceeds 3.89 with a probability of 5 percent. Our 4.39 lies beyond, with the p-value 0.037. At the 5 percent level we reject $H_0$: such large differences would rarely arise if the three ways were equally good.
 
-**Error Mean Square (MSE)** is the average within-group variability:
+![The same three means with half the spread inside the groups, with the actual spread, and with twice the spread; F is 17.55, 4.39 and 1.10](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/regression/analysis_of_variance_spread.svg)
 
-$$
-MSE = \frac{SSE}{N - k}
-$$
+The figure shows that the means alone decide nothing. They are 62, 70 and 75 in all three panels. With half the spread the differences are obvious, with twice the spread they drown.
 
-where:
+```python
+from scipy.stats import f_oneway, tukey_hsd
 
-- Degrees of freedom for error: $df_{\text{Error}} = N - k$.
-
-### 3. Calculating the F-Statistic
-
-The **F-statistic** compares the between-groups variance to the within-groups variance:
-
-$$
-F = \frac{MST}{MSE}
-$$
-
-where:
-
-- Under $H_0$, $MST$ and $MSE$ both estimate $\sigma^2$. Their random ratio is calibrated by an F distribution, rather than being guaranteed to lie close to one in a small sample. Its expectation, when finite, is $(N-k)/(N-k-2)$ rather than exactly one.
-- A large $F$ value suggests that between-group variability is greater than within-group variability, indicating significant differences among group means.
-
-**F-Distribution**
-
-- The F-statistic follows an F-distribution with $df_1 = k - 1$ (numerator degrees of freedom) and $df_2 = N - k$ (denominator degrees of freedom).
-- The p-value is determined based on the F-distribution.
-
-## Why a comparison of variances tests a comparison of means
-
-Write an observation's deviation from the grand mean as
-
-```math
-y_{ij}-\bar y=(y_{ij}-\bar y_j)+(\bar y_j-\bar y).
+none = [52, 60, 61, 67, 70]
+homework = [61, 66, 70, 72, 81]
+peers = [66, 71, 76, 80, 82]
+print(f_oneway(none, homework, peers))
+print(tukey_hsd(none, homework, peers))
 ```
 
-When squared and summed within each group, the cross term vanishes because $\sum_i(y_{ij}-\bar y_j)=0$. Summing across groups gives $\mathrm{SSTotal}=\mathrm{SSE}+\mathrm{SST}$. Under equal group means, between-group variation comes from sampling noise; different means add systematic variation to the treatment component while within-group deviations still measure noise.
+The first line prints $F=4.388$ and the p-value 0.0371. We shall need the second.
 
-For independent normal errors with common variance, the two scaled sums of squares are independent chi-square variables: $\mathrm{SST}/\sigma^2\sim\chi^2(k-1)$ under the null, and $\mathrm{SSE}/\sigma^2\sim\chi^2(N-k)$. Their ratio after division by degrees of freedom gives the F reference. This is the mathematical link between a mean comparison and variance components.
+## Which groups differ?
 
-## Example: Peer Assessment Data
-
-### Data Summary
-
-Suppose we have the following data:
-
-- The **group sizes** are defined as: Homework Only ($n_1$), Homework with Peer Assessment ($n_2$), and Study Without Homework ($n_3$).
-- The **group means** ($\bar{y}_j$) and **variances** ($s_j^2$) are calculated based on the collected data.
-- The **total number of observations** is represented as $N = n_1 + n_2 + n_3$.
-
-### ANOVA Table Construction
-
-**ANOVA Table** summarizes the calculations:
-
-| Source      | df            | Sum of Squares (SS) | Mean Square (MS)      | F       |
-|-------------|---------------|---------------------|-----------------------|---------|
-| Treatment   | $k - 1$   | SST                 | $MST = \frac{SST}{k - 1}$ | $F = \frac{MST}{MSE}$ |
-| Error       | $N - k$   | SSE                 | $MSE = \frac{SSE}{N - k}$ |         |
-| Total       | $N - 1$   | SSTotal             |                       |         |
-
-**Given Example**:
-
-| Source      | df  | Sum of Squares | Mean Square | F     |
-|-------------|-----|----------------|-------------|-------|
-| Treatment   | 2   | 98.4           | 49.2        | 2.58  |
-| Error       | 38  | 723.8          | 19.05       |       |
-| Total       | 40  | 822.2          |             |       |
-
-### Calculations
-
-**SSTotal**:
+A small p-value says that *not all* means are equal. It does not say which. The obvious next step is to compare the pairs. The difference of two group means has the estimated standard error
 
 $$
-SSTotal = SST + SSE = 98.4 + 723.8 = 822.2
+\mathrm{SE}=\sqrt{\mathrm{MSW}\Bigl(\frac1{n_i}+\frac1{n_j}\Bigr)}=7\sqrt{\frac25}=4.43 ,
 $$
 
-**Degrees of Freedom**:
+with all three groups contributing to MSW, and hence 12 degrees of freedom.
 
-- $df_{\text{Treatment}} = k - 1 = 3 - 1 = 2$
-- $df_{\text{Error}} = N - k = 41 - 3 = 38$
-- $df_{\text{Total}} = N - 1 = 41 - 1 = 40$
+But whoever makes several tests has several chances of a false alarm. If all means are equal and each of the three pairs is tested at 5 percent, at least one test rejects with a probability of 11.6 percent. (The often quoted $1-0.95^3=14.3$ percent would hold for independent tests. These share the same groups.) With ten groups of five there are 45 pairs, and the probability is 59 percent.
 
-**Mean Squares**:
+The simplest remedy is *Bonferroni's*: multiply each p-value by the number of comparisons. *Tukey's* method is made for all pairs. It compares $\sqrt2|t|$ with the *studentized range* distribution, which describes the distance between the largest and the smallest of $k$ means, and gives intervals that are *all* right at the same time with a probability of 95 percent.
 
-- $MST = \frac{SST}{df_{\text{Treatment}}} = \frac{98.4}{2} = 49.2$
-- $MSE = \frac{SSE}{df_{\text{Error}}} = \frac{723.8}{38} \approx 19.05$
+| Difference | | t | p-value, single | Bonferroni | Tukey |
+|---|--:|--:|--:|--:|--:|
+| peers − none | 13 | 2.94 | 0.012 | 0.037 | 0.031 |
+| homework − none | 8 | 1.81 | 0.096 | 0.288 | 0.209 |
+| peers − homework | 5 | 1.13 | 0.281 | 0.842 | 0.515 |
 
-**F-Statistic**:
+![Tukey's intervals for the three differences; only the one for peers minus none lies entirely above zero](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/regression/analysis_of_variance_pairs.svg)
 
-$$
-F = \frac{MST}{MSE} = \frac{49.2}{19.05} \approx 2.58
-$$
+Each interval reaches 11.8 marks to both sides. For homework with peer assessment against no homework it runs from 1.2 to 24.8. So this combination helps, by an amount that is known only very roughly. The question we started with, whether *peer assessment* adds something to homework, remains open. The interval from $-6.8$ to 16.8 allows a slight harm and a large benefit.
 
-**P-Value**:
+If you know beforehand which comparison matters, make only that one. Such a *planned contrast* needs neither a correction nor a significant F test first. For example, homework of either kind against none: the mean of the two homework groups is 72.5, which is 10.5 above 62, with the standard error $7\sqrt{\frac15+\frac1{10}}=3.83$. That gives $t=2.74$ and the p-value 0.018. It has to be fixed before looking at the data. More on this in [multiple comparisons](https://github.com/djeada/Statistics-Notes/blob/main/notes/hypothesis_testing_and_confidence_intervals/multiple_comparisons.md).
 
-- Using F-distribution tables or software, with $df_1 = 2$ and $df_2 = 38$, we find:
-- **p-value** ≈ 0.089
+## If the test does not reject
 
-### Decision
-
-- At a significance level of **$\alpha = 0.05$**, since **$p = 0.089 > 0.05$**, we **fail to reject $H_0$**.
-- There is not enough evidence to conclude that the **treatments** have different effects on student learning.
-
-## Interpretation of ANOVA Results
-
-### Understanding the F-Statistic
-
-- A **small F-value** (around 1) suggests that the variability between group means is similar to the variability within groups, implying **no significant difference** among group means.
-- A **large F-value** indicates that the variability between group means is greater than the variability within groups, suggesting **significant differences** among group means.
-
-### P-Value Interpretation
-
-- If $p\leq\alpha$, reject $H_0$ and report evidence that not all group means are equal, alongside estimated differences and uncertainty.
-- If $p>\alpha$, fail to reject $H_0$. The analysis has not established equality, and a practically important difference can remain compatible with imprecise data.
-
-### Conclusion for the Example
-
-- With a **p-value of 0.089**, there is not sufficient evidence at the 5% significance level to claim that peer assessment improves student learning over other methods.
-- Failing to reject does not establish equal means; meaningful differences can remain compatible with the data. The available summary table supports an omnibus comparison but does not supply the group mean differences or their intervals. Those quantities are needed to assess the size and direction of contrasts, while additional observations can improve precision under an appropriate design.
-
-## The One-Way ANOVA Model
-
-### Statistical Model
-
-The **one-way ANOVA model** expresses each observation as:
+Another study of the same question (made up as well) reports only its table. There were 41 students, $\mathrm{SSB}=98.4$ and $\mathrm{SSW}=723.8$, so
 
 $$
-y_{ij} = \mu_j + \epsilon_{ij}
+F=\frac{98.4/2}{723.8/38}=\frac{49.2}{19.05}=2.58,\qquad\text{p-value }0.089 .
 $$
 
-where:
+It is tempting to write: "there is no difference between the groups." This is wrong. The test has *not found* one, and that is something else. A test can miss a difference that is there, and we can calculate how often.
 
-- $y_{ij}$: Observation $i$ in group $j$.
-- $\mu_j$: Mean of group $j$.
-- $\epsilon_{ij}$: Random error term, assumed to be independently and identically distributed (i.i.d.) with:
-  - Mean $E[\epsilon_{ij}] = 0$
-  - Variance $Var(\epsilon_{ij}) = \sigma^2$
+Suppose that the true means in our own experiment are exactly 62, 70 and 75, with $\sigma=7$. Then peer assessment and homework are worth many marks. How often does an experiment with five students per group reject $H_0$?
 
-### Alternative Representation
+![Probability of rejecting for 2 to 20 students per group when the true means are 62, 70 and 75; with 5 per group it is 0.64](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/regression/analysis_of_variance_power.svg)
 
-We can express the model in terms of the overall mean $\mu$ and group effects $\tau_j$:
+Only in 64 of 100 cases. More than a third of such experiments end with a p-value above 0.05, although the difference is large and real. Whoever writes "no difference" each time is wrong each time. With ten students per group the *power* rises to 95 percent. The note on [errors of the first and second kind](https://github.com/djeada/Statistics-Notes/blob/main/notes/hypothesis_testing_and_confidence_intervals/type_i_and_type_ii_errors.md) shows how to choose the number of observations in advance.
 
-$$
-y_{ij} = \mu + \tau_j + \epsilon_{ij}
-$$
+So what can be said after $p=0.089$? "The data are compatible with equal means, and also with differences of the following size", followed by the intervals. For the study with 41 students we can estimate them. If the groups had about 14 members each, a difference of two means has the standard error $\sqrt{19.05\cdot2/14}=1.65$. A single 95% interval then reaches 3.3 marks to both sides. Whether 3 marks matter is for teachers to decide, not for the test. The summary table contains neither the means nor the group sizes, and so it cannot answer the interesting question at all. Report both.
 
-where:
+## How large is the effect?
 
-- $\mu$: Overall mean.
-- $\tau_j = \mu_j - \mu$: Effect of treatment $j$, with the constraint $\sum_j n_j \tau_j = 0$ (so $\mu$ is the weighted mean of the group means).
-
-Under this form, $H_0$ is equivalent to $\tau_1 = \tau_2 = \tau_3 = 0$.
-
-### Assumptions of the Model
-
-1. **Normality**: The unobserved model errors $\epsilon_{ij}$ are normally distributed for the exact F reference; fitted residuals provide imperfect diagnostic information about that assumption.
-2. **Independence**: Observations are independent.
-3. **Homogeneity of Variance**: The variances within each group are equal ($\sigma^2$ is constant across groups).
-
-## Assumptions of the F-Test
-
-For the results of the ANOVA F-test to be valid, certain assumptions must be met:
-
-### 1. Equal Variances (Homogeneity of Variance)
-
-- The **assumption** is that the variances within each group are equal.
-- This can be **checked** using boxplots for visual inspection of similar spread among groups.
-- **Levene's Test** can be used as a statistical method to test for equal variances.
-- A **rule of thumb** states that if the largest sample standard deviation is no more than twice the smallest, the assumption is reasonable.
-
-### 2. Independence of Observations
-
-- The **assumption** is that observations are independent both within and across groups.
-- Random sampling and random assignment support particular inferential arguments, but they do not automatically eliminate within-classroom clustering, repeated measurements, or interference between participants. Identify the sampling and assignment unit. If an entire classroom receives one treatment, its students are not independent treatment replicates.
-
-### 3. Normality of Residuals
-
-- The **assumption** concerns normal model errors. Residuals are observed deviations from fitted group means and share constraints introduced by estimation.
-- This can be **checked** by using normal probability plots to assess the normality of residuals.
-- The **Shapiro-Wilk Test** is a formal statistical test for normality.
-
-## Post-ANOVA Testing
-
-If the ANOVA F-test leads us to reject $H_0$, indicating that not all group means are equal, we may want to identify **which groups differ**.
-
-Performing multiple t-tests increases the risk of Type I error (false positives). To control for this, we use:
-
-### 1. Bonferroni Correction
-
-Adjusts the significance level:
-  
-$$
-\alpha' = \frac{\alpha}{\text{Number of Comparisons}}
-$$
-  
-Example: For 3 groups, there are $\frac{3 \times 2}{2} = 3$ comparisons, so each is tested at $\alpha' = 0.05/3 \approx 0.0167$.
-
-### 2. Tukey's Honest Significant Difference (HSD) Test
-
-- Controls the family-wise error rate for all pairwise comparisons, using the studentized range distribution.
-- Computes confidence intervals for all pairwise differences.
-
-### Steps for Pairwise Comparisons
-
-I. **Calculate the Standard Error for Differences**:
+The share of the variation that goes with the groups is
 
 $$
-SE_{\bar{y}_i - \bar{y}_j} = \sqrt{MSE \left( \frac{1}{n_i} + \frac{1}{n_j} \right)}
+\eta^2=\frac{\mathrm{SSB}}{\mathrm{SST}}=\frac{430}{1018}=0.42 .
 $$
 
-II. **Compute the t-Statistic for Each Pair** (compared with a $t$ distribution with $N-k$ degrees of freedom, since $MSE$ pools all groups):
+This is too optimistic. Even if all means are equal, the group means differ by accident, and with 15 students and 3 groups $\eta^2$ is then $2/14=0.14$ on average. A correction subtracts what chance contributes:
 
 $$
-t = \frac{\bar{y}_i - \bar{y}_j}{SE_{\bar{y}_i - \bar{y}_j}}
+\omega^2=\frac{\mathrm{SSB}-(k-1)\mathrm{MSW}}{\mathrm{SST}+\mathrm{MSW}}=\frac{430-98}{1018+49}=0.31 .
 $$
 
-III. **Determine the Adjusted p-Values**:
+## It is a regression
 
-Use the adjusted significance level or critical values from Tukey's distribution.
+Give each student two predictors: $x_1=1$ for homework only, else 0, and $x_2=1$ for homework with peer assessment, else 0. The [regression](https://github.com/djeada/Statistics-Notes/blob/main/notes/regression/multiple_regression.md) is
 
-Bonferroni-adjusted t comparisons and Tukey comparisons use different reference calibrations. With equal group sizes, Tukey's studentized-range statistic for a pair is $q=\sqrt2|t|$, using the number of groups and residual degrees of freedom. For unequal sizes, the Tukey-Kramer form uses denominator $\sqrt{(MSE/2)(1/n_i+1/n_j)}$. Thus a t value should not be looked up as if it were a q value.
+$$
+\hat y=62+8x_1+13x_2 .
+$$
 
-Planned contrasts can be specified before observing the data and analyzed with appropriate multiplicity control without requiring a significant omnibus test first. A rejected omnibus test establishes that some means differ; it does not identify which pair differs or guarantee that any chosen pairwise procedure will reject.
+The intercept is the mean of the group without homework, and the coefficients are the differences from it. The fitted value of each student is the group mean. So SSE is our SSW, SSR is SSB, $R^2$ is $\eta^2$, and the overall F test of the regression is the F test above. (A third column for the first group would make the columns add up to the column of ones, and the coefficients would no longer be determined.)
 
-## Practical Application Steps
+For this reason programs treat both with the same code, and one can combine them: groups together with a numerical predictor such as last year's mark, or two groupings at once, such as homework and school, with their interaction.
 
-### 1. Conduct ANOVA
+## What has to be true
 
-- Compute SST, SSE, MST, MSE, and F-statistic.
-- Determine the p-value using the F-distribution.
-- Decide whether to reject $H_0$ based on the p-value.
+*Independence* is the most important condition. Five students who sit in the same classroom with the same teacher are not five independent tests of a method. If whole classes are assigned to a method, then the class is the unit, and three classes give three observations, however many students they have. No calculation can repair this afterwards.
 
-### 2. Check Assumptions
+*Equal variances.* Our groups have the standard deviations 7.0, 7.4 and 6.6, which is harmless. How bad would it be if one were three times as large as the others? A simulation with equal means and 100,000 repetitions shows the share of false alarms at the 5 percent level:
 
-- To check for **equal variances**, use boxplots or formal statistical tests.
-- **Normality** is assessed by examining the residuals.
-- Ensure that the study design supports **independence** of observations.
+| Group sizes | Standard deviations | F test | Welch's test |
+|---|---|--:|--:|
+| 5, 5, 5 | 7, 7, 21 | 8% | 5% |
+| 5, 10, 20 | 21, 7, 7 | 24% | 6% |
+| 5, 10, 20 | 7, 7, 21 | 1% | 5% |
 
-### 3. Interpret Results
+With equal group sizes the damage is limited. If a *small* group has the large variance, MSW underestimates the noise, and every fourth test gives a false alarm. *Welch's* version does not assume equal variances and costs little when they are equal (`equal_var=False` in recent versions of `f_oneway`). It is a good default. For our fifteen students it gives the p-value 0.054 instead of 0.037, which shows how little one should make of the exact limit 0.05. The common advice, to test the variances first with Levene's test and then choose, works poorly in small groups, because that test rarely notices anything there. A rule of thumb accepts the ordinary F test if the largest standard deviation is at most twice the smallest and the groups are of similar size.
 
-- If **$H_0$ is not rejected**, conclude that there is no significant difference among group means.
-- If **$H_0$ is rejected**, proceed to post-hoc tests to identify specific group differences.
+*Normal errors* make the F distribution exact. Look at the residuals $y_{ij}-\bar y_j$, not at all marks together, since those have three different centres. In moderately large groups the test tolerates deviations well, except for extreme values. With such data a test on ranks (Kruskal-Wallis) or a [permutation test](https://github.com/djeada/Statistics-Notes/blob/main/notes/resampling_and_model_assessment/resampling.md) is an alternative.
+
+## Questions
+
+**1.** After the tests somebody summarizes: "no homework and homework do not differ, homework and peer assessment do not differ, but no homework and peer assessment do." How can that be?
+
+<details>
+<summary>Answer</summary>
+
+As a statement about the true means it cannot: if the first two pairs were equal, the third would be, too. The mistake is to translate "not shown" by "does not differ". Correct is: the data show that 13 marks are more than chance, but for 8 and for 5 marks they do not decide. All three intervals are compatible with means of 62, 70 and 75.
+
+</details>
+
+**2.** Take only the first and the third group. Calculate a t test with a pooled variance and an analysis of variance, and compare.
+
+<details>
+<summary>Answer</summary>
+
+$\mathrm{SSW}=194+172=366$ with 8 degrees of freedom gives the pooled variance $45.75$. The standard error is $\sqrt{45.75\cdot2/5}=4.28$ and $t=13/4.28=3.04$. For the analysis of variance the grand mean is 68.5, $\mathrm{SSB}=2\cdot5\cdot6.5^2=422.5$ and $F=422.5/45.75=9.23$. That is $t^2$ (before rounding), and the p-values agree (0.016). For two groups ANOVA is the two-sided t test.
+
+</details>
+
+**3.** An analysis of variance gives $F=0.05$ with 2 and 12 degrees of freedom. The groups are thus remarkably equal. Is that good news for $H_0$?
+
+<details>
+<summary>Answer</summary>
+
+It does not speak against $H_0$, but it is suspicious. If $H_0$ is true, MSB and MSW estimate the same variance, and F is usually around 1. A value of 0.05 or less has a probability of only 5 percent. Perhaps the groups were not formed at random but balanced by hand, or the observations are not independent, or the data were tidied up.
+
+</details>
+
+**4.** The experiment is repeated with ten students per group, and by coincidence the group means and the variances $s_j^2$ are the same as before. What are F and the length of the intervals now?
+
+<details>
+<summary>Answer</summary>
+
+MSB doubles to 430, because the same differences are now based on twice as many students. MSW stays at 49, so $F=8.78$ with 2 and 27 degrees of freedom and a p-value of 0.001. The standard error of a difference falls from 4.43 to $7\sqrt{2/10}=3.13$. The means are no more different than before. We only know them better.
+
+</details>
+
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/regression/analysis_of_variance.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/regression/analysis_of_variance.ipynb).

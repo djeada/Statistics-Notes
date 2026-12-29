@@ -1,77 +1,143 @@
 # Type I and Type II Errors: Exercises
 
-These problems accompany the note **[Type I and Type II Errors](../../notes/hypothesis_testing_and_confidence_intervals/type_i_and_type_ii_errors.md)**. Worked solutions are in the [Solutions](#solutions) section; numbers were checked in Python (see `scripts/hypothesis_testing_and_confidence_intervals/type_i_and_type_ii_errors.py`).
+These problems belong to the note [Type I and Type II Errors](https://github.com/djeada/Statistics-Notes/blob/main/notes/hypothesis_testing_and_confidence_intervals/type_i_and_type_ii_errors.md). There is also a [notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/hypothesis_testing_and_confidence_intervals/type_i_and_type_ii_errors.ipynb).
 
-## Problems
+## 1. Who notices the mistake?
 
-**1. Identify the error.** For each scenario, say whether an error is Type I or Type II.
-(a) A spam filter flags a legitimate email as spam ($H_0$: email is legitimate).
-(b) A trial fails to detect that a drug works ($H_0$: no effect).
-(c) A quality test passes a defective batch ($H_0$: batch is acceptable).
+Say in each case what a type I and a type II error would be, and who would notice it.
 
-**2. Expected false positives.** A lab runs 1,000 independent tests at $\alpha=0.05$ and all null hypotheses are true. How many rejections are expected? What does this say about interpreting a single "significant" result in such a screen?
+(a) A spam filter, with $H_0$: the message is legitimate.
 
-**3. Power of a one-sided z-test.** $H_0:\mu=100$ against $H_a:\mu>100$, with $\sigma=15$, $n=36$, $\alpha=0.05$. The true mean is $105$. Compute the rejection threshold for $\bar x$, the power, and $\beta$.
+(b) A factory checks deliveries, with $H_0$: the delivery is good.
 
-**4. Two-sided power.** Repeat Problem 3 for the two-sided test $H_a:\mu\ne100$ at $\alpha=0.05$ (include the small opposite-tail contribution when computing power).
+(c) A trial of a new drug, with $H_0$: the drug does nothing.
 
-**5. Effect of $\alpha$.** Repeat Problem 4 with $\alpha=0.01$. What happens to power and why?
+<details>
+<summary>Solution</summary>
 
-**6. Sample size.** Two groups have common $\sigma=10$. How many observations per group are needed to detect a true difference of $\Delta=4$ with a two-sided $\alpha=0.05$ test and power $0.90$?
+(a) Type I: a real message disappears in the spam folder. Often nobody notices, neither the sender nor the receiver. Type II: spam arrives in the inbox and is seen at once.
 
-**7. Increasing power.** List four design choices that raise power and say which carries a cost in Type I error.
+(b) Type I: a good delivery is sent back. The supplier will complain. Type II: a bad one is accepted, and the customers notice it later.
 
-**8. Choosing $\alpha$.** For a cancer screening test, argue whether the Type I or the Type II error is more costly and how that should influence the threshold.
+(c) Type I: a useless drug is considered effective. Later studies may reveal it. Type II: a good drug is given up. This is hardly ever discovered, because nobody goes on studying it.
 
-## Solutions
+Errors that are noticed get corrected, and the test is adjusted until the complaints stop. The silent errors remain. So when the level is chosen, one should think hardest about the error that nobody will report.
 
-**1.**
-(a) Type I: rejecting a true $H_0$ (false positive).
-(b) Type II: failing to reject a false $H_0$ (false negative).
-(c) Type II: the batch is defective ($H_0$ false) but not rejected.
+</details>
 
-**2.** Expected rejections $=1000(0.05)=50$. With this many tests, around 50 "significant" results appear even when nothing is real, so a single significant result among many tests is weak evidence unless a multiplicity adjustment is used.
+## 2. A reading program
 
-**3.** $SE=15/\sqrt{36}=2.5$. Reject when
+The scores of a reading test have the mean 100 and the standard deviation 15. A program is tried with 36 children. Suppose it raises the mean to 105. Calculate the threshold for the mean score and the power for a one-sided test at 0.05, a two-sided test at 0.05 and a two-sided test at 0.01. What happens in the one-sided test if the program *harms* and the true mean is 95?
 
-$$
-\bar x>100+1.645(2.5)=104.11.
-$$
+<details>
+<summary>Solution</summary>
 
-Under $\mu=105$:
+The standard error is $15/\sqrt{36}=2.5$ points, so the true effect is two standard errors.
 
-$$
-\text{Power}=P\left(Z>\frac{104.11-105}{2.5}\right)=P(Z>-0.355)=0.639,
-$$
+| Test | Threshold | Power |
+| --- | ---: | ---: |
+| one-sided, 0.05 | $100+1.645\cdot2.5=104.1$ | $1-\Phi(-0.355)=0.64$ |
+| two-sided, 0.05 | $100+1.960\cdot2.5=104.9$ | $1-\Phi(-0.040)=0.52$ |
+| two-sided, 0.01 | $100+2.576\cdot2.5=106.4$ | $1-\Phi(0.576)=0.28$ |
 
-so $\beta=1-0.639=0.361$.
+The one-sided test sees the improvement more often, because it spends its whole 5% on that side. The price appears when the program harms. With a true mean of 95 the one-sided test rejects with probability 0.0001. The result "not significant" then hides the damage. A one-sided test is right only if harm and no effect would lead to the same decision.
 
-**4.** The two-sided upper threshold is $100+1.96(2.5)=104.9$. Under $\mu=105$:
+</details>
 
-$$
-P(\bar x>104.9)=P(Z>-0.04)=0.516.
-$$
+## 3. Twenty bulbs from the box
 
-The lower threshold is $95.1$, and $P(\bar x<95.1)=P(Z<-3.96)\approx0.00004$, which is negligible. Power $\approx0.516$ and $\beta\approx0.484$. A two-sided test has less power than the one-sided test (0.639) for an effect in the specified direction.
+A dealer accepts a large delivery of light bulbs if at most one of 20 tested bulbs is defective. A share of 2% defective bulbs is considered good, 15% is unacceptable. Calculate the probabilities of both errors. How does the plan "test 40, reject if three or more are defective" compare?
 
-**5.** The upper threshold is $100+2.576(2.5)=106.44$:
+<details>
+<summary>Solution</summary>
 
-$$
-\text{Power}=P\left(Z>\frac{106.44-105}{2.5}\right)=P(Z>0.576)=0.282.
-$$
+A good delivery is rejected if two or more bulbs are defective. The probabilities of none and of one are $0.98^{20}=0.668$ and $20\cdot0.02\cdot0.98^{19}=0.272$, so the type I error has the probability $1-0.668-0.272=0.060$.
 
-Power falls from $0.516$ to $0.282$ because a stricter $\alpha$ moves the threshold farther from $\mu_0$, making rejection harder even when $H_0$ is false.
+For a bad delivery the same terms are $0.85^{20}=0.039$ and $20\cdot0.15\cdot0.85^{19}=0.137$. It is accepted with probability $\beta=0.18$, and the power is 0.82.
 
-**6.**
+With 40 bulbs and the limit 3, the errors are 0.046 and 0.05. Both have become smaller at the same time, which no shift of the limit with 20 bulbs could achieve. A level of exactly 0.05 cannot be reached, because counts jump.
 
-$$
-n=\frac{2\sigma^2(z_{0.975}+z_{0.90})^2}{\Delta^2}
-=\frac{2(100)(1.960+1.282)^2}{16}
-=\frac{200(10.51)}{16}\approx131.3,
-$$
+</details>
 
-so $n=132$ per group.
+## 4. Only eighty patients
 
-**7.** Larger $n$; smaller variability $\sigma$ (better measurement, blocking, pairing); a larger true effect (stronger intervention); a larger $\alpha$ or a one-sided test. Only raising $\alpha$ (and using a one-sided test when the direction was not justified in advance) costs Type I error control. The others carry no Type I cost, though they cost money or time.
+A clinic can recruit 40 patients per group, and $\sigma=10$. Which true difference would the study find with a power of 80%? The doctors say that a difference of 3 points would already matter to patients. What do you advise?
 
-**8.** A missed cancer (Type II, false negative) delays treatment and is usually the more severe error, so the screening threshold is set to be sensitive, accepting more false positives, which are followed by confirmatory tests. The right balance depends on the costs of follow-up and the prevalence of the disease.
+<details>
+<summary>Solution</summary>
+
+The standard error of the difference is $10\sqrt{2/40}=2.24$. For a power of 80% the true difference must be $(1.960+0.842)\cdot2.24=6.3$ points, twice as much as what matters.
+
+For a difference of 3 points the power is $\Phi(3/2.24-1.96)=\Phi(-0.62)=0.27$. In three of four cases a useful treatment would be missed, and if it is found, its size will be exaggerated. To find 3 points with 80%, one needs $2\cdot7.85\cdot10^2/3^2=174.4$, so 175 patients per group.
+
+So: join forces with other clinics, reduce the scatter with a comparison within each patient, or do not start. It is no solution to write 6.3 into the application because the numbers then fit. The difference in the formula comes from the patients and not from the budget.
+
+</details>
+
+## 5. Not significant, but not empty either
+
+Two groups of 50 with $\sigma=12$ are compared. The study was planned to find a difference of 8 points. The observed difference is 2 points. One reader says: "No effect." Another says: "Not significant, so we know nothing." Who is right?
+
+<details>
+<summary>Solution</summary>
+
+Neither. The standard error is $12\sqrt{2/50}=2.4$, the p-value is 0.40, and the 95% interval goes from $-2.7$ to 6.7 points.
+
+A difference of 8 lies outside. The study would have found it with probability $\Phi(8/2.4-1.96)=0.92$, and it did not. So a large effect is very unlikely, which is worth publishing. A small one remains possible. For a difference of 3 points the power was only 0.24, and 3 lies in the middle of the interval.
+
+What a result without significance is worth depends on the power, and the interval shows it directly: what lies outside no longer fits the data, and what lies inside is still open.
+
+</details>
+
+## 6. Eighty to twenty
+
+A company compares a new product with the old one in a trial with 100 people. To please as many as possible, it gives the new product to 80 and the old one to 20. How many people would a trial with this ratio need in order to be as precise as one with 50 and 50? When is an unequal split a good idea?
+
+<details>
+<summary>Solution</summary>
+
+The standard error is $\sigma\sqrt{1/n_1+1/n_2}$. For 50 and 50 the root is 0.20, and for 80 and 20 it is 0.25. The small group dominates, and the 80 others cannot make up for it. Since the error falls like one over the square root of the size, the unequal trial needs $100\cdot(0.25/0.20)^2=156$ people.
+
+For a given total the equal split is the best one: $\frac1{n_1}+\frac1{n_2}=\frac{n_1+n_2}{n_1n_2}$, and the product in the denominator is largest when both factors are equal.
+
+An unequal split makes sense if one group is much cheaper. If patients with the usual treatment are on record anyway, more of them add precision at no cost. And if one group scatters more, it should be the larger one.
+
+</details>
+
+## 7. Checking the coin every ten tosses
+
+A fair coin is tossed up to 100 times. After every ten tosses somebody calculates the two-sided exact p-value and stops if it is at most 0.05. Calculate the exact probability of a false alarm, by following how many heads there can be at each moment.
+
+<details>
+<summary>Solution</summary>
+
+The program keeps the probability of every number of heads among the experiments that are still running. At each check it moves the rejected ones to `alarm`.
+
+```python
+from scipy.stats import binomtest
+
+running, alarm = {0: 1.0}, 0  # heads so far -> probability
+for tosses in range(1, 101):
+    step = {}
+    for heads, p in running.items():
+        for new in (heads, heads + 1):
+            step[new] = step.get(new, 0) + p / 2
+    if tosses % 10 == 0:
+        for heads in list(step):
+            if binomtest(heads, tosses).pvalue <= 0.05:
+                alarm += step.pop(heads)
+        if tosses in (10, 20, 50, 100):
+            print(f"after {tosses:3d} tosses: {alarm:.3f}")
+    running = step
+```
+
+```text
+after  10 tosses: 0.021
+after  20 tosses: 0.054
+after  50 tosses: 0.101
+after 100 tosses: 0.143
+```
+
+Each single check keeps its level of 5%, and because counts jump, it even stays below it. Together they reach 14%. The second look is already enough to exceed the promised 5%. Without a limit on the number of tosses, the false alarm would come sooner or later with certainty.
+
+</details>

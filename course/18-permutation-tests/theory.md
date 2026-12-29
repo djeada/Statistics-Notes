@@ -15,15 +15,15 @@ are needed - only the data and a computer. It prevents the failure of declaring 
 - **Reference distribution:** compute $T$ for every relabeling. With $n_1 + n_2 = n$ people there are $\binom{n}{n_1}$ of them.
 - **p-value:** the proportion of relabelings whose statistic is at least as extreme as the observed one:
 
-$$
+```math
 p = \frac{\#\{\text{labelings with } |T^*| \ge |T_{obs}|\}}{\binom{n}{n_1}}.
-$$
+```
 
 The observed labeling is one of the labelings, so $p \ge 1/\binom{n}{n_1}$ and it is never exactly zero.
 
 ## Worked example (3 vs 3, computed)
 
-Group A $=\{4,5,6\}$, group B $=\{7,9,11\}$: $\bar x_A = 5$, $\bar x_B = 9$, $T_{obs} = -4$. There are
+Group A $=\lbrace 4,5,6\rbrace$, group B $=\lbrace 7,9,11\rbrace$: $\bar x_A = 5$, $\bar x_B = 9$, $T_{obs} = -4$. There are
 $\binom{6}{3} = 20$ ways to choose which 3 values are called "A". Their mean differences take the values
 $\pm 4,\ \pm 3.33,\ \pm 2.67,\ \pm 2,\ \pm 1.33,\ \pm 0.67,\ 0$; only two labelings reach $|T| \ge 4$
 (the observed one and its mirror image). So $p = 2/20 = 0.10$ two-sided, or $0.05$ one-sided. The pooled t-test on the same
@@ -32,13 +32,13 @@ data gives $t = -3.10$, $p = 0.036$ - it "finds" an effect the exact test says i
 
 ## Exact versus Monte Carlo
 
-$\binom{10}{5} = 252$ labelings are easy to enumerate in a spreadsheet (this lesson does exactly that). $\binom{20}{10} = 184\,756$ is
+$\binom{10}{5} = 252$ labelings are easy to enumerate in a spreadsheet (this lesson does exactly that). $\binom{20}{10} = 184{,}756$ is
 already too many for a sheet, and $\binom{100}{50} \approx 10^{29}$ is impossible. Then you draw $B$ random relabelings
 (thousands, in code) and use
 
-$$
+```math
 \hat p = \frac{1 + \#\{|T^*_b| \ge |T_{obs}|\}}{B + 1},
-$$
+```
 
 where the "+1" counts the observed labeling and keeps $\hat p > 0$. The Monte Carlo error is about $\sqrt{p(1-p)/B}$. In a
 spreadsheet the random labelings must be pre-generated (see [Monte Carlo simulation](../20-monte-carlo-simulation/theory.md)) so that the answer is reproducible.
@@ -52,7 +52,7 @@ that its validity rests on **random assignment**, not on a distribution. In the 
 
 ## Two-sided, one-sided, and other statistics
 
-Use two-sided counts $|T^*| \ge |T_{obs}|$ unless a direction was committed to *before* seeing the data. The same recipe tests any
+Use two-sided counts $|T^{\ast}| \ge |T_{obs}|$ unless a direction was committed to *before* seeing the data. The same recipe tests any
 statistic: difference of medians, difference of proportions (A/B tests, [lesson 19](../19-a-b-testing-and-effect-sizes/theory.md)),
 correlation (shuffle one column), a difference of variances. Discrete statistics produce ties and coarse p-values (a median of 5 values takes few distinct values).
 

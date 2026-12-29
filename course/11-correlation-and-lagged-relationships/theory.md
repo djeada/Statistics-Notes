@@ -11,10 +11,10 @@ a third variable that moves both. This lesson separates those cases.
 
 For paired observations $(x_i, y_i)$, $i=1..n$:
 
-$$
+```math
 r = \frac{\sum_i (x_i-\bar x)(y_i-\bar y)}{\sqrt{\sum_i (x_i-\bar x)^2}\,\sqrt{\sum_i (y_i-\bar y)^2}}
-= \frac{\operatorname{Cov}(x,y)}{s_x s_y}, \qquad -1 \le r \le 1 .
-$$
+= \frac{\mathrm{Cov}(x,y)}{s_x s_y}, \qquad -1 \le r \le 1 .
+```
 
 It is the covariance rescaled by both standard deviations, hence unit-free. $r^2$ is the share of the variance of $y$ explained by
 the best straight line on $x$ ([lesson 12](../12-linear-and-nonlinear-regression/theory.md)). $r = 0$ does not mean "no relationship": a perfect
@@ -35,7 +35,7 @@ When one series acts on another with a delay, the same-day correlation is the wr
 pairs $x_t$ with $y_{t+k}$:
 
 $$
-r_k = \operatorname{corr}(x_t,\ y_{t+k}),\qquad t = 1, \dots, n-k .
+r_k = \mathrm{corr}(x_t,\ y_{t+k}),\qquad t = 1, \dots, n-k .
 $$
 
 - If $r_k$ peaks at $k>0$, $x$ **leads** $y$ by $k$ periods; a peak at $k<0$ means $y$ leads $x$. Compute both directions: a

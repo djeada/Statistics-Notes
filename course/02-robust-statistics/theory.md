@@ -29,9 +29,9 @@ Two ideas capture most of what you need.
 
 **Scale.**
 
-- *IQR* $= Q_3 - Q_1$. For normal data $\text{IQR}\approx1.349\,\sigma$, so $\text{IQR}/1.349$ estimates $\sigma$.
-- *MAD* $=\operatorname{median}_i\,|x_i-\operatorname{median}(x)|$. For normal data $\text{MAD}\approx0.6745\,\sigma$, so
-  $\hat\sigma = 1.4826\cdot\text{MAD}$ (since $1.4826 = 1/\Phi^{-1}(0.75)$).
+- *IQR* $= Q_3 - Q_1$. For normal data $\text{IQR}\approx1.349\thinspace \sigma$, so $\text{IQR}/1.349$ estimates $\sigma$.
+- *MAD* $=\mathrm{median}_i\thinspace |x_i-\mathrm{median}(x)|$. For normal data $\text{MAD}\approx0.6745\thinspace \sigma$, so
+  $\hat\sigma = 1.4826\cdot\text{MAD}$ (since $1.4826 = 1/\Phi^{-1}(0.75){}$).
 
 The factors 1.349 and 1.4826 make the estimators agree with $\sigma$ *for normal data*; for skewed data the scaled MAD or IQR is a robust measure of
 spread, not an estimate of the SD.
@@ -57,7 +57,7 @@ One bad value out of nine moved the mean by 7.1 C and multiplied the SD by about
 | heavy tails that are real (not errors) | median plus the mean (they answer different questions) | MAD, quantile ranges |
 | need to use all points but cap influence | winsorised mean | winsorised SD |
 
-For normal data the median has asymptotic efficiency $2/\pi\approx 64\,\%$ relative to the mean (its sampling variance is 1.57 times larger); a 10 % trimmed mean
+For normal data the median has asymptotic efficiency $2/\pi\approx 64$% relative to the mean (its sampling variance is 1.57 times larger); a 10 % trimmed mean
 loses only a few percent. That is the insurance premium for robustness.
 
 ## Assumptions and pitfalls

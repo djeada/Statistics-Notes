@@ -1,3 +1,3 @@
-# Joint Distributions & Covariance Notebooks
+# Joint Distributions and Covariance: Notebooks
 
-Interactive companions for [`notes/joint_distributions_and_covariance`](../../notes/joint_distributions_and_covariance/README.md). Start with `joint_distributions.ipynb`, then use the covariance and correlation notebooks for continuous-data examples.
+Each notebook belongs to the note of the same name in [`notes/joint_distributions_and_covariance/`](../../notes/joint_distributions_and_covariance/README.md) and goes one step further. It asks you to guess first, then to run the experiment and compare.

@@ -1,28 +1,27 @@
 # Notebooks
 
-The notebooks mirror the same curriculum as [`notes/`](../notes/README.md) and [`scripts/`](../scripts/README.md). They are the interactive layer: use them when simulation, repeated sampling, model comparison, or exploratory computation adds more value than a static example.
+Every note has one notebook with the same name. The note explains, the notebook lets you try: change the sample size, break an assumption, and see what happens. Most experiments ask you for a guess before you run the cell. At the end there are tasks with hidden solutions.
 
-| Unit | Notebooks |
-|---|---|
-| Foundations | [`foundations/`](foundations/) |
-| Probability | [`probability/`](probability/) |
-| Random Variables & Distributions | [`random_variables_and_distributions/`](random_variables_and_distributions/) |
-| Joint Distributions & Covariance | [`joint_distributions_and_covariance/`](joint_distributions_and_covariance/) |
-| Sampling & Sampling Distributions | [`sampling_and_sampling_distributions/`](sampling_and_sampling_distributions/) |
-| Estimation | [`estimation/`](estimation/) |
-| Hypothesis Testing & Confidence Intervals | [`hypothesis_testing_and_confidence_intervals/`](hypothesis_testing_and_confidence_intervals/) |
-| Regression | [`regression/`](regression/) |
-| Resampling & Model Assessment | [`resampling_and_model_assessment/`](resampling_and_model_assessment/) |
-| Time Series | [`time_series/`](time_series/) |
-| Spatial Statistics | [`spatial_statistics/`](spatial_statistics/) |
-| Extensions | [`extensions/`](extensions/) |
+| | Unit | |
+|--:|---|---|
+| 1 | [Foundations](foundations/) | [notes](../notes/foundations/README.md) |
+| 2 | [Probability](probability/) | [notes](../notes/probability/README.md) |
+| 3 | [Random Variables and Distributions](random_variables_and_distributions/) | [notes](../notes/random_variables_and_distributions/README.md) |
+| 4 | [Joint Distributions and Covariance](joint_distributions_and_covariance/) | [notes](../notes/joint_distributions_and_covariance/README.md) |
+| 5 | [Sampling and Sampling Distributions](sampling_and_sampling_distributions/) | [notes](../notes/sampling_and_sampling_distributions/README.md) |
+| 6 | [Estimation](estimation/) | [notes](../notes/estimation/README.md) |
+| 7 | [Hypothesis Testing and Confidence Intervals](hypothesis_testing_and_confidence_intervals/) | [notes](../notes/hypothesis_testing_and_confidence_intervals/README.md) |
+| 8 | [Regression](regression/) | [notes](../notes/regression/README.md) |
+| 9 | [Resampling and Model Assessment](resampling_and_model_assessment/) | [notes](../notes/resampling_and_model_assessment/README.md) |
+| 10 | [Time Series](time_series/) | [notes](../notes/time_series/README.md) |
+| 11 | [Spatial Statistics](spatial_statistics/) | [notes](../notes/spatial_statistics/README.md) |
+| 12 | [Extensions](extensions/) | [notes](../notes/extensions/README.md) |
 
-## Working with the notebooks
-
-Launch Jupyter from the repository root after installing `requirements.txt`:
+Install the packages and start Jupyter in the main folder of the repository:
 
 ```bash
+pip install -r requirements.txt
 jupyter notebook
 ```
 
-New curriculum notebooks use deterministic random seeds and are written so their code cells can be executed from top to bottom. Older notebooks are preserved as content-identical moves wherever possible.
+The notebooks are stored with their results, so you can also read them on GitHub. `python tools/run_notebooks.py --check` runs them all again and reports every result that has changed.

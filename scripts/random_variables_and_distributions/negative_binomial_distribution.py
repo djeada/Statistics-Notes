@@ -1,85 +1,173 @@
-"""Negative binomial (trial of the r-th success): hand-rolled PMF/CDF vs scipy.stats."""
-import math
+"""Numbers and figures for notes/random_variables_and_distributions/discrete/negative_binomial_distribution.md.
+
+python scripts/random_variables_and_distributions/negative_binomial_distribution.py
+
+The visits to a doctor come from the RAND Health Insurance Experiment, as shipped with statsmodels.
+"""
+
+import sys
+from math import comb, exp, log
+from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-from scipy.stats import nbinom
+from scipy.optimize import minimize_scalar
+from scipy.stats import gamma, nbinom, poisson
+from statsmodels.datasets import randhie
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+from statviz import C, save, use_style
+
+# A made-up survey: three interviews are needed, and one person in five agrees.
+NEEDED, AGREE = 3, 0.2
 
 
-class NegativeBinomialDistribution:
-    """X = total number of trials needed for r successes, X in {r, r+1, ...}.
-
-    scipy.stats.nbinom counts failures Y = X - r instead.
-    """
-
-    def __init__(self, r, p):
-        self.r = r
-        self.p = p
-
-    def pmf(self, k):
-        k = np.asarray(k)
-        return np.array([
-            math.comb(int(i) - 1, self.r - 1) * self.p**self.r * (1 - self.p) ** (i - self.r)
-            if i >= self.r else 0.0
-            for i in k.ravel()
-        ]).reshape(k.shape)
-
-    def cdf(self, k):
-        k = np.asarray(k)
-        grid = np.arange(self.r, int(k.max()) + 1)
-        cum = np.cumsum(self.pmf(grid))
-        return np.array([cum[int(i) - self.r] if i >= self.r else 0.0 for i in k.ravel()]).reshape(k.shape)
+def pmf(y, r, p):
+    """Probability of y failures before the r-th success, for a whole number r."""
+    return comb(y + r - 1, y) * p**r * (1 - p) ** y
 
 
-def plot_pmf(x1, y1, x2, y2, label1, label2, title):
-    plt.figure(figsize=(10, 6))
-    plt.stem(x1, y1, basefmt=" ", linefmt="blue", markerfmt="bo", label=label1)
-    plt.stem(x2, y2, basefmt=" ", linefmt="red", markerfmt="ro", label=label2)
-    plt.title(title)
-    plt.xlabel("Number of trials (k)")
-    plt.ylabel("PMF")
-    plt.legend()
-    plt.grid(True)
-    plt.show()
+def by_mean(mean, r):
+    """The distribution with a given mean. r need not be a whole number."""
+    return nbinom(r, r / (r + mean))
 
 
-def plot_cdf(x1, y1, x2, y2, label1, label2, title):
-    plt.figure(figsize=(10, 6))
-    plt.step(x1, y1, where="post", label=label1, color="blue")
-    plt.step(x2, y2, where="post", label=label2, color="red")
-    plt.title(title)
-    plt.xlabel("Number of trials (k)")
-    plt.ylabel("CDF")
-    plt.legend()
-    plt.grid(True)
-    plt.show()
+def visits():
+    """Number of visits to a doctor in 20,190 records."""
+    return randhie.load_pandas().data["mdvis"].to_numpy()
+
+
+def fit(counts):
+    """Maximum likelihood: the mean is the sample mean, r is found numerically."""
+    values, times = np.unique(counts, return_counts=True)
+    mean = counts.mean()
+    found = minimize_scalar(
+        lambda u: -np.sum(times * by_mean(mean, exp(u)).logpmf(values)),
+        bounds=(log(0.05), log(20)),
+        method="bounded",
+        options={"xatol": 1e-8},
+    )
+    return mean, exp(found.x)
+
+
+def refusals_figure():
+    y = np.arange(41)
+    p = np.array([pmf(int(i), NEEDED, AGREE) for i in y])
+    fig, ax = plt.subplots(figsize=(9, 4.4))
+    ax.bar(y, p, color=[C.red if i > 27 else C.blue for i in y], width=0.85)
+    ax.annotate(
+        "mean: 12 refusals", (12, p[12]), (14.5, 0.0625), va="center",
+        arrowprops={"arrowstyle": "-", "color": C.gray, "shrinkB": 1},
+    )  # fmt: skip
+    ax.text(33.5, 0.013, "more than 27:\n0.044", color=C.red, ha="center", va="bottom")
+    ax.set(xlabel="refusals before the third interview", ylabel="probability", ylim=(0, 0.068))
+    save(fig, __file__, "refusals")
+
+
+def shapes_figure():
+    fig, (ax, right) = plt.subplots(1, 2, figsize=(11.5, 4.3))
+    y = np.arange(41)
+    for r, color, spot in [(1, C.aqua, (1.3, 0.175)), (3, C.blue, (9, 0.066)), (6, C.orange, (23, 0.043))]:
+        ax.plot(y, nbinom(r, 0.2).pmf(y), "o-", ms=3.5, lw=1.4, color=color)
+        ax.text(*spot, f"$r={r}$", color=color, fontsize=12.5)
+    ax.set(
+        title="Waiting for more successes, $p=0.2$", xlabel="failures", ylabel="probability", ylim=(0, 0.21)
+    )
+    y = np.arange(21)
+    for r, color, spot in [
+        (1, C.aqua, (0.4, 0.19)),
+        (4, C.blue, (10.4, 0.052)),
+        (None, C.gray, (6.6, 0.162)),
+    ]:
+        model = by_mean(6, r) if r else poisson(6)
+        right.plot(y, model.pmf(y), "o-", ms=3.5, lw=1.4, color=color)
+        text = f"$r={r}$, variance {model.var():.0f}" if r else "Poisson, variance 6"
+        right.text(*spot, text, color=color, fontsize=11.5)
+    right.set(
+        title="The same mean 6", xlabel="count", ylabel="probability", ylim=(0, 0.21), xticks=range(0, 21, 5)
+    )
+    save(fig, __file__, "shapes")
+
+
+def mixture_figure():
+    y = np.arange(21)
+    fig, axes = plt.subplots(1, 4, figsize=(13, 3.6), sharex=True)
+    for ax, rate in zip(axes, (1, 4, 10), strict=False):
+        ax.bar(y, poisson(rate).pmf(y), color=C.aqua, width=0.85)
+        ax.set_title(f"A person with rate {rate}")
+    axes[3].bar(y, by_mean(4, 1).pmf(y), color=C.blue, width=0.85)
+    axes[3].set_title("Everybody together")
+    for ax in axes:
+        ax.set(xlabel="visits", ylim=(0, 0.4), xticks=range(0, 21, 5))
+    for ax in axes[1:]:
+        ax.set_yticklabels([])
+    axes[0].set_ylabel("probability")
+    fig.tight_layout()
+    save(fig, __file__, "mixture")
+
+
+def visits_figure():
+    counts = visits()
+    n = len(counts)
+    mean, r = fit(counts)
+    k = np.arange(13)
+    fig, (ax, right) = plt.subplots(1, 2, figsize=(11.5, 4.4))
+    ax.bar(k, [np.mean(counts == i) for i in k], color=C.blue, alpha=0.55, width=0.85)
+    ax.plot(k, by_mean(mean, r).pmf(k), "o-", color=C.orange, ms=5)
+    ax.plot(k, poisson(mean).pmf(k), "o-", color=C.gray, ms=5)
+    ax.text(0.65, 0.29, "observed", color=C.blue)
+    ax.text(4.2, 0.17, "Poisson", color=C.gray)
+    ax.text(7.2, 0.045, "negative binomial", color=C.orange)
+    ax.set(xlabel="visits", ylabel="share of the records", title="Up to 12 visits", ylim=(0, 0.35))
+    k = np.arange(61)
+    right.semilogy(k, [np.sum(counts > i) for i in k], color=C.blue, drawstyle="steps-post")
+    right.semilogy(k, n * by_mean(mean, r).sf(k), color=C.orange)
+    right.semilogy(k[:16], n * poisson(mean).sf(k[:16]), color=C.gray)
+    right.text(36, 95, "observed", color=C.blue)
+    right.text(20.5, 14, "negative\nbinomial", color=C.orange, ha="right", va="center")
+    right.text(9.2, 1.7, "Poisson", color=C.gray, ha="right")
+    right.set_yticks([1, 10, 100, 1000, 10000], ["1", "10", "100", "1,000", "10,000"])
+    right.minorticks_off()
+    right.set(
+        xlabel="$k$", ylabel="records with more than $k$ visits", title="The far tail", ylim=(0.8, 30000)
+    )
+    fig.tight_layout(w_pad=3)
+    save(fig, __file__, "visits")
 
 
 def main():
-    r1, p1 = 5, 0.5
-    r2, p2 = 3, 0.7
-    k1 = np.arange(r1, r1 + 30)
-    k2 = np.arange(r2, r2 + 30)
-
-    custom1, custom2 = NegativeBinomialDistribution(r1, p1), NegativeBinomialDistribution(r2, p2)
-    # Shift by r: scipy counts failures before the r-th success.
-    pmf1_scipy, pmf2_scipy = nbinom.pmf(k1 - r1, r1, p1), nbinom.pmf(k2 - r2, r2, p2)
-    cdf1_scipy, cdf2_scipy = nbinom.cdf(k1 - r1, r1, p1), nbinom.cdf(k2 - r2, r2, p2)
-
-    assert np.allclose(custom1.pmf(k1), pmf1_scipy) and np.allclose(custom2.pmf(k2), pmf2_scipy)
-    assert np.allclose(custom1.cdf(k1), cdf1_scipy) and np.allclose(custom2.cdf(k2), cdf2_scipy)
-    print("Custom PMF/CDF match scipy.stats.nbinom (shifted by r)")
-    for r, p in ((r1, p1), (r2, p2)):
-        print(f"NegBinomial(r={r}, p={p}): mean={r / p:.3f}, var={r * (1 - p) / p**2:.3f}")
-
-    plot_pmf(k1, pmf1_scipy, k2, pmf2_scipy,
-             f"NegBinomial(r={r1}, p={p1})", f"NegBinomial(r={r2}, p={p2})",
-             "Probability Mass Function (PMF) of Negative Binomial Distributions")
-    plot_cdf(k1, cdf1_scipy, k2, cdf2_scipy,
-             f"NegBinomial(r={r1}, p={p1})", f"NegBinomial(r={r2}, p={p2})",
-             "Cumulative Distribution Function (CDF) of Negative Binomial Distributions")
-    plot_pmf(k1, pmf1_scipy, k1, custom1.pmf(k1), "scipy.stats", "hand-rolled",
-             f"scipy vs hand-rolled PMF, NegBinomial(r={r1}, p={p1})")
+    use_style()
+    survey = nbinom(NEEDED, AGREE)
+    print(
+        f"survey: P(Y = 12) {pmf(12, NEEDED, AGREE):.4f}, mean {survey.mean():.0f}, variance {survey.var():.0f},"
+    )
+    print(
+        f"  sd {survey.std():.2f}, median {survey.median():.0f}, 95% within {survey.ppf(0.95):.0f},", end=" "
+    )
+    print(f"P(Y <= 12) {survey.cdf(12):.3f}, P(Y <= 26) {survey.cdf(26):.3f}, P(Y > 27) {survey.sf(27):.3f}")
+    print("inspector:", pmf(15, 5, 0.1), nbinom(5, 0.1).mean() + 5, nbinom(5, 0.1).std())
+    counts = visits()
+    n = len(counts)
+    mean, r = fit(counts)
+    model = by_mean(mean, r)
+    print(f"visits: n {n}, mean {mean:.3f}, variance {counts.var(ddof=1):.2f}, max {counts.max()}")
+    print(f"fit: r {r:.4f}, p {r / (r + mean):.4f}, variance {model.var():.1f}; ", end="")
+    print(f"moments: r {mean**2 / (counts.var(ddof=1) - mean):.3f}")
+    print("k, observed, Poisson, negative binomial")
+    for k in (0, 1, 2, 5, 10):
+        print(f"  = {k}: {np.mean(counts == k):.3f} {poisson(mean).pmf(k):.3f} {model.pmf(k):.3f}")
+    for k in (10, 20, 30, 50):
+        print(f"  > {k}: {np.sum(counts > k)} {n * poisson(mean).sf(k):.2g} {n * model.sf(k):.1f}")
+    rates = gamma(r, scale=mean / r)
+    print(f"personal rates: below 0.5 {rates.cdf(0.5):.2f}, above 10 {rates.sf(10):.3f}")
+    ordered = np.sort(counts)[::-1]
+    print(f"share of the visits in the top tenth: {ordered[: n // 10].sum() / counts.sum():.2f}")
+    rate = r / mean
+    print("expected next year after 0 and 10 visits:", r / (1 + rate), (r + 10) / (1 + rate))
+    refusals_figure()
+    shapes_figure()
+    mixture_figure()
+    visits_figure()
 
 
 if __name__ == "__main__":

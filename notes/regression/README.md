@@ -1,15 +1,14 @@
 # Regression
 
-Regression models a response conditional on one or more predictors. The target can be a numerical conditional mean, such as expected sales at a given price, or a conditional probability, such as the probability of purchase. Choosing the response and predictors gives the model a direction that correlation alone does not have.
+How one quantity changes with others, and how far such a line can be trusted. It uses [covariance](../joint_distributions_and_covariance/covariance.md), [tests and intervals](../hypothesis_testing_and_confidence_intervals/README.md).
 
-## Mean structure and unexplained variation
+| Note | What it is about | To do |
+|---|---|---|
+| [Simple Linear Regression](simple_linear_regression.md) | What does another square metre cost? The line, its uncertainty, and what to look for in the residuals. | [exercises](../../exercises/regression/simple_linear_regression.md), [notebook](../../notebooks/regression/simple_linear_regression.ipynb) |
+| [Multiple Linear Regression](multiple_regression.md) | The same flats with their distance to the centre. What "holding the others fixed" means, confounding and collinearity. | [exercises](../../exercises/regression/multiple_regression.md), [notebook](../../notebooks/regression/multiple_regression.ipynb) |
+| [Analysis of Variance](analysis_of_variance.md) | Three ways to do homework. Comparing several means at once, and why that is a regression too. | [exercises](../../exercises/regression/analysis_of_variance.md), [notebook](../../notebooks/regression/analysis_of_variance.ipynb) |
+| [Logistic Regression](logistic_regression.md) | Passed or not passed. Odds, maximum likelihood, and how to read a coefficient. | [exercises](../../exercises/regression/logistic_regression.md), [notebook](../../notebooks/regression/logistic_regression.ipynb) |
 
-A linear regression writes the response as a systematic component plus an error. Least squares chooses coefficients that minimize squared residuals in the observed data. The model errors are unobserved deviations from the population mean; residuals are fitted deviations and inherit constraints from the fitting procedure.
+How well a model predicts *new* data is the subject of the next unit, [Resampling and Model Assessment](../resampling_and_model_assessment/README.md).
 
-With several predictors, each coefficient describes an association conditional on the other included predictors. The interpretation depends on coding, units, interactions, and whether the data contain comparable observations at the predictor combinations being discussed. Multicollinearity can make individual coefficients unstable even when fitted values are reasonably stable.
-
-## Comparing models and predicting outcomes
-
-ANOVA represents group differences with indicator predictors and compares nested mean models through sums of squares. Logistic regression uses a linear predictor for log odds, which keeps fitted probabilities between zero and one. Its coefficients act multiplicatively on odds rather than additively on probability.
-
-Standard errors and hypothesis tests describe uncertainty under a model; residual plots help assess mean and variance assumptions; held-out evaluation assesses prediction on new data. These are related tasks with different targets. Strong training fit does not establish good future prediction, and a statistically precise coefficient does not establish a causal effect. Causal conclusions require a suitable design or assumptions about treatment assignment, confounding, and selection in addition to the regression equation.
+The figures and numbers of each note come from the script of the same name in [`scripts/regression/`](../../scripts/regression/).

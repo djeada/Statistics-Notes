@@ -1,86 +1,174 @@
-# Foundations
+# Foundations of Time Series: Exercises
 
-Read [stochastic processes and white noise](../../notes/time_series/stochastic_processes_and_white_noise.md), [difference equations](../../notes/time_series/difference_equations.md), and [random walks](../../notes/time_series/random_walk.md) first.
+These problems belong to six notes:
 
-1. For the geometric series with ratio $r=0.5$, calculate the partial sum through $r^4$ and the infinite sum. What is the size of the omitted tail?
-2. Solve $x_t=0.7x_{t-1}+2$ with $x_0=10$. Calculate $x_1$, $x_2$, and the equilibrium. Explain why the distance from equilibrium shrinks.
-3. For $(2,4,4,6)$, calculate the mean, population-style variance, and unbiased sample variance. Explain why the two variance denominators answer different questions.
-4. Let $\varepsilon_t$ be independent with variance 4. What are $\gamma(0)$ and $\gamma(h)$ for $h\ne0$? Does this alone prove independence for an arbitrary white-noise process?
-5. A random walk starts at $X_0=5$ and has shocks $1,-2,0.5$. Calculate $X_1$, $X_2$, and $X_3$. If shock variance is 1, calculate $\operatorname{Var}(X_3\mid X_0)$.
-6. Simulate 500 observations of white noise and a random walk with the same shocks. Compare their plots and sample variances. Which variance should change as the sample length grows?
-7. Write one example of a process with zero linear autocorrelation but nonlinear dependence. Explain why a residual ACF may miss it.
+- [Sequences and Series](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/series.md) ([notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/series.ipynb))
+- [Difference Equations](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/difference_equations.md) ([notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/difference_equations.ipynb))
+- [Time Series Analysis](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/time_series.md) ([notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/time_series.ipynb))
+- [Statistical Moments and Time Series](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/statistical_moments_and_time_series.md) ([notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/statistical_moments_and_time_series.ipynb))
+- [Stochastic Processes and White Noise](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/stochastic_processes_and_white_noise.md) ([notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/stochastic_processes_and_white_noise.ipynb))
+- [Random Walk](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/random_walk.md) ([notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/random_walk.ipynb))
 
-## Checks
+## 1. The bouncing ball
 
-- The geometric partial sum is $1.9375$, the limit is $2$, and the omitted tail is $0.0625$.
-- The recursion gives $x_1=9$, $x_2=8.3$, and equilibrium $2/(1-0.7)=6.\overline6$.
-- The variance values are $2$ with denominator $n$ and $8/3$ with denominator $n-1$.
-- The random-walk variance after three independent unit-variance shocks is $3$.
+A ball falls from a height of 1 m. After each bounce it reaches 64% of the height before. How far does it travel until it lies still? It bounces infinitely often. Does that take infinitely long? (Falling from the height $h$ takes $\sqrt{2h/g}$ with $g=9.81$ m/s², and rising takes as long as falling.)
 
-## Applied practice
+<details>
+<summary>Solution</summary>
 
-8. Run [foundations_visualizations.py](../../scripts/time_series/foundations_visualizations.py). Change the AR coefficient from $0.7$ to $0.95$. Describe what changes in the path, ACF, and forecast horizon.
-9. Construct an additive series with trend $0.2t$, period-12 seasonality, and Gaussian noise. At $t=6$, calculate the trend and seasonal contributions before simulating the noise.
-10. Generate regular and irregular sampling of the same continuous signal. Explain which ACF and spectral calculations assume a regular grid.
-11. Apply a nine-point moving average to a noisy trend. Identify the boundary observations that use incomplete or padded windows.
-12. Simulate a stationary AR(1), a random walk, and an explosive AR(1). Compare rolling means and variances rather than relying on one plot.
-13. Explain why a changing marginal variance can make a process unsuitable for a constant-variance Gaussian model even when its mean is approximately zero.
+After the first fall every height is travelled twice, up and down:
 
-## Reflection
+```math
+1+2\thinspace(0.64+0.64^2+\cdots)=1+2\cdot\frac{0.64}{1-0.64}=4.56\text{ m}.
+```
 
-For each simulation, write down the data-generating equation, the information available at the forecast origin, and the feature that would make the process difficult for an independent-sample method.
+The first fall takes $\sqrt{2/9.81}=0.452$ s. The time grows with the root of the height, so its ratio is $\sqrt{0.64}=0.8$, and the total is $0.452\thinspace(1+2\cdot0.8/0.2)=9\cdot0.452=4.06$ s. Infinitely many bounces fit into four seconds, because they get shorter fast enough.
 
-## Additional checks
+One ball, two ratios. In the note on series the same pair appears as the sum of the weights and the sum of their squares.
 
-- For $x_t=0.95x_{t-1}+\varepsilon_t$, the shock effect decays much more slowly than for $\phi=0.7$.
-- A period-12 sinusoid has frequency $1/12$ cycles per observation.
-- A centered smoother is acceptable for retrospective description but uses future observations as a real-time feature.
+</details>
 
-## Extension tasks
+## 2. A loan that wants to grow
 
-14. Derive the closed-form solution for $x_t=c+\phi x_{t-1}$ and verify it numerically for $c=2$, $\phi=0.7$, and $x_0=10$.
-15. Simulate two series with the same histogram but different ACFs. Explain why independent resampling fails to reproduce one of them.
-16. Compare a centered and trailing moving average at the final five observations. Identify which values would be available in real time.
-17. Add a level shift to a stationary series. Decide whether a global variance and mean are meaningful summaries.
-18. Write a data dictionary that states the time support, sampling interval, unit, and release time for a series of your choice.
-19. Explain how changing from hourly observations to daily totals can alter variance, seasonality, and dependence.
+Somebody borrows 200,000 euro at 0.3% interest per month and pays back 1,000 euro at the end of each month. Write the debt $x_t$ as a difference equation and find its level $x^\star$. The factor is larger than 1. Is that bad news? After how many months is the debt gone, and how many does an extra 100 euro per month save?
 
-## Worked solutions
+<details>
+<summary>Solution</summary>
 
-1. $S_4=\sum_{k=0}^{4}0.5^k=1+0.5+0.25+0.125+0.0625=1.9375$, or $(1-0.5^5)/(1-0.5)=0.96875/0.5$. The infinite sum is $1/(1-0.5)=2$, so the tail is $0.5^5/(1-0.5)=0.0625$.
-2. $x_1=0.7(10)+2=9$ and $x_2=0.7(9)+2=8.3$. The equilibrium solves $x^*=0.7x^*+2$, so $x^*=2/0.3=6.\overline6$. Subtracting, $x_t-x^*=0.7(x_{t-1}-x^*)$, so the distance is multiplied by $0.7$ each step ($3.\overline3,\,2.3\overline3,\,1.63\overline3,\dots$) and shrinks because $|0.7|<1$.
-3. Mean $=16/4=4$. Deviations $(-2,0,0,2)$, sum of squares $=8$. Population-style variance $=8/4=2$; unbiased sample variance $=8/3\approx2.667$. The $n$ version describes these four values as the whole population; the $n-1$ version corrects for having used the same data to estimate the mean, so it estimates the variance of the process that generated the sample.
-4. $\gamma(0)=\operatorname{Var}(\varepsilon_t)=4$ and $\gamma(h)=0$ for $h\ne0$. No: zero autocovariance is only uncorrelatedness. White noise requires only uncorrelated terms with constant variance; dependence in higher moments (for example ARCH) is still possible. Independence was assumed in the problem, not derived from $\gamma$.
-5. $X_1=5+1=6$, $X_2=6-2=4$, $X_3=4+0.5=4.5$. Since $X_3=X_0+\varepsilon_1+\varepsilon_2+\varepsilon_3$ with independent shocks, $\operatorname{Var}(X_3\mid X_0)=3(1)=3$.
-6. Model answer:
-   ```python
-   rng = np.random.default_rng(0)
-   e = rng.normal(size=500)
-   rw = np.cumsum(e)
-   print(e.var(), rw.var())
-   ```
-   White noise fluctuates around 0 with variance about 1. The random walk wanders, and its sample variance depends on the sample (typically tens to hundreds). The variance that grows with length is the random-walk marginal variance $\operatorname{Var}(X_t)=t\sigma^2$; the white-noise variance stays at $\sigma^2$.
-7. Example: $X_t=\varepsilon_t\varepsilon_{t-1}$ with iid $N(0,1)$ shocks, or an ARCH process $X_t=\sigma_t z_t$. Here $\operatorname{Corr}(X_t,X_{t-h})=0$ for $h\ge1$ but $X_t^2$ is dependent on past squares. A residual ACF measures only linear dependence in the levels, so it is blind to dependence in magnitudes; the ACF of $X_t^2$ or $|X_t|$ would show it.
-8. The path and ACF of $\phi=0.95$ are far more persistent: excursions last longer, the ACF decays as $0.95^h$ (still $0.77$ at lag 5 versus $0.17$ for $\phi=0.7$), and forecasts take much longer to revert to the mean, so the forecast horizon over which the origin still matters is roughly $\log(0.05)/\log\phi\approx58$ steps versus $8$.
-9. At $t=6$ the trend is $0.2(6)=1.2$. For a period-12 seasonal such as $s_t=A\sin(2\pi t/12)$, $s_6=A\sin(\pi)=0$; with a cosine it would be $-A$. Add the two (and noise later): $y_6=1.2+s_6+\varepsilon_6$.
-   ```python
-   t = np.arange(1, 121)
-   y = 0.2*t + 3*np.sin(2*np.pi*t/12) + rng.normal(size=t.size)
-   ```
-10. A regular grid is required by the lag-based ACF (lag $h$ means a fixed time gap), by the FFT/periodogram frequencies $k/n$, and by AR/ARMA recursions. With irregular sampling these quantities need interpolation, binning by time gap, or methods such as Lomb-Scargle and continuous-time models.
-11. A centered 9-point window needs 4 observations on each side, so observations $1$–$4$ and $n-3$–$n$ (8 points in total) lack a complete window. They are either dropped (NaN) or computed from padded/shrinking windows, which biases them.
-    ```python
-    ma = pd.Series(y).rolling(9, center=True).mean()   # first 4 and last 4 are NaN
-    ```
-12. Model answer: simulate $\phi=0.7$, $\phi=1$, and $\phi=1.05$ with the same shocks and compute `rolling(50).mean()` and `rolling(50).var()`. The stationary AR(1) has rolling mean and variance that hover around constants ($0$ and $1/(1-0.49)\approx1.96$); the random walk has a drifting mean and rolling variance with level changes; the explosive series has rolling mean and variance that grow geometrically.
-13. A constant-variance Gaussian model assigns the same spread to all times. If the marginal variance changes, prediction intervals are too wide in calm periods and too narrow in volatile ones, the likelihood is misspecified, and a single global $\hat\sigma^2$ describes no actual time. A zero mean does not help; the second moment is the failure.
-14. Write $x_t=c+\phi x_{t-1}$. Iterating, $x_t=c(1+\phi+\dots+\phi^{t-1})+\phi^tx_0=c\,\dfrac{1-\phi^t}{1-\phi}+\phi^tx_0$, equivalently $x_t=x^*+\phi^t(x_0-x^*)$ with $x^*=c/(1-\phi)$. For $c=2,\phi=0.7,x_0=10$: $x_1=6.\overline6+0.7(3.\overline3)=9$, $x_2=6.\overline6+0.49(3.\overline3)=8.3$, $x_3=7.81$, matching the recursion.
-15. Example: an iid sample and the same values re-ordered into a smooth sequence (for instance sorted within blocks) or an AR(1) with $\phi=0.8$ versus a shuffle of it. The histograms agree, but the ACFs differ. Independent resampling draws from the marginal distribution only, so it destroys the lag structure and reproduces the iid ACF (about 0) rather than the AR ACF.
-16. Centered MA at time $t$ uses $y_{t-k},\dots,y_{t+k}$; at the last $k$ observations it needs future values and is undefined. The trailing MA uses $y_{t-2k},\dots,y_t$, so it is available at every time $t\ge 2k+1$. Only the trailing values are available in real time (and they lag the trend by about $k$ steps).
-17. A level shift makes the global mean a blend of two regimes that describes neither, and the global variance is inflated by the between-regime gap. Both are meaningful only conditionally on regime (segment-wise estimates). The series is not weakly stationary, so global ACF estimates are also inflated at all lags.
-18. Model answer: "Daily mean PM2.5 at station X: time support = calendar day (24-hour mean, local time); sampling interval 1 day, regular; unit $\mu\mathrm{g/m^3}$; released with a 2-day lag after validation, revisions possible for 30 days."
-19. Daily totals of hourly data (i) smooth out short-term noise relative to the level, while the variance of the total scales with the number of hours and the dependence between them; (ii) remove the 24-hour cycle, so the shortest remaining seasonality is weekly; (iii) change the dependence structure, since daily ACF mixes many hourly lags and typically looks smoother and more persistent. Hourly and daily models are therefore not interchangeable.
+From $x_t=1.003x_{t-1}-1000$ we get $x^\star=1000/0.003=333{,}333$ euro. There the payment covers exactly the interest. The solution is
 
-## Submission check
+```math
+x_t=333{,}333-133{,}333\cdot1.003^t .
+```
 
-Include the generating equation, seed, parameter values, one hand calculation, one figure, and a paragraph explaining what the simulation does not establish.
+The distance from the level grows, and this is good. The debt starts *below* the level and is driven away from it, down to zero. Whoever starts above it never finishes.
+
+The debt is gone when $1.003^t=333{,}333/133{,}333=2.5$, so $t=\ln2.5/\ln1.003=305.9$, that is 306 months. With 1,100 euro the level is 366,667, the quotient 2.2, and $t=263.2$. Ten percent more per month saves 42 of the 306 payments.
+
+</details>
+
+## 3. February was bad, or was it?
+
+A bakery that is open every day sold 2,800 loaves in February (28 days) and 3,007 in March. "Sales went up by 7.4%." On 24 March the file says 0 and on 25 March the cell is empty. What would you ask, and what would you say about March?
+
+<details>
+<summary>Solution</summary>
+
+A monthly total also counts the days. Per day it is $2800/28=100$ loaves in February and $3007/31=97$ in March. Sales *fell* by 3%.
+
+A zero can mean that the shop was closed or that nothing was entered, and the empty cell may be a day whose sales are missing in the total. If both days were normal and only not recorded, March had $3007/29=103.7$ loaves per day, and sales rose after all. The answer depends on the meaning of two cells, and no method can find that out from the numbers. Somebody has to ask the bakery.
+
+</details>
+
+## 4. A wave that does not fade
+
+Take any two numbers and continue with the rule $x_t=x_{t-1}-x_{t-2}$. What do you notice? Prove it without roots, then explain it with them. Now a random push with the variance $\sigma_w^2$ is added at each step, starting from rest. What is the variance after 60 steps?
+
+<details>
+<summary>Solution</summary>
+
+From 2 and 5 we get 2, 5, 3, −2, −5, −3, 2, 5 and so on. Everything returns after six steps. Put the rule into itself:
+
+```math
+x_t=x_{t-1}-x_{t-2}=(x_{t-2}-x_{t-3})-x_{t-2}=-x_{t-3} .
+```
+
+After three steps the sign is reversed, after six it is restored. The roots of $r^2-r+1=0$ are $\frac12\pm\frac{\sqrt3}2i$. Their distance from zero is exactly 1, so nothing fades, and their angle is 60 degrees, a sixth of a circle.
+
+A push of 1 echoes as 1, 1, 0, −1, −1, 0, forever. The squares add up to 4 in six steps, so after 60 steps the variance is $10\cdot4\thinspace\sigma_w^2=40\sigma_w^2$ and still growing, as in a random walk. A root *on* the circle is enough to destroy stationarity, whatever its angle.
+
+</details>
+
+## 5. Eight silent hours
+
+A thermometer in a lake shows 20.0 °C at 8:00 and 23.0 °C at 16:00. In between it was broken. Suppose the temperature is a random walk with hourly steps of standard deviation 0.5 °C. What is the best guess for 12:00, and how uncertain is it? And for 10:00? Somebody fills the gap with a straight line and later estimates the size of the hourly steps from the file. What happens?
+
+<details>
+<summary>Solution</summary>
+
+From the morning alone, noon is 20 with the variance $4\cdot0.25=1$. From the afternoon alone, looking backwards, it is 23, also with the variance 1. The two errors come from different steps, so they are independent. The mean, 21.5, has the variance $\frac12$ and the standard deviation 0.71 °C, against 1 °C for a forecast from the morning.
+
+At 10:00 the two sources have the variances 0.5 and 1.5. With weights in inverse proportion, $\frac34$ and $\frac14$, the guess is $\frac34\cdot20+\frac14\cdot23=20.75$, with the variance $1/(1/0.5+1/1.5)=0.375$ and the standard deviation 0.61. So the best guesses lie on the straight line.
+
+But the true temperature does not run along that line. The filled gap contains eight equal steps of 0.375 °C without any scatter, and makes the lake look calmer than it is.
+
+</details>
+
+## 6. Noise that is known in advance
+
+Let $z_t$ be independent standard normal numbers. On odd days $w_t=z_t$. On even days $w_t=(w_{t-1}^2-1)/\sqrt2$. Show that this is white noise. How large is the mean squared error of the best forecast? How could one have noticed?
+
+<details>
+<summary>Solution</summary>
+
+On even days the mean is $(1-1)/\sqrt2=0$ and the variance $E[(z^2-1)^2]/2=(3-2+1)/2=1$, because $E[z^4]=3$. An odd day and the even day after it have the covariance $E[z^3-z]/\sqrt2=0$. All other pairs are independent. So the mean is 0, the variance 1, and nothing is correlated.
+
+And yet every even day is known exactly the evening before. The error is 0 on even and 1 on odd days, on average 0.5. The best *linear* forecast is always 0 and has the error 1.
+
+The autocorrelations show nothing. A plot of each value against the one before shows a parabola in half of the points. A histogram helps too: no even day is ever below $-1/\sqrt2=-0.71$.
+
+</details>
+
+## 7. How often should one take a sample?
+
+The nitrate in a river varies around its mean with the standard deviation 2 mg/l. Values of neighbouring days have the correlation 0.6, and it falls geometrically. The mean is to be known with a standard error of 0.25 mg/l. How many daily samples are needed? How many if one samples every third day? What would you recommend if a sample costs 80 euro?
+
+<details>
+<summary>Solution</summary>
+
+Independent samples: $n=(2/0.25)^2=64$. For daily samples the bracket is $(1+0.6)/(1-0.6)=4$, so 256 samples in 256 days are needed.
+
+Every third day the correlation of neighbouring samples is $0.6^3=0.216$ and the bracket $1.216/0.784=1.55$. That makes $64\cdot1.55=99.3$, so 100 samples in 298 days.
+
+The first plan costs 20,480 euro, the second 8,000 euro and six weeks more. Samples that are close together partly repeat each other, and it is cheaper to wait. If the nitrate has a season, neither plan gives the mean of a year before twelve months are over.
+
+</details>
+
+## 8. The urn that remembers
+
+An urn contains one red and one blue ball. One ball is drawn and put back together with *another one of the same colour*, and so on. Let $x_t$ be 1 if draw $t$ is red and 0 otherwise. Find the probability of red in the second draw, the correlation of the first two draws, and explain why a record of a million draws does not reveal the mean $\frac12$.
+
+<details>
+<summary>Solution</summary>
+
+After a red ball the chance for red is $\frac23$, after a blue one $\frac13$. So for the second draw it is $\frac12\cdot\frac23+\frac12\cdot\frac13=\frac12$ again. By symmetry it is $\frac12$ in every draw.
+
+The covariance is $\frac12\cdot\frac23-\frac14=\frac1{12}$ and the variance $\frac14$, so the correlation is $\frac13$. The same holds for *any* two draws, however far apart they are. So
+
+```math
+\mathrm{Var}(\bar x)=\frac1{n^2}\left(\frac n4+\frac{n(n-1)}{12}\right)=\frac1{12}+\frac1{6n} .
+```
+
+It does not go to zero. In every history the share of red settles down, but each time at a different value: after $n$ draws all numbers of red balls from 0 to $n$ are equally likely. The first few draws decide, and one urn alone does not tell that it could have gone otherwise. The process is stationary and not ergodic.
+
+</details>
+
+## 9. "In the long run shares are safe"
+
+The logarithm of a share price is a random walk with drift. Per year the drift is 5% and the standard deviation 20% (made-up but realistic). Calculate the probability of a loss after 1, 4, 16 and 25 years. An adviser concludes that the risk disappears if one waits long enough. Compare the worst 5% of the cases after 1 and after 16 years.
+
+<details>
+<summary>Solution</summary>
+
+After $t$ years the logarithm has gained $0.05t$ on average, with the standard deviation $0.2\sqrt t$. The probability of a loss is $\Phi(-0.05t/(0.2\sqrt t))=\Phi(-0.25\sqrt t)$, that is 40%, 31%, 16% and 11%. It really falls.
+
+The limit for the worst 5% is $0.05t-1.645\cdot0.2\sqrt t$. After one year this is $-0.279$, a factor $e^{-0.279}=0.76$, a loss of 24%. After 16 years it is $0.8-1.316=-0.516$, a loss of 40%. Losses become rarer, and those that happen become larger. The drift grows like $t$ and wins in the end, but "the end" is far away.
+
+</details>
+
+## 10. How much autocorrelation does a step make?
+
+In the note on time series the flow of the Nile has the autocorrelation 0.50. The mean was 1098 in the first 28 years and 850 in the other 72, and within the two periods the variance is about 15,975. Suppose the years are independent apart from this step. Which autocorrelation does the step alone produce? How would it look at a distance of five years?
+
+<details>
+<summary>Solution</summary>
+
+Let the shares of the periods be $p=0.28$ and $1-p=0.72$ and the step $\Delta=248$. A random year has the variance $p(1-p)\Delta^2$ from its level, $0.28\cdot0.72\cdot248^2=12{,}399$, plus 15,975 within the period. Two neighbours are nearly always in the same period. They share the level and nothing else, so their covariance is also about 12,399, and
+
+```math
+\rho(1)\approx\frac{12{,}399}{12{,}399+15{,}975}=0.44 .
+```
+
+That is most of the 0.50. Nothing in this argument depends on the distance being one year. After five years the two are still mostly in the same period, and the autocorrelation should be nearly as high. If instead each year influenced only the next one, one would expect $0.5^5=0.03$. The data have 0.23. Autocorrelations that start at a middle height and then hardly fall are a typical sign of a level that has moved.
+
+</details>

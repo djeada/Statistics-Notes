@@ -1,1321 +1,184 @@
 # Point Processes
 
-A spatial point process is used when the observed data are the event locations themselves. This differs from geostatistics. In geostatistics, locations are usually fixed and a value is observed at each location:
+A forester has mapped all young beeches on three plots of one hectare. Each plot has 90 of them.
 
-$$
-\text{location } s_i
-\quad\longrightarrow\quad
-Z(s_i).
-$$
-
-In a point process, the locations are the random outcome: $\{s_1,s_2,\ldots,s_n\}$. Both the number of events and their positions may be random. Examples include:
-
-- tree stems in a forest plot;
-- earthquake epicenters;
-- disease cases;
-- bird nests;
-- shops or restaurants;
-- crime incidents;
-- lightning strikes;
-- animal sightings.
-
-## The Observation Is a Configuration inside a Window
-
-For a point process, absence of events in an observed area is information as well as the coordinates where events occurred. A list of five tree locations without the surveyed boundary cannot tell us whether five is a high or low count. If the observer searched only along a path, an apparently empty part of the surrounding forest need not be an observed zero.
-
-The model must therefore specify an observation window W and distinguish the event-generating process from detection. Counts $N(B)$ refer to events within a subset B of that window. Intensity gives their expected density, while joint count behavior describes whether events tend to occur together or avoid one another beyond that density.
-
-Consider a homogeneous Poisson model with intensity 0.2 events per square unit in a window of area 100. The total count has mean and variance 20. Divide the window into disjoint parts of areas 25 and 75. Their counts are independent Poisson variables with means five and 15; their variances are also five and 15.
-
-Now condition on exactly 20 total events. The first part's count is Binomial$(20,0.25)$, and the second part contains the remainder. Each conditional count variance is $20(0.25)(0.75)=3.75$, and their covariance is $-3.75$. The same Poisson process therefore gives independent counts before conditioning and dependent counts after its total is fixed.
-
-This is the distinction between simulating a whole process and simulating locations conditional on an observed count. Both can answer useful questions, but a conditional location test intentionally discards evidence about whether the total count is surprising. Marks add another layer: permuting tree species among fixed stems preserves the locations and count while testing a hypothesis about the species arrangement. These operations keep different parts of the observations fixed and must be interpreted accordingly.
-
-## What is the random object?
-
-Suppose events occur inside a study region $W$. The observed pattern might be $\{s_1,s_2,\ldots,s_n\}$, where each
-
-$$
-s_i=(x_i,y_i)
-$$
-
-is an event location. For example, if five trees are observed in a forest plot, the point pattern could be
-
-$$
-\{(1.2,3.0),(2.5,7.1),(4.8,4.4),(6.3,8.2),(8.1,2.7)\}.
-$$
-
-Unlike ordinary regression, there is no fixed set of sites where a response is measured. The event locations themselves are the outcome.
-
-![A point pattern inside an observation window](https://raw.githubusercontent.com/djeada/Statistics-Notes/refs/heads/main/assets/spatial_statistics/point_processes/01_point_pattern_basics.png)
-
-### Why the observation window matters
-
-A point pattern has meaning only relative to the region in which events could have been observed. That region is the **observation window** $W$. If 20 events are observed, the interpretation is very different if the window has area 1 km$^2$ versus 100 km$^2$. Always record:
-
-- the geometry of $W$;
-- its area $|W|$;
-- whether all parts of $W$ were equally observable;
-- whether the window boundaries have scientific meaning.
-
-## The counting measure
-
-For any region $B\subseteq W$, define
-
-$$
-N(B) =
-\text{number of observed events inside }B.
-$$
-
-The quantity $N(B)$ is random because another realization of the process could contain a different number of events in $B$.
-
-### Numerical example
-
-Suppose the study window is a $10\times10$ square. Let
-
-$$
-B=[0,4]\times[0,3].
-$$
-
-The area of $B$ is
-
-$$
-|B|=4\times3=12.
-$$
-
-Suppose the observed pattern contains events at
-
-$$
-(1,1),\ (2,2),\ (3,1),\ (6,4),\ (8,7).
-$$
-
-The first three events lie inside $B$. Therefore
-
-$$
-\boxed{
-N(B)=3
-}.
-$$
-
-If we repeated the underlying experiment, another realization might have
-
-$$
-N(B)=1,\quad N(B)=4,\quad N(B)=0,
-$$
-
-or another count. This is why a point process can be viewed as a **random counting measure**.
-
-## First-order structure: intensity
-
-The **intensity** $\lambda(s)$ describes the expected event density around location $s$. The fundamental relationship is
-
-$$
-E[N(B)] =
-\int_B\lambda(s)\,ds.
-$$
-
-This relationship answers the question:
-
-> How many events should we expect inside region $B$?
-
-### Homogeneous intensity
-
-For a homogeneous process,
-
-$$
-\lambda(s)=\lambda
-$$
-
-is constant across the window. Then
-
-$$
-E[N(B)] =
-\lambda|B|.
-$$
-
-#### Worked numerical example
-
-Suppose
-
-$$
-\lambda=0.2
-$$
-
-events per square kilometer. Let
-
-$$
-|B|=12\text{ km}^2.
-$$
-
-Then
-
-$$
-E[N(B)] = 0.2(12) = 2.4.
-$$
-
-Therefore
-
-$$
-\boxed{
-E[N(B)]=2.4
-}.
-$$
-
-#### What does 2.4 mean?
-
-It does not mean that 2.4 events will literally be observed. Counts must be integers. It means that across many hypothetical repetitions, the average count in regions of this size would approach 2.4. For example, observed counts across repeated regions might be $2,\ 4,\ 1,\ 3,\ 2,\ldots$ while their long-run average is about 2.4.
-
-### Estimating a homogeneous intensity
-
-If $n$ events are observed in a window of area $|W|$, the natural estimator is
-
-$$
-\hat\lambda = \frac{n}{|W|}.
-$$
-
-#### Example
-
-Suppose
-
-$$
-n=35
-$$
-
-events are observed in a rectangular window measuring
-
-$$
-5\text{ km}\times4\text{ km}.
-$$
-
-The area is
-
-$$
-|W|=5(4)=20\text{ km}^2.
-$$
-
-Therefore
-
-$$
-\hat\lambda = \frac{35}{20} = 1.75.
-$$
-
-So the estimated intensity is
-
-$$
-\boxed{
-1.75\text{ events per km}^2
-}.
-$$
-
-This is a sensible summary only when constant intensity is scientifically plausible.
-
-### Inhomogeneous intensity
-
-Intensity need not be constant. An inhomogeneous point process has $\lambda(s)$ that changes with location. For example,
-
-$$
-\lambda(x,y) = \exp( \beta_0+\beta_1x+\beta_2y )
-$$
-
-can represent a smoothly varying spatial intensity. Intensity can also depend on covariates such as:
-
-- elevation;
-- temperature;
-- distance to roads;
-- population density;
-- soil type;
-- distance to water;
-- urban land use.
-
-#### Numerical example
-
-Suppose
-
-$$
-\lambda(x) = \exp(-1+0.15x).
-$$
-
-At
-
-$$
-x=2,
-$$
-
-the intensity is
-
-$$
-\lambda(2) = \exp(-1+0.15(2)) = \exp(-0.7) \approx0.497.
-$$
-
-At
-
-$$
-x=8,
-$$
-
-$$
-\lambda(8) = \exp(-1+0.15(8)) = \exp(0.2) \approx1.221.
-$$
-
-So the expected local event density near $x=8$ is about $1.221/0.497\approx2.5$ times that near $x=2$ (the ratio is $e^{0.15\cdot6}=e^{0.9}$).
-
-## Why intensity must be separated from interaction
-
-This distinction is fundamental in point-process analysis. A map can appear clustered for two very different reasons.
-
-### Varying first-order intensity
-
-Events may be conditionally independent even when intensity is high in some places and low in others. Example:
-
-- many stores downtown;
-- few stores in low-population outskirts.
-
-The stores may be conditionally independent once population density and commercial opportunity are accounted for.
-
-### Event interaction
-
-The occurrence of one event changes the probability of another event occurring nearby. Examples:
-
-- offspring trees appearing near parent trees;
-- contagious disease spread;
-- territorial animals avoiding one another;
-- plants competing for local resources.
-
-These mechanisms have different scientific interpretations.
-
-![Same visual clustering, different mechanisms](https://raw.githubusercontent.com/djeada/Statistics-Notes/refs/heads/main/assets/spatial_statistics/point_processes/02_intensity_vs_interaction.png)
-
-#### Main lesson
-
-A clustered-looking map does not by itself show attraction among events. First model or otherwise account for $\lambda(s)$. This is the point-process analogue of separating a spatial mean trend from residual dependence in geostatistics.
-
-## The homogeneous Poisson process
-
-The homogeneous Poisson point process is the standard reference model for **complete spatial randomness (CSR)** under homogeneous intensity. It has three key properties.
-
-### Poisson counts
-
-For a region $B$,
-
-$$
-N(B)
-\sim
-\mathrm{Poisson}(\lambda|B|).
-$$
-
-### Independent disjoint counts
-
-If
-
-$$
-B_1\cap B_2=\varnothing,
-$$
-
-then $N(B_1)$ and $N(B_2)$ are independent.
-
-### Uniform locations conditional on the count
-
-Conditional on
-
-$$
-N(W)=n,
-$$
-
-the $n$ event locations are independent and uniformly distributed over $W$.
-
-### Poisson count calculation
-
-For
-
-$$
-N(B)\sim\mathrm{Poisson}(\mu),
-$$
-
-the probability of exactly $k$ events is
-
-$$
-P[N(B)=k] = e^{-\mu} \frac{\mu^k}{k!}.
-$$
-
-For a homogeneous Poisson process,
-
-$$
-\mu=\lambda|B|.
-$$
-
-#### Worked example
-
-Use
-
-$$
-\lambda=0.2
-$$
-
-and
-
-$$
-|B|=12.
-$$
-
-Then
-
-$$
-\mu=0.2(12)=2.4.
-$$
-
-What is the probability of observing exactly 3 events?
-
-$$
-P[N(B)=3] = e^{-2.4} \frac{2.4^3}{3!}.
-$$
-
-Now
-
-$$
-2.4^3=13.824
-$$
-
-and
-
-$$
-3!=6.
-$$
-
-Therefore
-
-$$
-P[N(B)=3] = e^{-2.4} \frac{13.824}{6}.
-$$
-
-Because
-
-$$
-e^{-2.4}\approx0.09072,
-$$
-
-we obtain
-
-$$
-P[N(B)=3]
-\approx
-0.09072(2.304)
-$$
-
-$$
-\boxed{
-P[N(B)=3]\approx0.209
-}.
-$$
-
-So under this model there is about a 20.9% chance of exactly 3 events in the region.
-
-### Unconditional Poisson simulation versus fixed-count simulation
-
-This distinction is subtle but important.
-
-#### Full homogeneous Poisson-process simulation
-
-First draw
-
-$$
-N(W)
-\sim
-\mathrm{Poisson}(\lambda|W|).
-$$
-
-Then, conditional on that random count, draw all event locations independently and uniformly over $W$. Both the total count and the event positions are random.
-
-#### Fixed-count uniform simulation
-
-Suppose instead we decide first that
-
-$$
-n=50
-$$
-
-and then draw exactly 50 independent uniform locations. That simulation has the same distribution of locations as a homogeneous Poisson process **conditional on**
-
-$$
-N(W)=50.
-$$
-
-But the count is no longer random. Conditional on $N(W)=n$, the count in a subregion $B$ is Binomial$(n,|B|/|W|)$ under uniform sampling. Its variance is $np_B(1-p_B)$, where $p_B=|B|/|W|$. Counts in disjoint subregions are then negatively related because they share the fixed total. In an unconditional Poisson process, those disjoint counts are independent Poisson variables. Fixed-count simulation therefore preserves conditional location randomness but deliberately removes one component of count variability.
-
-![Unconditional and conditional CSR](https://raw.githubusercontent.com/djeada/Statistics-Notes/refs/heads/main/assets/spatial_statistics/point_processes/03_poisson_count_vs_fixed_count.png)
-
-#### Why does this distinction matter?
-
-If the observed count is treated as fixed by the study design, conditioning on $n$ can be appropriate. If variability in the total count is scientifically relevant, an unconditional Poisson simulation better represents the full model.
-
-### Deriving the Poisson Point-Pattern Likelihood
-
-Partition W into sufficiently small cells with areas $\Delta A_j$. Under a Poisson model with locally almost constant intensity, the chance that a cell contains no event is approximately $e^{-\lambda(s_j)\Delta A_j}$, while the chance of one is approximately $\lambda(s_j)\Delta A_j e^{-\lambda(s_j)\Delta A_j}$. Counts in disjoint cells are independent.
-
-Multiplying those probabilities across cells and letting their sizes shrink gives, up to a factor independent of the intensity parameters,
-
-$$
-L(\theta)\propto
-\exp\left[-\int_W\lambda_\theta(s)\,ds\right]
-\prod_{i=1}^n\lambda_\theta(s_i).
-$$
-
-Thus
-
-$$
-\ell(\theta)=\sum_{i=1}^n\log\lambda_\theta(s_i)
--\int_W\lambda_\theta(s)\,ds+\text{constant}.
-$$
-
-The sum rewards intensity at observed events. The integral penalizes predicted events over the whole observed window, including empty parts. Omitting it would let a model increase intensity everywhere without limit. For constant intensity, differentiating $n\log\lambda-\lambda|W|$ yields $\hat\lambda=n/|W|$ when $n>0$, explaining the estimator used above. If no events are observed, the homogeneous likelihood is maximized at the boundary $\lambda=0$ when that boundary is allowed.
-
-For a varying intensity, write $\Lambda_W=\int_W\lambda(s)\,ds$. Conditional on the count, locations have density $f(s)=\lambda(s)/\Lambda_W$. If half of a 100-unit window has intensity 0.1 and the other half intensity 0.3, expected counts are five and 15. Conditional on an event in the window, its probability of being in the higher-intensity half is $15/20=0.75$, even though the halves have equal area.
-
-If $\lambda_\theta(s)=a\,g_\eta(s)$, conditioning on the count cancels the scale a from the location density. Conditional locations can inform the shape parameters $\eta$, while total-count information is needed to estimate the overall scale from this pattern. “Uniform locations” is therefore a property of homogeneous conditional Poisson sampling, rather than a general instruction for simulating every fitted point-process model.
-
-## Nearest-neighbor distance
-
-For each event, calculate the distance to its nearest other event. For event $i$,
-
-$$
-d_i = \min_{j\neq i} \|s_i-s_j\|.
-$$
-
-Nearest-neighbor distances summarize short-range spacing. Small nearest-neighbor distances suggest that events often have close companions. Large nearest-neighbor distances (relative to the CSR expectation $\frac{1}{2\sqrt\lambda}$) suggest regular spacing or inhibition.
-
-### The theoretical nearest-neighbor distribution under CSR
-
-For a homogeneous planar Poisson process on an unbounded region,
-
-$$
-G(r) = P(\text{nearest-neighbor distance}\le r )
-$$
-
-is
-
-$$
-\boxed{ G(r) = 1-e^{-\lambda\pi r^2} }.
-$$
-
-#### Why this formula appears
-
-For the nearest neighbor to be farther than $r$, there must be no other event within a disk of radius $r$ around a typical event. The area of that disk is $\pi r^2$. Under a homogeneous Poisson process, the expected number of events in that disk is $\lambda\pi r^2$. The probability of zero events is
-
-$$
-e^{-\lambda\pi r^2}.
-$$
-
-Therefore
-
-$$
-P(D>r) = e^{-\lambda\pi r^2}.
-$$
-
-Hence
-
-$$
-P(D\le r) = 1-e^{-\lambda\pi r^2}.
-$$
-
-The disk is centered on a typical existing event and excludes that event itself. For a Poisson process, conditioning on this event leaves the other events distributed as the original process, which justifies using the zero-count Poisson probability. This property is special to the Poisson reference. Integrating its survival function also gives $E[D]=\int_0^\infty e^{-\lambda\pi r^2}\,dr=1/(2\sqrt\lambda)$. A distance from a randomly chosen empty location has the same distribution for Poisson processes, but need not do so for a general clustered or inhibited process.
-
-### Numerical nearest-neighbor example
-
-Suppose
-
-$$
-\lambda=0.08
-$$
-
-events per square unit. What is the probability that the nearest neighbor is within
-
-$$
-r=2
-$$
-
-units? Use
-
-$$
-G(2) = 1-e^{-0.08\pi(2^2)}.
-$$
-
-Because
-
-$$
-2^2=4,
-$$
-
-$$
-0.08\pi(4) = 0.32\pi \approx1.0053.
-$$
-
-Therefore
-
-$$
-G(2) = 1-e^{-1.0053}.
-$$
-
-Since
-
-$$
-e^{-1.0053} \approx0.366,
-$$
-
-we get
-
-$$
-\boxed{
-G(2)\approx0.634
-}.
-$$
-
-Interpretation:
-
-> Under homogeneous CSR with intensity 0.08, about 63.4% of events are expected to have their nearest neighbor within 2 distance units.
-
-![Nearest-neighbor distribution](https://raw.githubusercontent.com/djeada/Statistics-Notes/refs/heads/main/assets/spatial_statistics/point_processes/04_nearest_neighbor_G.png)
-
-### Boundary effects in nearest-neighbor calculations
-
-The theoretical formula
-
-$$
-G(r)=1-e^{-\lambda\pi r^2}
-$$
-
-assumes an unbounded plane. Real studies use finite observation windows. An event near the boundary has part of its surrounding neighborhood outside the observed region. A potential nearest neighbor just outside the window would not be observed. Naive nearest-neighbor summaries can therefore be distorted near boundaries. Possible responses include:
-
-- border correction;
-- toroidal corrections in some simulation settings;
-- model-based edge corrections;
-- restricting interpretation to short distances relative to the window.
-
-## Ripley's K function
-
-Ripley's $K$ function summarizes point-pattern structure over a range of distances. For a stationary process with intensity $\lambda$,
-
-$$
-K(r) =
-\frac{1}{\lambda}
-E[
-\text{number of additional events within distance }r
-\text{ of a typical event}
-].
-$$
-
-This definition addresses the question:
-
-> After adjusting for overall event density, how many neighboring events are found within distance $r$ of a typical event?
-
-### CSR benchmark for Ripley's K
-
-Under homogeneous complete spatial randomness in two dimensions,
-
-$$
-\boxed{
-K_{\mathrm{CSR}}(r)=\pi r^2
-}.
-$$
-
-This equals the area of a circle of radius $r$. Why? Under CSR, the expected number of other events inside a radius-$r$ disk is $\lambda\pi r^2$. Dividing by $\lambda$ gives
-
-$$
-K(r) =
-\pi r^2.
-$$
-
-### Interpreting K
-
-Compare an observed or estimated $\hat K(r)$ with $\pi r^2$. Broadly:
-
-$$
-\hat K(r)>\pi r^2
-$$
-
-suggests more nearby event pairs than expected under CSR. This is consistent with clustering over distances up to $r$. Conversely,
-
-$$
-\hat K(r)<\pi r^2
-$$
+![Three maps with 90 trees each: plot 1 shows small groups and gaps, plot 2 distinct groups with large empty areas, plot 3 an even spread](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/spatial_statistics/point_processes_patterns.svg)
 
-suggests fewer nearby pairs than expected. This is consistent with inhibition or regular spacing over distances up to $r$. The interpretation is **scale dependent**. A process might be:
+On one of the plots the trees stand where pure chance has put them. Which one? Most people hesitate between plot 1, which seems to have little groups, and plot 3, which looks so even. This note gives the forester better tools than the eye. (The answer is plot 1. All plots are made up, so we know.)
 
-- inhibited below 1 m;
-- approximately CSR around 3 m;
-- clustered around 10 m.
+In [geostatistics](https://github.com/djeada/Statistics-Notes/blob/main/notes/spatial_statistics/geostatistics.md) the places are chosen and a value is measured at each. Here the places themselves are the result, and so is their number. Trees, nests, lightning strikes, shops and cases of a disease are data of this kind. We call the random set of places a *point process*.
 
-For this reason, $K$ is examined as a curve rather than at a single distance.
+Such a map means nothing without its frame, the *window* $W$ that has been searched. That no tree stands in a corner is information, but only if somebody has looked there. So record the border of the window along with the points.
 
-### A simple empirical K calculation
+## What chance looks like
 
-Ignoring edge correction for the moment, a common estimator for a window of area $A$ is
+How many trees do we expect in a region $B$? The *intensity* $\lambda$ is the expected number per unit of area. If it is the same everywhere, a region of the area $|B|$ holds $\lambda|B|$ trees on average. The natural estimate is the number of points divided by the area, here $\hat\lambda=90/10{,}000=0.009$ trees per square meter.
 
-$$
-\hat K(r) =
-\frac{A}{n(n-1)}
-\sum_{i=1}^n
-\sum_{j\neq i}
-I(d_{ij}\le r).
-$$
-
-Here:
-
-- $A=|W|$;
-- $n$ is the number of observed events;
-- $d_{ij}$ is the distance between events $i$ and $j$;
-- $I(\cdot)$ equals 1 when the statement is true and 0 otherwise.
-
-#### Worked example
-
-Suppose:
-
-$$
-A=100,
-$$
-
-$$
-n=5,
-$$
-
-and at distance
-
-$$
-r=3
-$$
-
-there are 3 unordered event pairs within distance 3. Because the double sum counts each pair twice, $(i,j)$ and $(j,i)$, 3 unordered pairs become $6$ ordered pairs. Therefore
-
-$$
-\hat K(3) =
-\frac{100}{5(4)}(6).
-$$
-
-Since
-
-$$
-5(4)=20,
-$$
-
-$$
-\hat K(3) =
-\frac{100}{20}(6) = 5(6)
-$$
-
-$$
-\boxed{
-\hat K(3)=30
-}.
-$$
-
-Under CSR,
-
-$$
-K_{\mathrm{CSR}}(3) = \pi(3^2) = 9\pi \approx28.27.
-$$
-
-Thus
-
-$$
-30>28.27.
-$$
-
-This small difference suggests slightly more nearby pairs than expected under CSR at that scale, but the calculation alone does not establish statistically significant clustering.
-
-### K is cumulative
-
-A key feature of Ripley's $K$ function is that it is cumulative. If
-
-$$
-r=10,
-$$
-
-the count includes all neighbors at distances
-
-$$
-0<d\le10.
-$$
-
-Therefore nearby-pair information from shorter distances contributes to every larger value of $K(r)$. As a result, nearby points on a $K$ curve are strongly dependent. Each radius should not be interpreted as an independent statistical test.
-
-### Edge effects in K
-
-Consider an event near the left boundary of a rectangular study window. A circle of radius $r$ around the event extends partly outside the observed window. If only visible neighbors are counted, possible neighbors in the unobserved part of the circle are missed. Ignoring this typically biases estimated pair counts downward.
-
-![Edge effect](https://raw.githubusercontent.com/djeada/Statistics-Notes/refs/heads/main/assets/spatial_statistics/point_processes/05_edge_effect.png)
-
-Common corrections include:
-
-- border or guard-zone correction;
-- translation correction;
-- isotropic correction.
-
-No correction can recover information that was never observed. Edge correction adjusts the contribution of available information under assumptions about the observation process.
-
-### Simple border correction
-
-A simple border method uses only points at least distance $r$ from the window boundary as focal points. Suppose the study window is
-
-$$
-[0,10]\times[0,10].
-$$
-
-At radius
-
-$$
-r=2,
-$$
-
-a point at $(1,5)$ is only 1 unit from the left boundary. It is excluded as a focal point for that radius. A point at $(5,5)$ is more than 2 units from every boundary and can be retained.
-
-#### Tradeoff
-
-Border correction reduces edge bias but also discards information. At large $r$, very few interior focal points may remain. For this reason, $K(r)$ should not be evaluated at arbitrarily large radii relative to the study window.
-
-### L transformation
-
-Because
-
-$$
-K_{\mathrm{CSR}}(r)=\pi r^2,
-$$
-
-the CSR curve is nonlinear. A common transformation is
-
-$$
-L(r) =
-\sqrt{
-\frac{K(r)}{\pi}
-}.
-$$
-
-Under CSR,
-
-$$
-L(r)=r.
-$$
-
-Another common display is
-
-$$
-L(r)-r.
-$$
-
-Then the CSR benchmark becomes a horizontal zero line. Broadly:
-
-- positive $L(r)-r$: clustering;
-- negative $L(r)-r$: inhibition.
-
-This transformation makes departures from CSR easier to visualize, but simulation-based uncertainty is still needed.
-
-### Pair Correlation Explains Why K Is Cumulative
-
-For a stationary isotropic process, the pair-correlation function g(r) compares the density of pairs at separation r with the density under independent Poisson placement at the same intensity. Around a typical event, an annulus of radius r and small width $dr$ has area approximately $2\pi r\,dr$. Its expected additional-event count is $\lambda g(r)2\pi r\,dr$.
-
-Integrating those annuli and dividing by intensity gives
-
-$$
-K(r)=\int_0^r2\pi t\,g(t)\,dt,
-\qquad
-g(r)=\frac{K'(r)}{2\pi r}\quad(r>0)
-$$
-
-when the derivative exists. Poisson placement has $g(r)=1$, recovering $K(r)=\pi r^2$. An excess of pairs at short distances enters every later value of K because it remains part of the cumulative integral. Consequently K above the Poisson curve at 10 m does not establish a new interaction specifically at 10 m. A short-distance excess can explain the difference.
-
-Estimating g requires a local distance-band or smoothing choice and is noisier than estimating a cumulative K curve. The two summaries trade local distance resolution against averaging. Neither supplies a mechanism without an intensity model and an appropriate reference distribution. The cluster example below gives a process for which this cumulative effect can be calculated explicitly.
-
-### A Translation Edge Weight Can Be Calculated from Window Overlap
-
-For a rectangular window of width L and height H, the overlap between W and its translation by displacement $(\Delta x,\Delta y)$ has area
-
-$$
-A_{\mathrm{overlap}}=(L-|\Delta x|)_+(H-|\Delta y|)_+,
-$$
-
-where $(v)_+=\max(v,0)$. Only that overlap permits both ends of a pair with this displacement to be observed. A translation correction therefore weights an observed ordered pair by $|W|/A_{\mathrm{overlap}}$.
-
-In a $10\times10$ window, displacement $(3,4)$ leaves overlap $7\times6=42$. Its pair weight is $100/42\approx2.381$, compared with one in the uncorrected count. Pairs whose displacement is difficult to observe receive more weight. One finite-count normalization consistent with the earlier estimator is
-
-$$
-\hat K_{\mathrm{trans}}(r)
-=\frac{|W|}{n(n-1)}
-\sum_{i\ne j}
-\frac{|W|}{A_{\mathrm{overlap}}(s_i-s_j)}
-\mathbf1(d_{ij}\leq r).
-$$
-
-Some implementations use a different finite-count intensity normalization, which should be checked before comparing small-sample outputs. At large displacements, overlaps can become tiny and individual weights large, increasing variance. Edge correction represents missing pair opportunities under stationarity; it does not make arbitrary long-distance summaries stable or repair a wrong observation window. The [spatstat K documentation](https://search.r-project.org/CRAN/refmans/spatstat.explore/html/Kest.html) describes the available translation, border, and isotropic corrections.
-
-## Monte Carlo envelopes
-
-A common point-process diagnostic compares an observed summary function with simulations from a reference model. For example, to assess homogeneous CSR:
-
-1. estimate or specify $\lambda$;
-2. simulate many CSR patterns in the same window;
-3. calculate $K(r)$ for each simulation;
-4. calculate the observed $K(r)$;
-5. compare the observed curve with the simulated curves.
-
-For each radius, one can calculate lower and upper simulated quantiles. These bounds form a **pointwise Monte Carlo envelope**.
-
-![Monte Carlo envelope](https://raw.githubusercontent.com/djeada/Statistics-Notes/refs/heads/main/assets/spatial_statistics/point_processes/06_monte_carlo_envelope.png)
-
-### What is the envelope calculating?
-
-Suppose we generate
-
-$$
-M=199
-$$
-
-simulated patterns. At radius
-
-$$
-r=2,
-$$
-
-we obtain 199 simulated values $\hat K_1(2),\ldots,\hat K_{199}(2)$. A 95% pointwise envelope can be approximated using the 2.5% and 97.5% quantiles of those simulated values. The same is done separately for every radius.
-
-### Pointwise is not the same as global
-
-This distinction is important. A 95% pointwise envelope controls the simulated range **separately at each radius**. When many radii are examined, an observed curve may leave the envelope somewhere simply by chance. Therefore a pointwise envelope is not automatically a 5% global test over the entire curve. Formal global-envelope methods handle the multiple-distance problem more carefully.
-
-If reference parameters are estimated from the observed pattern, simulating from the fitted model does not by itself provide exact composite-null calibration. Re-estimation within simulations or a calibrated global-envelope method may be required, depending on the statistic and test. The direction of any size distortion is method dependent; it should not be assumed always conservative. Conditioning on the observed count provides another specific null for homogeneous Poisson locations, with count variation intentionally excluded. For introductory analysis, pointwise envelopes remain useful exploratory diagnostics when their limitations are stated clearly.
-
-### The reference model must match the scientific question
-
-A CSR envelope is meaningful only when homogeneous CSR is a scientifically plausible reference model. Suppose event intensity clearly increases with population density. Then homogeneous CSR is already wrong at the first-order level. Comparing such a pattern with homogeneous CSR may simply rediscover the known intensity gradient. A better reference process might be an inhomogeneous Poisson process with fitted intensity $\hat\lambda(s)$. Simulation can then address the question:
-
-> Is there extra spatial interaction beyond what the fitted intensity explains?
-
-## Cluster processes
+The model of pure chance is the *homogeneous Poisson process*, also called complete spatial randomness. The number of trees in $B$, written $N(B)$, follows a [Poisson distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/discrete/poisson_distribution.md) with the mean $\lambda|B|$, and the numbers in regions that do not overlap are independent. One tree tells nothing about the next.
 
-Some point patterns still show clustering after first-order intensity has been modeled. A common model is the **Thomas process**. One construction is:
+If we know that $W$ contains exactly $n$ trees, each of them lies anywhere in $W$ with equal probability, independently of the others. That is how plot 1 was made: 90 uniform points. Note the difference. In the full process the number varies from plot to plot. With $n$ fixed, the counts in two halves of the plot are no longer independent, since what one half has the other must lack. We shall compare with plots that also have 90 trees. This asks whether the *arrangement* is random and leaves the number aside.
 
-1. simulate parent points from a Poisson process;
-2. each parent produces a Poisson number of offspring;
-3. offspring are displaced from the parent;
-4. Gaussian displacement is often used;
-5. only the offspring may be observed.
+A first test needs only counting. Divide plot 2 into 100 squares of 10 by 10 m. A square should hold 0.9 trees on average, so it should be empty with probability $e^{-0.9}=0.41$, and so on:
 
-The parent points may be latent. If parents can lie outside the observation window but produce offspring inside it, simulate parents over an expanded region and retain offspring in the target window. Generating parents only inside the window can artificially reduce offspring density near its boundary. The expansion should reflect the displacement distribution, and Gaussian displacements have no exact finite cutoff, so a chosen buffer is an approximation to document.
+| Trees in the square | 0 | 1 | 2 | 3 | 4 or more |
+|---|---:|---:|---:|---:|---:|
+| Expected number of squares | 40.7 | 36.6 | 16.5 | 4.9 | 1.3 |
+| Plot 2 | 55 | 19 | 14 | 7 | 5 |
 
-![CSR, clustered, and inhibited patterns](https://raw.githubusercontent.com/djeada/Statistics-Notes/refs/heads/main/assets/spatial_statistics/point_processes/07_process_types.png)
+There are too many empty squares and too many full ones. The variance of the counts is 1.57, while a Poisson distribution has a variance equal to its mean, 0.9. But the squares are arbitrary. Their size decides what can be seen, and it does not matter to the count whether two full squares are neighbors. It is better to look at distances between the trees.
 
-### Scientific interpretation
+## The nearest neighbor
 
-A Thomas process is plausible when observed events arise around underlying cluster centers. Examples might include:
+Take a tree and ask how far its nearest neighbor is. Under pure chance this has a simple answer. The nearest neighbor is farther away than $r$ if the disk of radius $r$ around our tree contains no other tree. The disk has the area $\pi r^2$, and the number of others in it is a Poisson variable with the mean $\lambda\pi r^2$. It is zero with probability $e^{-\lambda\pi r^2}$. So the distance $D$ has the distribution function
 
-- plants dispersed around parent plants;
-- disease cases around local transmission sources;
-- animal locations around resource patches.
-
-### A Thomas Process Produces a Long-Lasting K Excess from Short Clusters
-
-Let parent points follow a homogeneous Poisson process with intensity $\kappa$. Each parent independently produces a Poisson number of offspring with mean m. Displace offspring independently from their parent by a two-dimensional normal vector with covariance $\sigma^2I$. The observed offspring intensity is $\lambda=\kappa m$.
-
-Two offspring from different parents contribute the baseline pair density. Two from the same parent have a displacement difference distributed as $N(0,2\sigma^2I)$, whose density at a displacement of length r is $(4\pi\sigma^2)^{-1}e^{-r^2/(4\sigma^2)}$. This is a density per unit area in displacement space, rather than the density of the scalar distance.
-
-For a Poisson offspring count M with mean m, $E[M(M-1)]=m^2$ is the expected number of ordered pairs from one parent. The same-parent contribution to pair density is therefore $\kappa m^2$ times the displacement density. Dividing by the baseline $\lambda^2=\kappa^2m^2$ gives
-
-$$
-g(r)=1+\frac{1}{4\pi\kappa\sigma^2}
-e^{-r^2/(4\sigma^2)}.
-$$
-
-The mean offspring number cancels from this normalized excess, while the parent intensity and displacement scale remain. Integrating the excess through the annulus formula yields
-
-$$
-K(r)=\pi r^2+
-\frac1\kappa\left(1-e^{-r^2/(4\sigma^2)}\right).
-$$
-
-For $\kappa=0.1$, $m=2$, and $\sigma=0.5$, the event intensity is 0.2. At radius two, $g(2)\approx1.0583$ and $K(2)\approx22.3832$, compared with the Poisson value $4\pi\approx12.5664$. By radius four, g is approximately $1.00000036$, essentially its baseline, but K still exceeds $16\pi$ by almost ten. That persistent K difference accumulates the short-range same-parent pairs; it does not imply substantial additional pair interaction at radius four.
-
-The construction supplies a plausible clustering mechanism, but fitting its summary curve cannot prove that literal biological parents or transmission sources generated an observed pattern. Other cluster mechanisms can produce similar second-order structure. The value of the example is that it connects a specified process, a pair-density calculation, and the cumulative summary in one model.
-
-## Inhibitory processes
-
-Some processes exhibit inhibition or repulsion rather than clustering. Examples include:
-
-- territorial nests;
-- trees competing strongly for space;
-- facilities subject to minimum-separation rules;
-- hard physical exclusion zones.
-
-A hard-core model imposes a minimum inter-event distance
-
-$$
-h>0.
-$$
-
-Then no pair can satisfy
-
-$$
-d_{ij}<h.
-$$
-
-This produces more regular spacing at short distances. More general Gibbs processes can represent softer forms of attraction or repulsion.
-
-### A simple inhibition calculation
-
-Suppose a hard-core model has minimum distance
-
 $$
-h=2.
+G(r)=P(D\leq r)=1-e^{-\lambda\pi r^2},
 $$
 
-Consider two proposed event locations:
+and its expected value is $E[D]=\int_0^\infty e^{-\lambda\pi r^2}dr=1/(2\sqrt\lambda)$. For our plots this is $1/(2\sqrt{0.009})=5.27$ m. Within 3 m we expect $G(3)=0.225$ of the trees to have a neighbor, about 20 of 90.
 
-$$
-s_1=(3,4),
-$$
+![Share of trees with a neighbor within r: plot 2 rises above the band of simulated random plots, plot 3 stays at zero up to 6 m](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/spatial_statistics/point_processes_nearest.svg)
 
-$$
-s_2=(4,5).
-$$
+In plot 2 there are 37 instead of 20. In plot 3 there is none. No tree there has a neighbor within 6 m. That is how plot 3 was made: a new tree was rejected if it came closer than 6 m to an earlier one. Territorial birds and plants that shade each other give such patterns.
 
-Their distance is
+The mean distance in plot 2 is 4.42 m. The formula says 5.27, but that is not quite the right number to compare with. A tree near the border may have its nearest neighbor outside, where nobody looked, and then a farther one is taken for the nearest. We simulated 9999 random plots with 90 trees in the same window. Their mean distance was 5.52 m on average, with a standard deviation of 0.33 m, and only 6 of them had one as small as plot 2. Simulated plots suffer from the same border, so the comparison is fair without any correction.
 
-$$
-d = \sqrt{(4-3)^2+(5-4)^2} = \sqrt{1+1} = \sqrt2 \approx1.414.
-$$
+## Counting neighbors at every distance
 
-Because
+The nearest neighbor sees only the closest tree. Ripley's function $K$ counts all of them:
 
 $$
-1.414<2,
+\lambda K(r)=E[\text{number of other trees within }r\text{ of a typical tree}] .
 $$
-
-the pair violates the hard-core constraint. Both events cannot occur together in a pattern that satisfies this hard-core model.
-
-## Inhomogeneous Poisson processes
 
-A Poisson process need not be homogeneous. For an inhomogeneous Poisson process:
+Under pure chance this number is $\lambda\pi r^2$, hence $K(r)=\pi r^2$. A larger value means more company than chance would give, which is called *clustering*. A smaller one means *inhibition*. Since it is hard to see a deviation from a parabola, one usually draws
 
 $$
-N(B)
-\sim
-\mathrm{Poisson}
-\left(
-\int_B\lambda(s)\,ds
-\right),
+L(r)-r\qquad\text{with}\qquad L(r)=\sqrt{K(r)/\pi},
 $$
 
-and counts in disjoint regions are independent for a specified deterministic intensity. Conditional on a total of $n$ events in $W$, the locations are independently distributed with density $f(s)=\lambda(s)/\Lambda_W$, where $\Lambda_W=\int_W\lambda(s)\,ds$. Thus uniform conditional locations are a special case of constant intensity, not a property of every Poisson process. This matters because an inhomogeneous Poisson pattern can look highly clustered. The visual clustering comes from variation in $\lambda(s)$ rather than event-to-event attraction.
-
-### Example of an intensity model with a covariate
-
-Suppose event intensity depends on population density $x(s)$:
-
-$$
-\log\lambda(s) = \beta_0+\beta_1x(s).
-$$
+which is zero under pure chance.
 
-Let
+To estimate $K$, count the pairs. Let us do it by hand for five trees in a plot of 10 by 10 m, at (1.2, 3.0), (2.5, 7.1), (4.8, 4.4), (6.3, 8.2) and (8.1, 2.7). Of the ten pairs, four are closer than 4 m: 1 and 3 with 3.86 m, 2 and 3 with 3.55 m, 2 and 4 with 3.96 m, 3 and 5 with 3.71 m. Seen from each tree, these are 8 neighbors for 5 trees. Divide by the 5 trees and by the intensity of the others, $4/100$:
 
 $$
-\beta_0=-2
+\hat K(4)=\frac{100}{5\cdot4}\cdot8=40 .
 $$
-
-and
 
-$$
-\beta_1=0.03.
-$$
+Chance gives $\pi\cdot4^2=50.3$. So there are too few neighbors, it seems.
 
-At a location with population covariate
+![Left: the disk of radius 4 m around tree 1 reaches out of the plot, where nobody looked. Right: a pair with the step from tree 1 to tree 3 can only start in 55 of the 100 square meters](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/spatial_statistics/point_processes_edges.svg)
 
-$$
-x=20,
-$$
+But a good part of the disk around tree 1 lies outside the plot. Neighbors there are missed, and the count is too low. The *translation correction* repairs this on average. The step from tree 1 to tree 3 is 3.6 m to the east and 1.4 m to the north. A pair with this step fits into the plot only if it starts in the colored part of the right panel, which has $(10-3.6)(10-1.4)=55.04$ of the 100 m². We see only that share of such pairs, so each one we do see counts $100/55.04=1.82$ times. The other three pairs get the weights 1.78, 1.81 and 1.80. Now
 
 $$
-\log\lambda = -2+0.03(20) = -1.4.
+\hat K(4)=\frac{100}{5\cdot4}\cdot2(1.82+1.78+1.81+1.80)=72.1 .
 $$
 
-So
+The correction has turned "too few" into "too many".
 
-$$
-\lambda = e^{-1.4} \approx0.247.
-$$
+```python
+import numpy as np
 
-At
+trees = np.array([[1.2, 3.0], [2.5, 7.1], [4.8, 4.4], [6.3, 8.2], [8.1, 2.7]])
+i, j = np.triu_indices(5, 1)
+step = np.abs(trees[i] - trees[j])
+near = np.hypot(*step.T) <= 4
+weight = 100 / np.prod(10 - step, axis=1)
+print(100 / 20 * 2 * near.sum(), 100 / 20 * 2 * weight[near].sum())   # 40.0 72.06
+```
 
-$$
-x=60,
-$$
+Neither number says much about the wood, of course. At $r=3.5$ m the estimate is still 0. With five trees everything hangs on a few pairs. And at distances comparable to the plot the weights become huge, so one rarely goes beyond a quarter of its side. Another correction, the border method, simply uses as centers only trees that are at least $r$ away from the border. It is easier to explain and throws more data away.
 
-$$
-\log\lambda = -2+0.03(60) = -0.2,
-$$
+## Is it more than chance?
 
-so
+For the large plots we compare the curve with those of 999 simulated random plots.
 
-$$
-\lambda = e^{-0.2} \approx0.819.
-$$
+![L(r) minus r for the three plots: plot 1 stays near zero, plot 2 rises to 3.5 m at a distance of about 10 m and leaves the band, plot 3 falls far below it at short distances](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/spatial_statistics/point_processes_envelope.svg)
 
-The second location therefore has much higher expected event density even without interaction.
+The gray area contains, for each distance separately, the middle 95% of the simulated values. It is tempting to call every excursion from it significant. But we look at 50 distances at once. In a second set of 2000 simulated random plots, 44% left the gray area somewhere. This is the problem of [multiple comparisons](https://github.com/djeada/Statistics-Notes/blob/main/notes/hypothesis_testing_and_confidence_intervals/multiple_comparisons.md) again.
 
-### A Random Intensity Creates Overdispersion without Conditional Interaction
+One way out is to judge the curve as a whole. Take its largest distance from the average of the simulated curves, and find out how often a random plot reaches as much. The dashed lines are drawn such that 95% of the random plots stay between them *everywhere*. They lie 1.66 m above and below that average. Plot 2 deviates by up to 3.5 m, more than all 999 random plots, so its p-value is $1/1000$. Plot 1 stays well inside.
 
-A Cox process first draws a random intensity surface and then draws a Poisson process conditional on that surface. For a region B, let $\Lambda_B$ be the random integrated intensity. Conditional on it, $N(B)$ has mean and variance $\Lambda_B$. The laws of total expectation and total variance give
+At which distance do the trees of plot 2 gather? Not at every distance at which the curve is high. $K(r)$ counts all neighbors *up to* $r$, so an excess at 5 m remains in the sum at 10 and 20 m. We know how plot 2 was made. Unseen seed trees stand at random, with the intensity $\kappa=0.003$ per m². Each has a Poisson number of young trees around it, scattered normally with the standard deviation $\sigma=4$ m in both directions. For this *Thomas process*
 
 $$
-E[N(B)]=E[\Lambda_B],
-\qquad
-\mathrm{Var}(N(B))=E[\Lambda_B]+\mathrm{Var}(\Lambda_B).
+K(r)=\pi r^2+\frac1\kappa\Bigl(1-e^{-r^2/(4\sigma^2)}\Bigr) .
 $$
 
-For a numerical example, suppose the integrated intensity of a region is two or ten with equal probability. Then $E[\Lambda_B]=6$ and $\mathrm{Var}(\Lambda_B)=16$, so the marginal count variance is 22. A single Poisson model with the same mean six would have variance six. Averaging over the unobserved low- and high-intensity states produces the extra variation.
+The first term counts the trees of other families, which are placed by chance. The second counts the siblings. A young tree has on average as many of them as a family has members, and this number cancels when we divide by $\lambda$. Two siblings are apart by the difference of two normal steps, with the variance $2\sigma^2$ in each direction, and such a distance is below $r$ with probability $1-e^{-r^2/(4\sigma^2)}$. At 20 m there are practically no new siblings to be found, and yet $K$ is 1589 instead of 1257 m². To see *where* the extra neighbors are, use the slope of $K$. The *pair correlation* $g(r)=K'(r)/(2\pi r)$ counts neighbors at the distance $r$ and not up to it. It is 1 under pure chance. For our Thomas process it is 1.35 at 10 m and 1.003 at 20 m. Estimated from data, it is noisier than $K$, as slopes always are.
 
-The additional variance is caused by variation in the latent environment. Counts in separate regions can also be correlated because their integrated intensities share that environment. Conditional Poisson independence therefore need not imply marginal independence after the intensity surface is averaged out.
+## Family or good soil?
 
-For example, a favorable habitat patch can raise event intensity for all locations in that patch. Observing one event then provides information that local intensity may be high, making additional nearby events more likely in the marginal model, even without direct attraction between events. This differs from a fixed inhomogeneous Poisson intensity, where the spatial variation is specified rather than random across realizations. Interpreting overdispersion requires comparable exposure and an explicit account of which variation is conditioned on.
+Plot 2 is not the result of trees falling anywhere. Does it follow that beeches attract each other? Look at a fourth plot, again with 90 trees.
 
-## Marked point processes
+![Plots 2 and 4 with their curves: against equal density both leave the band; against a fitted gradient plot 4 lies inside and plot 2 still outside](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/spatial_statistics/point_processes_gradient.svg)
 
-Events can carry additional attributes called **marks**. Examples include:
+Its curve leaves the gray band even further than that of plot 2. But here no tree knows about any other. We placed them independently, only with a density that falls from west to east, perhaps because the soil gets drier. This is an *inhomogeneous* Poisson process with an intensity $\lambda(s)$ that depends on the place $s$. The expected number in $B$ is then $\int_B\lambda(s)ds$. Where many trees are expected, trees have many neighbors, and this is all that $K$ has noticed.
 
-- tree species;
-- tree diameter;
-- earthquake magnitude;
-- disease severity;
-- incident category;
-- store type.
+So the first question is always whether the density varies, and the second whether the trees are closer than this density explains. It is the same order as with trend and dependence in geostatistics. Let us fit the intensity $\lambda(s)=ae^{-bx/100}$, where $x$ is the distance from the western edge in meters. The likelihood of a Poisson process follows from cutting the window into tiny cells with the area $\Delta$. A cell is empty with probability $e^{-\lambda(s)\Delta}$, and it contains one tree with probability $\lambda(s)\Delta e^{-\lambda(s)\Delta}$. Multiply over all cells and take the logarithm:
 
-The marked pattern can be written
-
 $$
-\{(s_i,m_i)\}_{i=1}^n,
+\ell=\sum_{i=1}^n\log\lambda(s_i)-\int_W\lambda(s)ds+\text{constant} .
 $$
-
-where $m_i$ is the mark attached to event $i$.
-
-![Marked point pattern](https://raw.githubusercontent.com/djeada/Statistics-Notes/refs/heads/main/assets/spatial_statistics/point_processes/08_marked_pattern.png)
-
-### Point pattern versus mark dependence
-
-These two questions should be kept separate.
-
-#### Are the event locations clustered?
-
-This concerns the point process itself. Examples of tools:
-
-- intensity;
-- nearest-neighbor functions;
-- $K$ functions;
-- point-process models.
-
-#### Are similar marks located near one another?
-
-This concerns dependence in the marks, conditional on or jointly with the event locations. For example:
 
-- Are large trees near other large trees?
-- Are high-magnitude earthquakes spatially grouped?
-- Are stores of one type located near stores of the same type?
+The sum rewards a high intensity where trees stand. The integral charges for it everywhere, also where none stand. For a constant intensity this is $n\log\lambda-\lambda|W|$, with the maximum at $\hat\lambda=n/|W|$, the estimate we started with. For the gradient of plot 4 the maximum lies at $b=3.45$. (We had used 2.5.)
 
-These require mark-specific summaries or models. A point pattern may be CSR while its marks are strongly spatially associated, or vice versa. A random-labeling test holds the event locations fixed and permutes marks under an exchangeable-mark null. A location-process test instead simulates new event positions. These tests preserve different information and assess different hypotheses. If marks depend on covariates or observation effort, unrestricted mark permutations may be inappropriate even when testing only their spatial association.
+Now simulate from the fitted intensity, always with 90 trees, and draw the band again, in orange. Plot 4 lies inside, with a p-value of 0.14. The gradient is enough to explain it. For plot 2 the fitted gradient is slight and explains nothing, and the p-value stays at 0.001. (Such a p-value is approximate, because the simulated plots come from a curve fitted to the very same data.)
 
-### A Small Random-Labeling Calculation
+Even then we have not shown that seed trees exist. Suppose that small patches of good soil lie scattered at random, each with the shape of a bell, and that trees settle there independently. If the patches have the size and the number of our families, the maps have *exactly* the same distribution. A family with a Poisson number of members is nothing else than a Poisson process with a bump in its intensity. A process whose intensity is itself random is called a *Cox process*, and the Thomas process is one. No analysis of a single map can separate the two stories. For that you need measurements of the soil, or the genes of the trees.
 
-Suppose four fixed stems form two close pairs: A-B and C-D. Two stems are red-species trees and two blue-species trees. The observed labels are red, red, blue, blue, so both close pairs match in species.
+## Who was looking?
 
-Under a null that assigns the two red labels exchangeably among these four fixed stems, there are $\binom42=6$ equally likely assignments. Exactly two produce matching labels within both pairs: red-red/blue-blue and blue-blue/red-red. A statistic counting matching close pairs has its maximum value two in the observed pattern, giving an exact upper-tail p-value $2/6=1/3$.
+What we map is what somebody has found. If a tree at $s$ is noticed with probability $q(s)$, independently of the others, we see the intensity $q(s)\lambda(s)$. From the points alone the two factors cannot be separated. Sightings of deer gather along roads, where the observers drive. Cases of a disease gather where people live, so a map of cases is first a map of the population. If the effort or the population $E(s)$ is known, put it into the model as a factor, $\lambda(s)=E(s)e^{\beta_0+\beta_1x(s)}$, and interpret the rest.
 
-The arrangement looks segregated, but four marked events supply little evidence under this null. The stem locations may themselves be clustered; that feature is held fixed and is not tested by label permutation. Simulating new locations would instead test a location-process hypothesis. If species probabilities vary with habitat, unrestricted random labeling can also be the wrong null; labels may need a covariate model or a justified restricted permutation.
+Points can also carry a value or a type, called a *mark*: the species of a tree, the strength of an earthquake. Whether large trees stand next to large trees is a different question from whether trees stand in groups. To test it, keep the places and shuffle the marks among them.
 
-## Observation bias and exposure
+## Questions
 
-Point-process intensity can reflect both the underlying event-generating process and the observation process. Suppose wildlife sightings are collected near roads. A high concentration of sightings near roads could mean:
+**1.** For $\lambda=0.1$ per m² and an unlimited plane, what share of the points has a neighbor within 1.5 m? How does the mean distance to the nearest neighbor change if the intensity becomes four times as large?
 
-- animals prefer roads;
-- observers sample near roads;
-- both.
+<details>
+<summary>Answer</summary>
 
-Similarly, disease cases may be concentrated where more people live simply because more people are at risk. Exposure and observation effort should therefore be considered when interpreting intensity. Under independent location-specific detection with probability $q(s)$, the observed intensity is $\lambda_{\mathrm{obs}}(s)=q(s)\lambda_{\mathrm{true}}(s)$. From locations alone, high underlying density and high detection probability can be difficult to distinguish. Known exposure or sampling effort can enter an intensity model through an offset or observation model. A disease-case density per square kilometer, for example, is a different target from a case rate per person at risk.
+$G(1.5)=1-e^{-0.1\pi\cdot2.25}=1-e^{-0.707}=0.51$. The mean distance is $1/(2\sqrt\lambda)$, so it is halved, from 1.58 to 0.79 m.
 
-## A complete point-process workflow
+</details>
 
-A practical analysis can follow these steps.
+**2.** A careless assistant overlooks every second tree at random, in all parts of the plot alike. What happens to the intensity, to $K$ and to the nearest-neighbor distances?
 
-### Define the event
+<details>
+<summary>Answer</summary>
 
-Decide exactly what counts as one event. Examples:
+The intensity is halved. A tree now has half as many visible neighbors within $r$, and dividing by half the intensity gives the same $K$. So $K$ survives a uniform loss of points and only its estimate becomes noisier. The distances to the nearest neighbor grow. If trees in dense shrubs are overlooked more often, $K$ changes as well.
 
-- one tree stem;
-- one earthquake epicenter;
-- one confirmed disease case.
+</details>
 
-Duplicate or ambiguously defined events can change the analysis.
+**3.** The expected number of events in a district is 2 in quiet years and 10 in busy years, each with probability one half, and in both cases the number is a Poisson variable. Find the mean and the variance of the number over all years.
 
-### Define the observation window
-
-Record the geometry and area of $W$. Check whether all parts were observable.
-
-### Map the event pattern
-
-Look for:
-
-- gradients;
-- clusters;
-- holes;
-- boundaries;
-- suspicious duplicates.
-
-### Investigate first-order intensity
-
-Ask whether density depends on:
-
-- location;
-- environmental covariates;
-- population or exposure;
-- sampling effort.
-
-### Choose a meaningful reference model
-
-Possible examples:
-
-- homogeneous Poisson;
-- inhomogeneous Poisson;
-- fitted cluster model;
-- fitted inhibitory model.
-
-### Examine second-order summaries
-
-Use appropriate tools such as:
-
-- nearest-neighbor summaries;
-- $K$ or $L$ functions;
-- directional summaries when needed.
-
-### Use edge correction
-
-Make sure boundary bias is addressed.
-
-### Compare with simulation
-
-Simulate from the fitted reference model and compute the same summary statistic.
-
-### Fit interaction models only when needed
-
-Do not add an interaction component merely because the raw map looks clustered.
-
-### Validate
-
-Use simulation diagnostics, residual analysis, or held-out spatial information when possible.
-
-## Common mistakes
-
-### Treating point-process data like geostatistical data
-
-In a point process, the locations themselves are random.
-
-### Ignoring the observation window
-
-Counts and intensity have no clear interpretation without the region where events could have been observed.
-
-### Calling every visual cluster "interaction"
-
-Varying intensity can create apparent clustering without event-to-event attraction.
-
-### Simulating a fixed number of uniform points and calling it an unconditional Poisson process
-
-That is a Poisson process conditional on the total count.
-
-### Interpreting $K(r)$ without edge correction
-
-Boundary truncation can reduce observed pair counts.
-
-### Treating each radius on a K curve as an independent test
-
-$K$ is cumulative and nearby radii are highly dependent.
-
-### Treating a pointwise simulation envelope as a global 5% test
-
-Pointwise and simultaneous inference are not the same.
-
-### Using homogeneous CSR when intensity is obviously inhomogeneous
-
-The comparison may simply detect a first-order intensity gradient.
-
-### Confusing event clustering with spatial autocorrelation of marks
-
-They are separate questions.
-
-## A compact worked analysis
-
-Suppose 80 tree stems are observed in a
-
-$$
-20\text{ m}\times20\text{ m}
-$$
-
-plot. The plot area is
-
-$$
-|W| = 20(20) = 400\text{ m}^2.
-$$
-
-The homogeneous intensity estimate is
-
-$$
-\hat\lambda = \frac{80}{400} = 0.2
-$$
-
-trees per square meter. At radius
-
-$$
-r=1,
-$$
-
-CSR predicts
-
-$$
-K_{\mathrm{CSR}}(1) = \pi \approx3.142.
-$$
-
-Suppose an edge-corrected estimate gives
-
-$$
-\hat K(1)=5.2.
-$$
+<details>
+<summary>Answer</summary>
 
-The observed value is above the CSR benchmark. Before concluding that trees attract one another, ask:
+The mean is 6. The variance is the mean of the Poisson variances plus the variance of the means, $6+16=22$. A single Poisson distribution with the mean 6 has the variance 6. Too large a variance is therefore no proof that events cause each other. A hidden condition that changes from year to year does the same.
 
-1. Is tree density higher in wetter or better-lit areas?
-2. Is the pattern inhomogeneous?
-3. Are juvenile trees clustered around parent trees?
-4. Could the window or sampling protocol create apparent clusters?
-5. Does the observed $K$ curve exceed simulations from an appropriate fitted first-order model?
+</details>
 
-The numerical difference alone does not identify the underlying mechanism.
+**4.** Four trees form two close pairs. Both trees of the first pair are oaks and both of the second are birches. Do like species stand together?
 
-## Worked Interpretation: Event Concentration, Exposure, and Detection
+<details>
+<summary>Answer</summary>
 
-Suppose a survey records 80 events in a 400-square-meter window, giving a homogeneous intensity estimate 0.2 events per square meter. An edge-corrected K estimate at radius one is 5.2, above the homogeneous Poisson value $\pi$. This is evidence to investigate, but the numerical comparison combines several modeling questions.
+Keep the places and distribute the two labels "oak" at random over the four trees. There are $\binom42=6$ ways, and in 2 of them both pairs are pure. The p-value is $2/6=0.33$. The pattern is as strong as it can be, but four trees are not enough evidence. The test also says nothing about why the trees stand in pairs, since the places were held fixed.
 
-First ask whether all 400 square meters were observed with the same detection probability. Under independent thinning with detection probability q(s), a Poisson process with underlying intensity $\lambda_{\mathrm{true}}(s)$ is observed with intensity $q(s)\lambda_{\mathrm{true}}(s)$. A dense observed patch can result from a higher true event density, greater detection, or both. Without effort or detection information, these components may not be separately identifiable.
+</details>
 
-Next ask whether first-order variation is explained by measured habitat or exposure. For counts of events associated with people, an intensity per square kilometer is not a rate per person. A model might write $\lambda(s)=E(s)\exp\{x(s)^\top\beta\}$, with known exposure E(s), so $\log E(s)$ enters as an offset. Omitting that exposure can make a concentration of people appear to be a concentration of individual risk.
+**5.** Cafés are concentrated in the city center. Name two explanations that lead to the same map, and data that could separate them.
 
-If a fitted inhomogeneous Poisson model explains the density gradient, simulations from it should reproduce that gradient in the same window. Compute the same edge-corrected summary for observed and simulated patterns. Testing all radii using separate pointwise envelopes does not give a global 5% test. A possible whole-curve statistic is the maximum standardized deviation over a prespecified radius grid; its reference distribution must be calibrated using the same construction in simulations. Parameter fitting and any model selection are part of that construction.
+<details>
+<summary>Answer</summary>
 
-If residual excess remains, a cluster, Cox, or other interaction model can be considered and checked. If no excess remains, the observed concentration may be adequately represented by the intensity model at the scales examined. Neither conclusion proves a biological mechanism: density, conditional interaction, observation effort, and the choice of scale remain distinct parts of the analysis.
+Cafés may go where the guests are, independently of each other, so that the intensity is high in the center. Or a café may attract others, because a street with several of them draws more guests. The number of people passing by would serve as a covariate: fit an intensity with it and see whether an excess of close pairs remains. Dates of opening help even more, since attraction works only from older cafés on newer ones.
 
-## Questions students should be able to answer
+</details>
 
-1. What is random in a spatial point process?
-2. What does $N(B)$ represent?
-3. If $\lambda=0.4$ and $|B|=10$, what is $E[N(B)]$?
-4. Why can a raw cluster map be misleading?
-5. What is the difference between unconditional CSR and fixed-count uniform simulation?
-6. What does $G(r)$ measure?
-7. Why does the formula for $G(r)$ contain $\pi r^2$?
-8. What does $K(r)$ measure?
-9. Why is $K_{\mathrm{CSR}}(r)=\pi r^2$?
-10. Why do boundary effects bias naive pair counts?
-11. Why is $K(r)$ described as cumulative?
-12. Why is a pointwise Monte Carlo envelope not automatically a global test?
-13. What scientific mechanism does a Thomas process represent?
-14. What scientific mechanism does a hard-core process represent?
-15. What is the difference between location interaction and spatial dependence in marks?
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/spatial_statistics/point_processes.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/spatial_statistics/point_processes.ipynb).

@@ -1,3 +1,3 @@
-# Sampling & Sampling Distributions Notebooks
+# Sampling and Sampling Distributions: Notebooks
 
-Interactive companions for [`notes/sampling_and_sampling_distributions`](../../notes/sampling_and_sampling_distributions/README.md). Start with `sampling_distributions.ipynb`, then use the CLT and reference-distribution notebooks to see how statistics vary across repeated samples.
+Each notebook belongs to the note of the same name in [`notes/sampling_and_sampling_distributions/`](../../notes/sampling_and_sampling_distributions/README.md) and goes one step further. It asks you to guess first, then to run the experiment and compare.

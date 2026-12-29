@@ -1,3 +1,3 @@
-# Time Series Notebooks
+# Time Series: Notebooks
 
-Interactive companions for [`notes/time_series`](../../notes/time_series/README.md). The notebooks cover foundations/stationarity, expanding-window forecast backtesting, dynamic regression, and advanced state-space/frequency-domain ideas.
+Each notebook belongs to the note of the same name in [`notes/time_series/`](../../notes/time_series/README.md) and goes one step further. It asks you to guess first, then to run the experiment and compare.

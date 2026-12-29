@@ -1,812 +1,263 @@
 # Descriptive Statistics
 
-Descriptive statistics turn a collection of observations into summaries of frequency, center, spread, and shape. Each summary answers a particular question. A frequency table counts how often values occur; a mean preserves the total when multiplied by the number of observations; a percentile describes position in the ordered data. A useful description combines these views so that one number does not hide a second cluster, a long tail, or an unusual observation.
+"On average your pizza arrives in 30 minutes", says the leaflet. Here are the ten deliveries of one evening, in minutes (the service is made up):
 
-## Frequencies and Frequency Tables
+$$
+26,\quad 34,\quad 21,\quad 55,\quad 23,\quad 28,\quad 40,\quad 18,\quad 31,\quad 24
+$$
 
-* The **frequency** of a value or category is the number of times it appears in a dataset. For example, if 3 people report having 1 sibling, the frequency of "1 sibling" is 3.
+They add up to 300, so the leaflet is right. Yet six of the ten customers waited less than 30 minutes, one waited 55, and nobody waited exactly 30. What should the leaflet say?
 
-* The **relative frequency** is the proportion of observations belonging to a particular value or category:
+A summary replaces many numbers by a few, and it always throws something away. The skill lies in knowing what. This note asks four questions of the ten numbers: where is their centre, how far do they spread, where in the order does a value stand, and what shape do they have together? Each question has several answers, and the answers disagree in ways that tell us something about the data.
 
-```math
-\text{Relative Frequency}
-=
-\frac{\text{Frequency}}{\text{Total Number of Observations}}
+## First look at all of them
+
+Sorting is the cheapest step and often the most useful:
+
+$$
+18,\quad 21,\quad 23,\quad 24,\quad 26,\quad 28,\quad 31,\quad 34,\quad 40,\quad 55
+$$
+
+For more data we count. The number of times a value or a class of values occurs is its *frequency*; divided by $n$ it is the *relative frequency*; added up from the smallest class it is the *cumulative* relative frequency.
+
+| minutes | frequency | relative | cumulative |
+|---|--:|--:|--:|
+| 10 to under 20 | 1 | 10% | 10% |
+| 20 to under 30 | 5 | 50% | 60% |
+| 30 to under 40 | 2 | 20% | 80% |
+| 40 to under 50 | 1 | 10% | 90% |
+| 50 to under 60 | 1 | 10% | 100% |
+
+"To under" settles where the 40 belongs. The last column answers a question that customers ask: 60% of the deliveries took less than half an hour. It makes sense only when the classes have an order. For pizza toppings one can give frequencies but no cumulative ones.
+
+A *histogram* draws such a table. Its classes are called bins, and their width is a decision that can hide or invent a pattern. The next figure shows the same 400 simulated deliveries three times.
+
+![Three histograms of the same 400 values: with bins of 25 minutes one lump, with 4 minutes two humps near 23 and 40, with half a minute a ragged comb](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/foundations/descriptive_statistics_bins.svg)
+
+With wide bins we see one lump. Bins of 4 minutes show two humps, because the simulation mixes quiet hours, around 23 minutes, with rush hours, around 40. Very narrow bins show mostly the accident of these 400 values. No formula finds the right width for all data, so try several. If the bins of one histogram have different widths, the *area* of a bar must stand for the count, not its height. Otherwise a class twice as wide looks twice as important.
+
+## The centre
+
+The *mean* adds everything up and shares it equally, $\bar x=\frac1n\sum x_i=30$. The *median* is the middle of the sorted list. With an even number of values there are two in the middle, here 26 and 28, and one takes the point halfway, 27.
+
+Both are the "best" centre, but for different ideas of what a bad centre is. Suppose we must name one number $c$ for all ten deliveries, and we pay for the distance between $c$ and every value.
+
+If we pay the *squared* distance, split each distance at the mean, $x_i-c=(x_i-\bar x)+(\bar x-c)$, and square:
+
+$$
+\sum(x_i-c)^2=\sum(x_i-\bar x)^2+2(\bar x-c)\sum(x_i-\bar x)+n(\bar x-c)^2 .
+$$
+
+The distances from the mean add up to zero, so the middle term vanishes:
+
+$$
+\sum(x_i-c)^2=\sum(x_i-\bar x)^2+n(\bar x-c)^2 .
+$$
+
+The first part does not depend on $c$, and the second is smallest, namely zero, for $c=\bar x$. For the deliveries the smallest cost is 1072.
+
+If we pay the plain distance $|x_i-c|$, think of moving $c$ one minute to the right. Each value on the left costs one minute more, each value on the right one minute less. Moving pays as long as more values lie on the right than on the left. It stops paying in the middle, wherever the outer values may be. So the median minimizes $\sum|x_i-c|$. Here the cost is 76 for every $c$ from 26 to 28, and 80 at the mean.
+
+![Two cost curves over the centre c: the sum of squares is a parabola with its minimum at 30, the sum of plain distances is a chain of straight pieces that is lowest between 26 and 28](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/foundations/descriptive_statistics_centre.svg)
+
+This explains how they react to an extreme value. Suppose the 55 was a slip of the pen and the pizza came after 35 minutes. The mean falls from 30 to 28. The median stays at 27, because 35 and 55 are both "somewhere on the right". Had somebody typed 550, the mean would be 79.5 and the median still 27. One wrong number can carry the mean anywhere. To do that to the median, half of the numbers must be wrong.
+
+That does not make the median better. A courier who is paid by the minute costs the service $10\cdot30$ minutes, and only the mean gives back the total. Ten times the median is 270 and means nothing. So take the mean when the total matters: revenue per customer, cost per patient. Take the median when you want to describe what usually happens and a few cases lie far out: incomes, house prices, waiting times. If the two differ clearly, report both.
+
+The third centre is the *mode*, the most frequent value. In our list all values are different, so it does not help. It is the only centre for categories without an order (the most popular pizza), and for data with two humps it is more honest to name two modes than one mean between them, where hardly any value lies.
+
+## Averages for other totals
+
+The mean belongs to quantities that are added. Three situations call for something else.
+
+*Groups of different size.* The four deliveries before six o'clock took 18, 21, 23 and 24 minutes, on average 21.5. The six later ones took 35.67 on average. The mean of these two means is 28.58 and not 30, since it treats four deliveries like six. The *weighted mean* counts each group by its size:
+
+$$
+\frac{4\cdot21.5+6\cdot35.67}{4+6}=\frac{86+214}{10}=30 .
+$$
+
+*Growth.* The price of cheese rises by 50% in one year and falls by 50% in the next. The mean change is zero, but $1.5\cdot0.5=0.75$: a quarter of the price is gone. What is multiplied needs the *geometric mean*, the $n$-th root of the product. Here it is $\sqrt{0.75}=0.866$, a loss of 13.4% per year. It is only defined for positive factors.
+
+*Speed.* A courier rides 6 km at 30 km/h and returns at 15 km/h. That takes $0.2+0.4=0.6$ hours for 12 km, so the average speed is 20 km/h and not 22.5. The slow part takes more time and counts more. This is the *harmonic mean*, $2/(\frac1{30}+\frac1{15})=20$.
+
+In each case ask what the total is and how it comes about. The formula follows from that.
+
+## The spread
+
+Two services with a mean of 30 minutes are not the same if one always needs between 28 and 32. The simplest measure of spread is the *range*, $55-18=37$ minutes. It depends on two values only, and it tends to grow the longer we collect.
+
+The *variance* uses all distances from the mean. Their plain sum is always zero, so we square them:
+
+$$
+144+81+49+36+16+4+1+16+100+625=1072 .
+$$
+
+Divided by $n=10$ this is 107.2, and divided by $n-1=9$ it is
+
+$$
+s^2=\frac{1}{n-1}\sum(x_i-\bar x)^2=\frac{1072}{9}=119.1 .
+$$
+
+These are squared minutes. The root brings us back to minutes: the *standard deviation* is $s=10.9$. Read it as a typical distance from the mean, with large distances counting extra. The one late pizza contributes 625 of the 1072.
+
+Why $n-1$? If the ten deliveries are all we want to describe, dividing by $n$ is fine. But usually they are a sample, and $s^2$ should estimate the variance $\sigma^2$ of all deliveries. We would like to use their distances from the true mean $\mu$, but we do not know $\mu$ and use $\bar x$. The formula from the last section, with $c=\mu$, says what that does:
+
+$$
+\sum(x_i-\bar x)^2=\sum(x_i-\mu)^2-n(\bar x-\mu)^2 .
+$$
+
+The sample mean lies as close to its own data as any number can, so the sum comes out too small. On average, the first term on the right is $n\sigma^2$. The last one is $n$ times the average squared error of a mean of $n$ independent values, which is $\sigma^2/n$ (see the [standard error](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/standard_error_and_lln.md)). What remains is $n\sigma^2-\sigma^2=(n-1)\sigma^2$, and dividing by $n-1$ gives $\sigma^2$ on average. More about this in [point estimation](https://github.com/djeada/Statistics-Notes/blob/main/notes/estimation/point_estimation.md).
+
+Like the mean, the standard deviation follows extreme values, and even faster, because it squares them. With 35 in place of 55 it drops from 10.9 to 6.9. A measure in the spirit of the median is the *median absolute deviation*, or MAD: the median of the distances from the median. The distances from 27 are, sorted, $1, 1, 3, 4, 4, 6, 7, 9, 13, 28$, so the MAD is $(4+6)/2=5$ minutes. For a bell-shaped distribution $1.4826$ times the MAD estimates $\sigma$. Here that is 7.4, well below 10.9, a sign that a few values far out dominate $s$.
+
+## Quantiles
+
+How long must a customer reckon with, if nine times out of ten is good enough? That asks for the value below which 90% of the deliveries lie, the *90% quantile* or 90th *percentile*. The median is the 50% quantile. The quantiles at 25% and 75% are the *quartiles* $Q_1$ and $Q_3$.
+
+With ten values the question has no unique answer. Nine of ten deliveries lie at or below 40, and the same is true of every number from 40 to just under 55. A convention has to choose, and there are at least nine in use. NumPy's default gives the $k$-th sorted value the share $(k-1)/(n-1)$, so that the smallest is 0% and the largest 100%, and draws straight lines in between. The quantile for the share $p$ then stands at position
+
+$$
+h=1+(n-1)p .
+$$
+
+For $p=0.9$ we get $h=1+9\cdot0.9=9.1$. We go one tenth of the way from the ninth value, 40, to the tenth, 55, and arrive at $40+0.1\cdot15=41.5$ minutes. For the quartiles $h=3.25$ and $h=7.75$, thus
+
+$$
+Q_1=23+0.25\cdot1=23.25,\qquad Q_3=31+0.75\cdot3=33.25 .
+$$
+
+Another convention puts the $k$-th value at $k/(n+1)$, leaving room for values below the smallest and above the largest. Then $h=(n+1)p=9.9$ and the answer is 53.5.
+
+![The share of deliveries up to a given time as a step function, with the two interpolations; at 90% one reads 41.5 minutes, the other 53.5](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/foundations/descriptive_statistics_quantiles.svg)
+
+| convention in NumPy | also used by | 25% | 75% | 90% |
+|---|---|--:|--:|--:|
+| `linear` | default of NumPy, pandas and R, Excel `PERCENTILE.INC` | 23.25 | 33.25 | 41.5 |
+| `inverted_cdf` | no interpolation, always a value from the data | 23 | 34 | 40 |
+| `median_unbiased` | | 22.83 | 34.5 | 49.5 |
+| `weibull` | default of Python's `statistics.quantiles`, Excel `PERCENTILE.EXC` | 22.5 | 35.5 | 53.5 |
+
+None of these is wrong. The quartiles differ by a minute or two, the 90% quantile by thirteen. That is the honest message of the table: ten deliveries hardly tell where the slowest tenth begins. With 400 deliveries the conventions agree closely. For quantiles far out in the tail one needs many values, and one should say which convention was used. The lesson on [percentiles and extreme values](https://github.com/djeada/Statistics-Notes/blob/main/course/03-percentiles-and-extreme-values/theory.md) shows how services promise and check such limits. It also explains why percentiles of parts must not be averaged.
+
+The distance between the quartiles, $33.25-23.25=10$ minutes, is the *interquartile range*, IQR. It measures the spread of the middle half and ignores the outer quarters. With 35 or with 550 in place of 55 it would still be exactly 10.
+
+A *boxplot* draws all this. The box reaches from $Q_1$ to $Q_3$ with a line at the median. The whiskers extend to the last values that are at most 1.5 IQR away from the box, and what lies beyond is drawn as a point.
+
+![Boxplot of the ten deliveries: box from 23.25 to 33.25 with the median at 27, whiskers to 18 and 40, and the value 55 as a single point beyond the fence at 48.25](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/foundations/descriptive_statistics_boxplot.svg)
+
+Boxplots are good for comparing many groups side by side. For a single group with ten values, show the ten values.
+
+## The shape
+
+Mean and standard deviation are quoted so often that one forgets how little they fix. These four data sets of ten values agree in both.
+
+![Four dot plots with mean 30 and standard deviation 10.9: the deliveries, their mirror image, two tight groups, and nine similar values with one far off](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/foundations/descriptive_statistics_lookalikes.svg)
+
+The first has a long tail to the right, the second to the left. In the third no value is near the mean. In the fourth the standard deviation describes neither the nine nor the one.
+
+*Skewness* measures the lack of symmetry. It cubes the distances from the mean, so that they keep their sign and the far ones dominate, and divides by the cubed standard deviation to get rid of the units:
+
+$$
+g_1=\frac{\frac1n\sum(x_i-\bar x)^3}{\left(\frac1n\sum(x_i-\bar x)^2\right)^{3/2}}=\frac{1360.2}{107.2^{3/2}}=1.23 .
+$$
+
+Positive means a longer tail on the right, negative on the left, and zero is what a symmetric data set gives. For few values many programs report $G_1=g_1\sqrt{n(n-1)}/(n-2)$ instead, here 1.45. Note that $g_1$ needs both sums divided by $n$.
+
+Look at what the number is made of. The cube of the late delivery is $25^3=15625$, and the other nine add up to $-2023$. So $g_1$ is mostly a statement about a single pizza. In samples of this size skewness is a hint and no more. In data with a long right tail the mean usually lies above the median, as it does here, but that is a tendency and not a law. The third data set shows the other limit: a skewness of zero does not mean a single hump. The theory behind skewness, and the fourth power that measures the weight of the tails, is in the note on [statistical moments](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/statistical_moments.md).
+
+## Values far out
+
+Is the 55 an *outlier*, a value that does not belong to the others? Three rules are common.
+
+The boxplot rule draws fences at $Q_1-1.5\cdot10=8.25$ and $Q_3+1.5\cdot10=48.25$. The 55 is outside.
+
+The second rule asks how many standard deviations a value lies from the mean, its *z-score*, and flags what is beyond 3. Here $z=(55-30)/10.9=2.29$, so 55 passes. Now replace it by the absurd 550. The mean is 79.5, $s$ is 165.4, and $z=2.84$. It passes again! The value inflates the yardstick by which it is measured, and there is a limit it cannot exceed. If one value lies $d$ away from the mean, the other $n-1$ distances must add up to $-d$. Their squares are smallest if all are equal, $-d/(n-1)$ each. So
+
+$$
+(n-1)s^2\geq d^2+(n-1)\frac{d^2}{(n-1)^2}=\frac{n}{n-1}d^2
+\qquad\text{and therefore}\qquad
+\frac{|d|}{s}\leq\frac{n-1}{\sqrt n} .
+$$
+
+For $n=10$ this is 2.85. In a sample of ten the rule "beyond 3 standard deviations" can never flag anything.
+
+The third rule uses the median and the MAD instead, $(55-27)/7.41=3.78$, and flags values beyond 3.5. For 550 it gives 71. It works because one value cannot move its yardstick.
+
+None of the rules knows what a mistake is. In a perfect [normal distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/continuous/normal_distribution.md) 0.7% of all values lie outside the boxplot fences, so among 1,000 blameless values about seven are flagged. In an [exponential distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/continuous/exponential_distribution.md), a common model for waiting times, it is 4.8%. A flag means "look here". If the 55 is a typing error, correct it. If the courier had a flat tyre, it is a real delivery and stays in, for flat tyres will happen again. Deleting inconvenient values makes every service look punctual. If you do leave one out, say so and give the results with and without it. The course has a lesson on [outlier detection](https://github.com/djeada/Statistics-Notes/blob/main/course/04-outlier-detection/theory.md) and one on [robust statistics](https://github.com/djeada/Statistics-Notes/blob/main/course/02-robust-statistics/theory.md).
+
+## In Python
+
+```python
+import numpy as np
+from scipy import stats
+
+x = np.array([26, 34, 21, 55, 23, 28, 40, 18, 31, 24])
+print("mean, median:", x.mean(), np.median(x))
+print("s:", x.std(ddof=1).round(2), " divided by n:", x.std().round(2))
+print("quartiles and 90%:", np.quantile(x, [0.25, 0.75, 0.9]))
+print("90%, weibull:", np.quantile(x, 0.9, method="weibull").round(2))
+print("scaled MAD:", stats.median_abs_deviation(x, scale="normal").round(2))
+print("g1:", stats.skew(x).round(2), " G1:", stats.skew(x, bias=False).round(2))
 ```
 
-Relative frequency may also be expressed as a percentage.
-
-* The **cumulative relative frequency** is the sum of the relative frequencies up to and including a particular value:
-
-```math
-\text{Cumulative Relative Frequency}_k
-=
-\sum_{i=1}^{k}\text{Relative Frequency}_i
+```text
+mean, median: 30.0 27.0
+s: 10.91  divided by n: 10.35
+quartiles and 90%: [23.25 33.25 41.5 ]
+90%, weibull: 53.5
+scaled MAD: 7.41
+g1: 1.23  G1: 1.45
 ```
 
-Cumulative relative frequencies are meaningful only when the values or categories have a natural ordering. They generally do not make sense for unordered categorical data such as colors or countries.
+Mind the second line. NumPy's `std` divides by $n$ unless told otherwise with `ddof=1`, while the `std` of pandas divides by $n-1$. The same data then have two standard deviations in one program.
 
-### Example: List of People and Their Sibling Count
+And the leaflet? "Half of our pizzas arrive within 27 minutes, and most within 40" describes this evening better than the 30 did, and it is just as short. Whether it holds for next week is a question about a [sample](https://github.com/djeada/Statistics-Notes/blob/main/notes/foundations/introduction_to_statistics.md), and no summary of ten numbers can answer that.
 
-Consider a dataset containing people and their numbers of siblings:
+## Questions
 
-1. Alice - 2 siblings
-2. Bob - 0 siblings
-3. Charlie - 1 sibling
-4. Dana - 3 siblings
-5. Elliot - 1 sibling
-6. Fatima - 2 siblings
-7. George - 0 siblings
-8. Hina - 4 siblings
-9. Ivan - 1 sibling
-10. Julia - 2 siblings
+**1.** Every delivery is announced 5 minutes later than it was, and then converted to seconds. What happens to the mean, the median, $s$, the IQR, the variance and $g_1$?
 
-The data can be summarized with a frequency table:
+<details>
+<summary>Answer</summary>
 
-| Number of Siblings | Frequency | Relative Frequency | Cumulative Relative Frequency |
-| ------------------ | --------- | ------------------ | ----------------------------- |
-| 0                  | 2         | 20%                | 20%                           |
-| 1                  | 3         | 30%                | 50%                           |
-| 2                  | 3         | 30%                | 80%                           |
-| 3                  | 1         | 10%                | 90%                           |
-| 4                  | 1         | 10%                | 100%                          |
+Adding 5 moves the centre and leaves every distance alone. Multiplying by 60 stretches everything. The mean becomes $60\cdot35=2100$ s, the median $60\cdot32=1920$ s, $s=60\cdot10.9=655$ s, the IQR 600 s. The variance is multiplied by $60^2=3600$. The skewness stays 1.23, since it has no units.
 
-Explanation:
+</details>
 
-* **Number of Siblings** lists the observed values.
-* **Frequency** shows how many people have each number of siblings.
-* **Relative Frequency** gives the proportion of observations in each group.
+**2.** Chloe swims 100 m in 53 seconds in a group with mean 60 and standard deviation 4. Liam runs a marathon in 175 minutes in a group with mean 240 and standard deviation 30. Who is better, compared with the own group?
 
-For example:
+<details>
+<summary>Answer</summary>
 
-```math
-\text{Relative Frequency}
-=
-\frac{\text{Frequency}}{\text{Total Number of People}}
-\times 100\%
-```
+Chloe has $z=(53-60)/4=-1.75$, Liam $z=(175-240)/30=-2.17$. Low times are good, so Liam is further ahead in units of standard deviations. Whether he also beat a larger *share* of his group is another matter. That follows only if both groups have the same shape, for example both [normal](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/normal_curve_and_z_score.md).
 
-For 0 siblings:
+</details>
 
-```math
-\frac{2}{10}\times100\%=20\%
-```
+**3.** A town has 1,000 households. The richest one moves away, and its income was a hundred times the median. What happens to the mean and to the median income of the town? Did anybody become poorer?
 
-* **Cumulative Relative Frequency** gives the percentage of observations at or below a particular value. For example, 50% of the people have 1 or fewer siblings.
+<details>
+<summary>Answer</summary>
 
-### Continuous data
+Let the median be 1 unit. The household alone contributed 0.1 to the mean, since $100/1000=0.1$, so the mean falls by almost a tenth of the median income. The median hardly moves. It shifts by half a place in the order of the other 999. Nobody became poorer. A falling mean income can be a change in who is counted.
 
-Continuous variables can take any value within a range. Height, time, and temperature are common examples.
+</details>
 
-Although recorded measurements have finite precision, a continuous variable is modeled as being able to take any value in an interval. Listing the frequency of every exact observed value is therefore often not very informative.
+**4.** Can the standard deviation (with $n-1$) be larger than the range? And can most values of a data set lie below its mean?
 
-Instead, continuous observations are commonly grouped into intervals, or **bins**, and the number of observations in each interval is counted.
+<details>
+<summary>Answer</summary>
 
-#### Example: Height Measurements of a Group of People
+No to the first. For $n$ values with range $R$, $\sum(x_i-\bar x)^2$ is at most $nR^2/4$, when half of the values sit at each end. So $s\leq R\sqrt{n/(4(n-1))}$, which is $0.71R$ for two values and close to $R/2$ for many. Yes to the second: in the fourth data set of the figure, nine of ten values lie below the mean. Most people have more than the average number of legs, too.
 
-**I. Raw Data (Continuous):**
+</details>
 
-Consider the following height measurements, in centimeters:
+**5.** You read: "median rent 900, mean rent 850". What does the distribution probably look like?
 
-```math
-[170.2,165.5,172.3,168.7,171.6,167.4,169.5,174.2,166.1,173.5]
-```
+<details>
+<summary>Answer</summary>
 
-**II. Grouping the Data into Intervals:**
+The mean lies below the median, which points to a longer tail on the left: a group of very cheap flats, perhaps old contracts or social housing, while the expensive end is packed closely. This is unusual for prices, so check the data as well. A few zeros for missing values would produce the same picture.
 
-To avoid ambiguity at interval boundaries, we can use half-open intervals:
+</details>
 
-* $165 \leq x < 168$
-* $168 \leq x < 171$
-* $171 \leq x < 174$
-* $174 \leq x < 177$
-
-This means, for example, that a height of exactly 168 cm belongs to the second interval rather than the first.
-
-**III. Frequency Distribution Table:**
-
-| Height Range (cm)  | Frequency |
-| ------------------ | --------- |
-| $165 \leq x < 168$ | 3         |
-| $168 \leq x < 171$ | 3         |
-| $171 \leq x < 174$ | 3         |
-| $174 \leq x < 177$ | 1         |
-
-The frequencies add to 10, matching the number of observations in the original dataset.
-
-* **Height Range** identifies the interval used to group observations.
-* **Frequency** shows how many measurements fall into each interval.
-
-The choice of bin boundaries and widths affects the appearance of a grouped distribution, so they should be chosen and reported clearly.
-
-### Visualization
-
-A **histogram** displays a numerical distribution by grouping values into adjacent intervals. With equal-width bins, heights can show frequencies or relative frequencies because the common width makes areas proportional to counts. With unequal widths, use frequency density or probability density instead: the bar's area, rather than its height, must represent the count or probability. Otherwise a wide interval can appear unduly prominent simply because it covers more values.
-
-![Figure for Visualization](https://github.com/djeada/Statistics-Notes/assets/37275728/5619116b-f65b-47fc-a1cf-a5bfa0640353)
-
-A histogram can help reveal features such as concentration, spread, skewness, gaps, and possible multiple peaks.
-
-When constructing a histogram, the bin boundaries used in the plot should match those used in the corresponding frequency table.
-
-## Measures of Central Tendency
-
-Measures of central tendency describe the center or typical value of a dataset. Different measures are useful in different situations.
-
-* The **arithmetic mean** of a sample is the sum of its values divided by the number of observations:
-
-```math
-\bar{x}
-=
-\frac{1}{n}\sum_{i=1}^{n}x_i
-```
-
-The mean uses every observation and is often a useful measure of center for roughly symmetric data without influential outliers.
-
-* The **weighted mean** gives different observations different levels of influence:
-
-```math
-\bar{x}_w
-=
-\frac{\sum_i w_i x_i}
-{\sum_i w_i}
-```
-
-where $w_i$ is the weight assigned to observation $x_i$.
-
-* The **geometric mean** is useful for multiplicative quantities such as growth factors, ratios, and some rates:
-
-```math
-G
-=
-\sqrt[n]{x_1x_2\cdots x_n}
-```
-
-For the standard real-valued definition, the observations should be positive.
-
-For positive data, the geometric mean is less than or equal to the arithmetic mean, with equality when all observations are equal.
-
-To average percentage changes, apply the geometric mean to growth factors. A gain of 50% followed by a loss of 50% multiplies an initial value by $1.5\times0.5=0.75$. Its constant two-period growth factor is $\sqrt{0.75}\approx0.866$, corresponding to about a 13.4% loss per period. The arithmetic average of the two percentage changes is zero, which would incorrectly suggest no cumulative change. This example explains why the operation generating the total determines the appropriate average.
-
-* The **median** is the middle value after the observations are ordered. If the dataset contains an even number of observations, the median is usually defined as the mean of the two middle values.
-
-* The **mode** is the most frequently occurring value. A dataset may have one mode, multiple modes, or no unique mode.
-
-### Example
-
-Consider the number of sales per day for a store during one week:
-
-| Day       | Sales |
-| --------- | ----: |
-| Monday    |    17 |
-| Tuesday   |    21 |
-| Wednesday |    17 |
-| Thursday  |    35 |
-| Friday    |    23 |
-| Saturday  |    14 |
-| Sunday    |    24 |
-
-We can summarize the center of the data using the mean, median, and mode.
-
-#### Mean
-
-The arithmetic mean is:
-
-```math
-\text{Mean}
-=
-\frac{17+21+17+35+23+14+24}{7}
-=
-\frac{151}{7}
-\approx21.57
-```
-
-#### Median
-
-First, sort the values:
-
-| Sales |
-| ----: |
-|    14 |
-|    17 |
-|    17 |
-|    21 |
-|    23 |
-|    24 |
-|    35 |
-
-There are seven observations, so the fourth value is the median:
-
-```math
-\text{Median}=21
-```
-
-#### Mode
-
-The most frequently occurring value is 17:
-
-| Sales |
-| ----: |
-|    14 |
-|    17 |
-|    17 |
-|    21 |
-|    23 |
-|    24 |
-|    35 |
-
-Therefore:
-
-```math
-\text{Mode}=17
-```
-
-These measures describe the center in different ways. The relatively large value of 35 pulls the mean upward, while the median is less affected by it.
-
-![Figure for Mode](https://github.com/djeada/Statistics-Notes/assets/37275728/8b59fddf-4218-4365-a345-24075da9326f)
-
-### Choosing Between Mean and Median
-
-The choice between the mean and median depends on what we want to describe.
-
-* **Use the median to describe a typical value when the distribution is strongly skewed or contains influential outliers.** The median depends mainly on the ordering of the observations and is therefore resistant to extreme values.
-
-* **Use the mean when the arithmetic average itself is the quantity of interest.** Because every observation contributes to the calculation, the mean reflects the total amount distributed across all observations.
-
-* **Be cautious when interpreting the mean as a "typical" value in a strongly skewed distribution.** In such cases, the mean and median answer different questions.
-
-Neither measure is automatically more accurate. The appropriate choice depends on the purpose of the summary.
-
-#### Example 1: Evaluating Salaries in a Tech Company
-
-Alice is researching the salaries of graphic designers at a technology company. A few senior designers earn substantially more than most employees.
-
-If Alice wants to know what a **typical designer** earns, the median is generally more informative because a few very high salaries can pull the mean upward.
-
-If she were instead interested in the company's average salary cost per designer, the mean could be the relevant measure.
-
-#### Example 2: Reporting Average Customer Spending in a Bookstore
-
-Tom manages a small bookstore. Most customers spend around \$20, but occasionally a customer spends more than \$500.
-
-If Tom wants to describe the spending of a **typical customer**, the median is useful because it is less affected by unusually large purchases.
-
-However, if Tom needs the arithmetic **average spending per customer** for revenue calculations, he should use the mean:
-
-```math
-\text{Mean Spending}
-=
-\frac{\text{Total Customer Spending}}
-{\text{Number of Customers}}
-```
-
-The mean and median are not competing versions of the same statistic; they summarize different aspects of the distribution.
-
-## Measures of Dispersion
-
-Measures of dispersion describe how spread out the observations are.
-
-* The **range** is the difference between the maximum and minimum values:
-
-```math
-\text{Range}
-=
-\max(x)-\min(x)
-```
-
-It is simple to calculate but depends entirely on the two most extreme observations.
-
-* The **interquartile range (IQR)** measures the spread of the middle 50% of the data:
-
-```math
-\mathrm{IQR}=Q_3-Q_1
-```
-
-Because it ignores the most extreme quarters of the data, the IQR is relatively resistant to outliers.
-
-* **Variance** measures average squared deviation from the mean.
-
-For a population of size $N$:
-
-```math
-\sigma^2
-=
-\frac{1}{N}
-\sum_{i=1}^{N}(x_i-\mu)^2
-```
-
-For a sample of size $n$, the usual sample variance is:
-
-```math
-s^2
-=
-\frac{1}{n-1}
-\sum_{i=1}^{n}(x_i-\bar{x})^2
-```
-
-The denominator $n-1$ corrects the downward bias created by measuring deviations from an estimated mean. The deviations sum to zero, leaving only $n-1$ freely varying deviations. More precisely, for independent observations with common mean $\mu$ and finite variance $\sigma^2$,
-
-```math
-\sum_{i=1}^n(X_i-\bar X)^2
-=\sum_{i=1}^n(X_i-\mu)^2-n(\bar X-\mu)^2.
-```
-
-Taking expectations gives $n\sigma^2-n(\sigma^2/n)=(n-1)\sigma^2$. Dividing by $n-1$ therefore produces an unbiased estimator of the population variance. Dividing by $n$ remains appropriate when the aim is simply to describe the empirical distribution of the observed values.
-
-* The **standard deviation** is the square root of the variance.
-
-For a population:
-
-```math
-\sigma
-=
-\sqrt{
-\frac{1}{N}
-\sum_{i=1}^{N}(x_i-\mu)^2
-}
-```
-
-For a sample:
-
-```math
-s
-=
-\sqrt{
-\frac{1}{n-1}
-\sum_{i=1}^{n}(x_i-\bar{x})^2
-}
-```
-
-Unlike variance, standard deviation is expressed in the same units as the original variable.
-
-Both variance and standard deviation are sensitive to extreme values because deviations from the mean are squared.
-
-### Example: Comparing Athletic Performances
-
-Suppose Chloe swims the 100 m freestyle in 53 seconds, while Liam completes a marathon in 2 hours and 55 minutes.
-
-Because the events use different scales, their raw times cannot be compared directly. We can instead standardize each performance relative to the typical performance in its event.
-
-Given Data:
-
-I. For the 100 m freestyle:
-
-* Mean time: $\mu=60$ seconds
-* Standard deviation: $\sigma=4$ seconds
-
-II. For the marathon:
-
-* Mean time: $\mu=4$ hours $=240$ minutes
-* Standard deviation: $\sigma=30$ minutes
-
-Analysis:
-
-I. Chloe's Performance:
-
-Chloe's standardized score is:
-
-```math
-z
-=
-\frac{x-\mu}{\sigma}
-=
-\frac{53-60}{4}
-=
--1.75
-```
-
-Her time is 1.75 standard deviations below the mean. Because lower times represent better performance, this means she is 1.75 standard deviations faster than average.
-
-II. Liam's Performance:
-
-Liam's time is:
-
-```math
-2\text{ h }55\text{ min}=175\text{ min}
-```
-
-His standardized score is:
-
-```math
-z
-=
-\frac{175-240}{30}
-\approx-2.17
-```
-
-Liam's time is therefore about 2.17 standard deviations below the mean.
-
-Relative to their respective reference distributions, Liam's performance is farther from the average in the favorable direction.
-
-This comparison assumes that the supplied means and standard deviations are meaningful reference values for the athletes being compared.
-
-The comparison is in standard-deviation units, rather than automatically in percentiles. Converting either z-score to a percentile using the standard normal CDF additionally requires an approximately normal reference distribution. If marathon times have a much heavier lower or upper tail than swimming times, the two standardized distances need not correspond to the same relative ranks. The direction of performance also matters: lower times are favorable here, whereas higher scores may be favorable in another event.
-
-### Understanding Variance
-
-Variability is a common feature of real data, but it can arise for different reasons.
-
-For example, observations may differ because of:
-
-* genuine differences among individuals or objects,
-* natural random variation,
-* measurement error,
-* changes in experimental conditions,
-* sampling variation.
-
-Variance summarizes the amount of variability in numerical observations. It does not, by itself, identify the cause of that variability.
-
-Repeated measurements can sometimes be identical, especially when measurements are discrete or rounded, so variation should not be interpreted as something that must appear in every repeated observation.
-
-### Example
-
-Continuing with the store sales dataset:
-
-| Day       | Sales |
-| --------- | ----: |
-| Monday    |    17 |
-| Tuesday   |    21 |
-| Wednesday |    17 |
-| Thursday  |    35 |
-| Friday    |    23 |
-| Saturday  |    14 |
-| Sunday    |    24 |
-
-We can summarize its dispersion using the range, variance, and standard deviation.
-
-#### Range
-
-The maximum value is 35 and the minimum is 14:
-
-```math
-\text{Range}
-=
-35-14
-=
-21
-```
-
-#### Variance
-
-The mean is:
-
-```math
-\bar{x}
-=
-\frac{151}{7}
-\approx21.57
-```
-
-Suppose these seven days are treated as the entire population of interest. The population variance is then:
-
-```math
-\sigma^2
-=
-\frac{
-(17-21.57)^2
-+(21-21.57)^2
-+(17-21.57)^2
-+(35-21.57)^2
-+(23-21.57)^2
-+(14-21.57)^2
-+(24-21.57)^2
-}{7}
-\approx41.10
-```
-
-If these seven days were instead treated as a sample from a larger population of possible days, the usual sample variance would use $n-1=6$ in the denominator:
-
-```math
-s^2\approx47.95
-```
-
-The distinction depends on whether the observed data are being described as the complete population of interest or used to estimate the variability of a larger population.
-
-#### Standard Deviation
-
-For the population interpretation:
-
-```math
-\sigma
-=
-\sqrt{41.10}
-\approx6.41
-```
-
-For the sample interpretation:
-
-```math
-s
-=
-\sqrt{47.95}
-\approx6.92
-```
-
-The range, variance, and standard deviation describe spread in different ways. The range depends only on the smallest and largest observations, whereas variance and standard deviation use every observation.
-
-However, all three can be affected substantially by extreme values. The IQR is generally more resistant to outliers.
-
-![Figure for Standard Deviation](https://github.com/djeada/Statistics-Notes/assets/37275728/8a18e3bd-e1cd-44c4-ac04-61f027e10882)
-
-## Percentiles and Quartiles
-
-Percentiles and quartiles describe the relative position of observations within an ordered dataset.
-
-Unlike the range, they provide information about how values are distributed throughout the dataset rather than using only the minimum and maximum.
-
-### Percentiles
-
-The $P$-th percentile is a value at or below which approximately $P\%$ of the observations lie.
-
-For example:
-
-* the 25th percentile marks roughly the lower quarter of the data,
-* the 50th percentile is the median,
-* the 75th percentile marks roughly the lower three quarters of the data.
-
-For finite datasets, the exact definition of a percentile depends on the convention used for ranking and interpolation. Different statistical packages can therefore return slightly different percentile values for the same small dataset.
-
-One common convention, used by many software implementations, assigns the one-based position
-
-```math
-r
-=
-1+(n-1)\frac{P}{100}.
-```
-
-If $r$ is not an integer, linear interpolation is performed between the neighboring observations.
-
-#### Example: Exam Scores
-
-Consider:
-
-```math
-S=[40,30,15,24,20,22,35]
-```
-
-We want to calculate the 30th percentile.
-
-**Step 1: Sort the Dataset**
-
-```math
-S_{\text{sorted}}
-=
-[15,20,22,24,30,35,40]
-```
-
-There are:
-
-```math
-n=7
-```
-
-observations.
-
-**Step 2: Calculate the Rank Position for the 30th Percentile**
-
-Using:
-
-```math
-r
-=
-1+(n-1)\frac{P}{100},
-```
-
-we obtain:
-
-```math
-r
-=
-1+(7-1)(0.30)
-=
-1+1.8
-=
-2.8.
-```
-
-The 30th percentile therefore lies 80% of the way between the second and third sorted observations.
-
-This interpolation is a convention for estimating a quantile, not a claim that exactly 30% of seven observations lie below the interpolated value. In a small dataset, empirical proportions move in jumps of $1/7$. The interpolation fills the gaps between order statistics so that the reported quantile changes smoothly with the requested percentile.
-
-Those values are:
-
-```math
-x_{(2)}=20,
-\qquad
-x_{(3)}=22.
-```
-
-**Step 3: Interpolation**
-
-```math
-P_{30}
-=
-20+0.8(22-20)
-```
-
-so:
-
-```math
-P_{30}
-=
-20+1.6
-=
-21.6.
-```
-
-Under this percentile convention, the 30th percentile is therefore approximately:
-
-```math
-21.6
-```
-
-Another valid percentile convention may produce a slightly different value. The important point is to use the same convention consistently when comparing results.
-
-![Figure for Example: Exam Scores](https://github.com/djeada/Statistics-Notes/assets/37275728/f940e95e-4e08-4696-ab10-618cdb49b6da)
-
-### Quartiles
-
-Quartiles are three percentile thresholds that divide an ordered dataset into four regions:
-
-* **First Quartile:** $Q_1$, the 25th percentile
-* **Second Quartile:** $Q_2$, the 50th percentile or median
-* **Third Quartile:** $Q_3$, the 75th percentile
-
-The interquartile range is:
-
-```math
-\mathrm{IQR}
-=
-Q_3-Q_1.
-```
-
-As with percentiles in general, quartile values can vary slightly depending on the interpolation convention.
-
-#### Example: Exam Scores
-
-Consider the same sorted dataset:
-
-```math
-S_{\text{sorted}}
-=
-[15,20,22,24,30,35,40]
-```
-
-with:
-
-```math
-n=7.
-```
-
-We use the same percentile position rule as above:
-
-```math
-r
-=
-1+(n-1)\frac{P}{100}.
-```
-
-**First Quartile (Q1)**
-
-For $P=25$:
-
-```math
-r
-=
-1+6(0.25)
-=
-2.5.
-```
-
-The first quartile lies halfway between the second and third observations:
-
-```math
-Q_1
-=
-20+0.5(22-20)
-=
-21.
-```
-
-**Second Quartile (Q2)**
-
-For $P=50$:
-
-```math
-r
-=
-1+6(0.50)
-=
-4.
-```
-
-Therefore:
-
-```math
-Q_2
-=
-24.
-```
-
-**Third Quartile (Q3)**
-
-For $P=75$:
-
-```math
-r
-=
-1+6(0.75)
-=
-5.5.
-```
-
-The third quartile lies halfway between the fifth and sixth observations:
-
-```math
-Q_3
-=
-30+0.5(35-30)
-=
-32.5.
-```
-
-Thus:
-
-```math
-Q_1=21,
-\qquad
-Q_2=24,
-\qquad
-Q_3=32.5.
-```
-
-The interquartile range is:
-
-```math
-\mathrm{IQR}
-=
-32.5-21
-=
-11.5.
-```
-
-**Visualization**
-
-A boxplot summarizes the distribution using the median, quartiles, and whiskers:
-
-![Figure for Example: Exam Scores](https://github.com/djeada/Statistics-Notes/assets/37275728/5b77b42b-4b08-4e69-b33e-7bb36e4d2aae)
-
-For this dataset:
-
-* The **first quartile**, $Q_1$, is 21.
-* The **median**, $Q_2$, is 24.
-* The **third quartile**, $Q_3$, is 32.5.
-* The **interquartile range** is $32.5-21=11.5$.
-* The minimum observed value is 15.
-* The maximum observed value is 40.
-
-A common boxplot convention extends the whiskers to the most extreme observations still within $1.5\,\mathrm{IQR}$ of the quartiles and plots observations beyond those limits individually as potential outliers.
-
-For this dataset:
-
-```math
-Q_1-1.5\,\mathrm{IQR}
-=
-21-1.5(11.5)
-=
-3.75
-```
-
-and:
-
-```math
-Q_3+1.5\,\mathrm{IQR}
-=
-32.5+1.5(11.5)
-=
-49.75.
-```
-
-All observations lie within these limits, so there are no observations flagged as outliers under the usual $1.5\,\mathrm{IQR}$ rule.
-
-The upper half of the data is somewhat more spread out than the lower half, but with only seven observations it is better not to make a strong claim about the distribution's skewness from the boxplot alone.
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/foundations/descriptive_statistics.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/foundations/descriptive_statistics.ipynb).

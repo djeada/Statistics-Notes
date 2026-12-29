@@ -243,7 +243,7 @@ $$
 
 **whatever the shape of the population**. This is what justifies normal-based intervals and tests for means. The theorem is a limit statement; how large $n$
 must be depends on how far the population is from normal. A useful measure is skewness: the skewness of $\bar X$ is the population skewness divided by $\sqrt n$,
-so a very skewed population needs a much larger $n$ than a symmetric one (the folklore "$n \ge 30$" is a rule of thumb, not a law). With very
+so a very skewed population needs a much larger $n$ than a symmetric one (the well-known $n \ge 30$ is a rule of thumb, not a law). With very
 heavy tails (for example income, file sizes or insurance claims) the convergence can be so slow that the mean of a few hundred observations is still dominated by the
 largest values; then use medians, transformations or the bootstrap (lesson 17).
 
@@ -305,7 +305,7 @@ Work in a spreadsheet (import `data.csv`), then compare with `solution.xlsx`.
 2. For every audit (row) compute the mean of the first 5, the first 20 and all 50 draws (`AVERAGE` over `s1:s5`, `s1:s20`, `s1:s50`). Compare the average of
    the 250 means with the population mean for each n.
 3. Compute the standard deviation of the 250 sample means for each n and compare it with $\sigma/\sqrt n$. How much does the spread shrink when n goes from 5 to 50?
-4. Compute the skewness of the 250 sample means for each n and count how many fall in each $10 bucket (`COUNTIFS`). Describe how the shape changes.
+4. Compute the skewness of the 250 sample means for each n and count how many fall in each \$10 bucket (`COUNTIFS`). Describe how the shape changes.
 5. For each audit and each n compute $s$ (`STDEV`) and check whether $\bar x \pm 1.96\,s/\sqrt n$ contains the population mean. What share of audits do?
 6. How many orders per audit are needed for a standard error of {target} dollars? How many for half of it?
 7. Using the normal approximation, what is the probability that the average of a 50-order audit exceeds {thresh} dollars? Compare with the share of the 250 audits that do. Repeat for n = 5.

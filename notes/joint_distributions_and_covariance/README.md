@@ -1,15 +1,13 @@
 # Joint Distributions and Covariance
 
-A joint distribution describes several random variables together. It answers questions about combinations of outcomes, such as the probability that demand is high while supply is low. Marginal distributions describe each variable separately; conditional distributions describe one variable after another is known.
+Two quantities at once: how to describe them together, and what it means that they are related. It builds on [probability](../probability/README.md) and [random variables](../random_variables_and_distributions/README.md).
 
-## Full models and numerical summaries
+| Note | What it is about | To do |
+|---|---|---|
+| [Joint Distributions](joint_distributions.md) | Half of the customers buy coffee, 40% buy cake. How many buy both? Joint, marginal and conditional distributions. | [exercises](../../exercises/joint_distributions_and_covariance/joint_distributions.md), [notebook](../../notebooks/joint_distributions_and_covariance/joint_distributions.ipynb) |
+| [Covariance](covariance.md) | A kiosk sells ice cream and umbrellas. Why the two together are steadier than each of them alone. | [exercises](../../exercises/joint_distributions_and_covariance/covariance.md), [notebook](../../notebooks/joint_distributions_and_covariance/covariance.ipynb) |
+| [Correlation](correlation.md) | One number for how closely two things go together: Pearson, Spearman and Kendall, and four pictures that share the same number. | [exercises](../../exercises/joint_distributions_and_covariance/correlation.md), [notebook](../../notebooks/joint_distributions_and_covariance/correlation.ipynb) |
 
-Two joint distributions can have identical marginals and different dependence. Knowing individual means and variances therefore does not determine the probability of a joint event. Independence supplies a particular factorization of the joint distribution, rather than a conclusion that can be inferred from similar marginal shapes.
+Two scripts go further than the notes: [`correlation_matrix.py`](../../scripts/joint_distributions_and_covariance/correlation_matrix.py) for more than two variables, and [`principal_axes_and_variances.py`](../../scripts/joint_distributions_and_covariance/principal_axes_and_variances.py) for the main directions of a cloud of points.
 
-Covariance averages the product of centered deviations. Its sign indicates whether large values of the two variables tend to occur together or in opposite directions. Its magnitude depends on measurement units. Pearson correlation divides by both standard deviations to produce a dimensionless measure of linear association.
-
-Neither summary records every kind of dependence. A symmetric variable and its square can have zero covariance while being deterministically related. Rank correlations address monotonic association, but they also cannot replace the full joint model.
-
-## Why dependence matters
-
-The variance of a sum includes covariance terms, so dependence changes the uncertainty of averages, portfolios, and combined measurements. Regression uses conditional structure to model a response given predictors. Time-series and spatial models extend the same idea to measurements separated by time or location. These applications require distinguishing independence, zero covariance, and a particular fitted relationship rather than treating them as interchangeable.
+The figures and numbers of each note come from the script of the same name in [`scripts/joint_distributions_and_covariance/`](../../scripts/joint_distributions_and_covariance/).

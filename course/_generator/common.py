@@ -15,6 +15,7 @@ fails if any cell disagrees, so the workbook cannot silently contain a wrong for
 from __future__ import annotations
 
 import json
+import re
 import math
 from pathlib import Path
 
@@ -432,5 +433,40 @@ class Dash:
 
 
 # --------------------------------------------------------------------- misc helpers
+# GitHub reads $...$ as Markdown before it reads it as a formula: backslashes before punctuation disappear and "*" may
+# start emphasis. Lessons are written in normal LaTeX, and these replacements make the formulas survive.
+_INLINE = re.compile(r"(?<![\\$])\$(?![$`])([^$]+?)(?<!\\)\$")
+_FRAGILE = re.compile(r"\\[!-/:-@\[-`{-~]|\*")
+_SAFE = [(r"(?<=\d)\\,(?=\d{3})", "{,}"), (r"\\,", r"\\thinspace "), (r"\\;", r"\\enspace "), (r"\\!", ""), (r"\\\{", r"\\lbrace "),
+         (r"\\\}", r"\\rbrace "), (r"\^\{?\*\}?", r"^{\\ast}")]
+
+
+def _inline(match: re.Match) -> str:
+    formula, percent = re.subn(r"(\\,)?\\?%$", "", match[1])
+    for old, new in _SAFE:
+        formula = re.sub(old, new, formula)
+    if _FRAGILE.search(formula) or "%" in formula:
+        raise ValueError(f"GitHub would garble the formula ${match[1]}$")
+    after = match.string[match.end() : match.end() + 1]
+    if formula.endswith(")") and after == ")":  # GitHub does not show $f(x)$)
+        formula += "{}"
+    return f"${formula.strip()}$" + "%" * percent
+
+
+def _display(match: re.Match) -> str:
+    formula = match[1].strip()
+    fence = ("```math", "```") if _FRAGILE.search(formula) else ("$$", "$$")
+    return f"{fence[0]}\n{formula}\n{fence[1]}"
+
+
+def github_math(text: str) -> str:
+    """Rewrite the formulas of a Markdown text so that GitHub displays them. Code stays as it is."""
+    parts = re.split(r"(^```.*?^```$|`[^`\n]+`)", text, flags=re.DOTALL | re.MULTILINE)
+    text = "".join(p if i % 2 else p.replace(r"\operatorname", r"\mathrm") for i, p in enumerate(parts))
+    text = re.sub(r"\$\$(.+?)\$\$", _display, text, flags=re.DOTALL)
+    parts = re.split(r"(^```.*?^```$|^\$\$$.*?^\$\$$|`[^`\n]+`)", text, flags=re.DOTALL | re.MULTILINE)
+    return "".join(p if i % 2 else _INLINE.sub(_inline, p) for i, p in enumerate(parts))
+
+
 def md(path: Path, text: str) -> None:
-    path.write_text(text.strip() + "\n")
+    path.write_text(github_math(text.strip()) + "\n")

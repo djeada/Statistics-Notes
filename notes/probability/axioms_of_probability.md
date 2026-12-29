@@ -1,368 +1,225 @@
 # Axioms of Probability
 
-Probability theory is built on a small set of principles, called axioms, that define how probability measures behave. These axioms, formalized by the Russian mathematician Andrey Kolmogorov, provide the foundation for the rules used throughout probability theory.
+A friend who likes to talk about the weather makes three statements about the coming weekend. Rain on Saturday: 70%. Rain on Sunday: 60%. Rain on both days: 20%. Each number sounds sensible, and we have no way to check any of them. Still, something can be said without looking at the sky. No weekend can fit these numbers. The three statements contradict each other.
 
-## The Three Axioms
+To see why, we need rules that probabilities must obey whatever they are about: dice, weather or illness. In 1933 Andrey Kolmogorov built the whole theory on three of them, called axioms. All other rules follow, and this note derives the ones that are used every day. At the end we return to the friend and win money from him, whatever the weather.
 
-I. Non-negativity states that the probability of any event $A$ cannot be negative:
+## Three rules
 
-$$
-P(A) \geq 0
-$$
+Let $S$ be the [sample space](https://github.com/djeada/Statistics-Notes/blob/main/notes/probability/introduction_to_probability.md), the set of everything that can happen. Events are subsets of $S$. A probability $P$ assigns a number to each event, such that
 
-Probabilities represent the likelihood of events, so their values must always be non-negative.
-
-II. Unit Measure states that the probability of the entire sample space $S$, which contains all possible outcomes of an experiment, is equal to 1:
+1. $P(A)\geq0$ for every event $A$,
+2. $P(S)=1$,
+3. if no two of the events $A_1,A_2,A_3,\ldots$ can happen together, then
 
 $$
-P(S) = 1
+P(A_1\cup A_2\cup A_3\cup\cdots)=P(A_1)+P(A_2)+P(A_3)+\cdots
 $$
 
-In other words, some outcome from the sample space must occur.
+Events that cannot happen together are called *disjoint* or *mutually exclusive*. The third rule is *countable additivity*: it holds for a list of events, and the list may be endless.
 
-III. Additivity applies to disjoint, or mutually exclusive, events. More precisely, if $A_1, A_2, \ldots$ are pairwise disjoint events, then:
+It helps to think of paint. One liter is spread over the sample space, and $P(A)$ is the amount that lies on $A$. An amount is never negative, all of it together is one liter, and what lies on separate pieces can be added.
+
+The rules do not say how the paint is distributed. A fair die with $1/6$ on each face obeys them, and so does a loaded die with $1/10$ on the faces 1 to 5 and $1/2$ on the 6. Which die we have is a question for experiments. The axioms only sort out what no die could do.
+
+## The first consequences
+
+**The impossible event has probability 0.** Take the endless list $S,\varnothing,\varnothing,\ldots$ These events are disjoint, since the empty set shares nothing with anything, and their union is $S$. So $P(S)=P(S)+P(\varnothing)+P(\varnothing)+\cdots$, which can only be true if $P(\varnothing)=0$.
+
+That settles a small technical point as well. The third axiom speaks of endless lists. If we have only two disjoint events $A$ and $B$, we fill up the list with empty sets, which add nothing, and get
 
 $$
-P\left(\bigcup_{i=1}^{\infty} A_i\right) = \sum_{i=1}^{\infty} P(A_i)
+P(A\cup B)=P(A)+P(B)\qquad\text{if }A\cap B=\varnothing .
 $$
 
-For two mutually exclusive events $A$ and $B$, this gives the familiar rule:
+A die shows 5 or 6 with probability $1/6+1/6=1/3$.
+
+**The complement.** $A$ and "not $A$" are disjoint and together make up $S$. Hence $P(A)+P(A^c)=1$, or
 
 $$
-P(A \cup B) = P(A) + P(B)
-\quad \text{if} \quad
-A \cap B = \emptyset
+P(A^c)=1-P(A) .
 $$
 
-These axioms are the starting point from which many other probability rules can be derived. The following examples show how they work in simple settings.
+It stays dry on Saturday with probability 30%. Since $P(A^c)$ is not negative, we also learn that no probability exceeds 1. That was not among the axioms.
 
-## Rules derived from the axioms
+**Larger events are at least as probable.** If $A$ is part of $B$, then $B$ consists of $A$ and the rest $B\setminus A$, and these are disjoint. So $P(B)=P(A)+P(B\setminus A)\geq P(A)$.
 
-The empty event has probability zero. To see this, write the sample space as the disjoint union of itself and the empty set, then apply additivity: $1=1+P(\varnothing)$.
+**The union.** Now let $A$ and $B$ overlap. Cut $A\cup B$ into two disjoint pieces: all of $A$, and the part of $B$ outside $A$. The event $B$ itself consists of that same part and the overlap, so $P(B\setminus A)=P(B)-P(A\cap B)$. Therefore
 
-An event and its complement form another disjoint decomposition of the sample space. Consequently $P(A)+P(A^c)=1$, which gives the complement rule. Nonnegativity of $P(A^c)$ also implies $P(A)\leq1$.
+$$
+P(A\cup B)=P(A)+P(B)-P(A\cap B) .
+$$
 
-If $A\subseteq B$, decompose $B$ into $A$ and $B\setminus A$. Additivity and nonnegativity give $P(B)=P(A)+P(B\setminus A)\geq P(A)$. This is monotonicity: including more possible outcomes cannot lower an event's probability.
+In words: adding $P(A)$ and $P(B)$ counts the overlap twice, so we take it away once. For a card that is a heart or a queen this gives $13/52+4/52-1/52=16/52=4/13$, because the queen of hearts is both.
 
-For overlapping events, $A\cup B$ is the disjoint union of $A$ and $B\setminus A$. Since $P(B\setminus A)=P(B)-P(A\cap B)$, the general addition rule follows:
+With this formula we can catch the friend. The probability of rain on at least one of the two days would be
 
-```math
-P(A\cup B)=P(A)+P(B)-P(A\cap B).
+$$
+P(\text{Sat}\cup\text{Sun})=0.7+0.6-0.2=1.1 .
+$$
+
+## How much must two events overlap?
+
+What could the friend have said for "both days"? The union has at most probability 1, so $0.7+0.6-P(A\cap B)\leq1$, and the overlap is at least $0.3$. It is also part of each event, so it is at most $0.6$. In general
+
+$$
+P(A)+P(B)-1\leq P(A\cap B)\leq\min\bigl(P(A),P(B)\bigr),
+$$
+
+and of course the overlap is never negative either.
+
+![Four strips of length 1 with a bar of length 0.7 for Saturday and one of length 0.6 for Sunday. With an overlap of 0.2 the Sunday bar sticks out of the strip; with overlaps of 0.3, 0.4 and 0.6 it fits](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/probability/axioms_of_probability_weekend.svg)
+
+The picture shows the reason. A bar of length 0.7 and one of length 0.6 do not fit side by side into a strip of length 1. They must overlap by at least 0.3. Anything from 30% to 60% can be true. The axioms cannot tell which, for that one has to know something about the weather. Let us suppose the friend meant 40%. Then it rains on at least one day with probability $0.9$, and the weekend stays dry with probability $0.1$.
+
+Two disjoint events are the case with overlap 0. That is something else than *independent* events, for which knowing one tells nothing about the other. Disjoint events tell a great deal about each other: if one happens, the other does not. Independence belongs to [conditional probability](https://github.com/djeada/Statistics-Notes/blob/main/notes/probability/conditional_probability.md).
+
+## Many overlapping events
+
+For three events, adding the single probabilities counts every double overlap twice and the triple overlap three times. Subtracting the double overlaps repairs the first mistake but removes the triple overlap entirely, so it has to come back:
+
+$$
+P(A\cup B\cup C)=P(A)+P(B)+P(C)-P(A\cap B)-P(A\cap C)-P(B\cap C)+P(A\cap B\cap C) .
+$$
+
+This continues for any number of events: add the single ones, subtract the pairs, add the triples, subtract the groups of four, and so on. The rule is called *inclusion-exclusion*. Why does it come out right? Cut the union into disjoint pieces, according to which of the events happen. Take a piece on which exactly $m$ of them happen. It is counted $m$ times among the single events, $\binom m2$ times among the pairs, $\binom m3$ times among the triples. In total
+
+$$
+\binom m1-\binom m2+\binom m3-\cdots=1-(1-1)^m=1,
+$$
+
+because the binomial formula gives $(1-1)^m=1-\binom m1+\binom m2-\cdots$. Each piece is counted exactly once, which is what the third axiom asks for.
+
+Here is what the rule can do. Eight guests leave a party in the dark, and each takes a hat at random. What is the probability that at least one of them gets their own? Let $A_i$ be the event that guest $i$ does. For a given group of $k$ guests, all of them get their own hats in $(8-k)!$ of the $8!$ orders, since only the other hats can still be mixed. There are $\binom8k$ such groups. So the sum over all groups of size $k$ is
+
+$$
+\binom8k\frac{(8-k)!}{8!}=\frac1{k!},
+$$
+
+and inclusion-exclusion gives
+
+$$
+P(\text{at least one})=1-\frac1{2!}+\frac1{3!}-\frac1{4!}+\cdots-\frac1{8!}\approx0.6321 .
+$$
+
+![The partial sums for eight hats jump from 1 to 0.5 to 0.667 to 0.625 and then stay near 0.632](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/probability/axioms_of_probability_hats.svg)
+
+The sums are alternately too large and too small. (That holds in general when one stops early, and it can be used to bound a probability.) After a few terms hardly anything changes, so the number of guests is almost irrelevant. With 3 guests the probability is $2/3$, with 5 it is $19/30\approx0.633$, and for ever more guests it approaches $1-1/e\approx0.632$, where $e\approx2.718$ is Euler's number. A computer confirms the small cases by trying all orders:
+
+```python
+from itertools import permutations
+
+for n in (3, 5, 8):
+    orders = list(permutations(range(n)))
+    hits = sum(any(guest == hat for guest, hat in enumerate(o)) for o in orders)
+    print(n, hits, len(orders), round(hits / len(orders), 4))
 ```
 
-The intersection is subtracted because it appears in both original terms. This derivation does not assume independence. Disjointness concerns an empty intersection, whereas independence concerns a product of probabilities. If two disjoint events both have positive probability, they are dependent: knowing one occurred makes the other impossible.
+```text
+3 4 6 0.6667
+5 76 120 0.6333
+8 25487 40320 0.6321
+```
 
-Countable additivity extends the disjoint-union rule to infinitely many events. It does not imply that probabilities of all individual points can be added over an uncountable continuum. For a continuous uniform variable, single points have probability zero while an interval can have positive probability. The axioms remain consistent because the interval is an uncountable union, beyond the countable-additivity statement.
+Often the overlaps are unknown. Stopping after the first step still gives something useful:
 
-## Example: Probabilities of Events in a Dice Roll
-
-Consider a fair six-sided die. The sample space for a single roll is:
-
-$$
-S = \{1, 2, 3, 4, 5, 6\}
-$$
-
-Because the die is fair, each outcome is equally likely:
-
-$$
-P(\text{any specific number}) = \frac{1}{6}
-$$
-
-### 1. Probability of Rolling a 5 or 6
-
-The events "rolling a 5" and "rolling a 6" are mutually exclusive because they cannot occur on the same roll.
-
-Therefore, we can use the addition rule for mutually exclusive events:
-
-$$
-P(5 \text{ or } 6) = P(5) + P(6)
-$$
-
-Since:
-
-$$
-P(5) = \frac{1}{6}, \quad P(6) = \frac{1}{6}
-$$
-
-we get:
-
-$$
-P(5 \text{ or } 6) = \frac{1}{6} + \frac{1}{6} = \frac{2}{6} = \frac{1}{3}
-$$
-
-So, the probability of rolling either a 5 or a 6 is $\frac{1}{3}$.
-
-### 2. Probability of Rolling an Even or Odd Number
-
-Every possible outcome is either even or odd, and no outcome can be both. The two events are therefore mutually exclusive, and together they cover the entire sample space $S$.
-
-The even outcomes are:
-
-$$
-\{2, 4, 6\}
-$$
-
-and the odd outcomes are:
-
-$$
-\{1, 3, 5\}
-$$
-
-Because their union is the entire sample space:
-
-$$
-P(\text{even} \text{ or } \text{odd}) = P(S) = 1
-$$
-
-This matches the intuitive result: every roll must produce either an even or an odd number.
-
-### 3. Probability of Rolling an Even Number or a 3
-
-The events "rolling an even number" and "rolling a 3" are mutually exclusive because 3 is not even.
-
-The even outcomes are $\{2,4,6\}$, so:
-
-$$
-P(\text{even}) = \frac{3}{6} = \frac{1}{2}
-$$
-
-The probability of rolling a 3 is:
-
-$$
-P(3) = \frac{1}{6}
-$$
-
-Since the events are mutually exclusive, their probabilities can be added:
-
-$$
-P(\text{even} \text{ or } 3) = P(\text{even}) + P(3) = \frac{1}{2} + \frac{1}{6}
-$$
-
-Using a common denominator:
-
-$$
-\frac{1}{2} = \frac{3}{6}
-$$
-
-Therefore:
-
-$$
-P(\text{even} \text{ or } 3) = \frac{3}{6} + \frac{1}{6} = \frac{4}{6} = \frac{2}{3}
-$$
-
-So, the probability of rolling either an even number or a 3 is $\frac{2}{3}$.
-
-### 4. Probability of Rolling an Even Number or a 4
-
-In this case, the events "rolling an even number" and "rolling a 4" are not mutually exclusive because 4 is already one of the even outcomes. Simply adding the two probabilities would count the outcome 4 twice.
-
-First, the probability of rolling an even number is:
-
-$$
-P(\text{even}) = \frac{3}{6} = \frac{1}{2}
 $$
-
-The probability of rolling a 4 is:
-
-$$
-P(4) = \frac{1}{6}
-$$
-
-Because rolling a 4 belongs to both events, their overlap is:
-
-$$
-P(\text{even} \text{ and } 4) = P(4) = \frac{1}{6}
-$$
-
-For events that are not mutually exclusive, we use the general addition rule:
-
-$$
-P(A \cup B) = P(A) + P(B) - P(A \cap B)
-$$
-
-Applying it here:
-
-$$
-P(\text{even} \text{ or } 4) = P(\text{even}) + P(4) - P(\text{even} \text{ and } 4)
-$$
-
-Substituting the values:
-
-$$
-P(\text{even} \text{ or } 4) = \frac{1}{2} + \frac{1}{6} - \frac{1}{6}
-$$
-
-Therefore:
-
-$$
-P(\text{even} \text{ or } 4) = \frac{1}{2} = \frac{3}{6}
-$$
-
-This also makes sense directly: because every 4 is already an even number, the event "even or 4" is simply the event "even."
-
-Thus, the probability is $\frac{1}{2}$.
-
-## Example: Deck of Cards
-
-The same ideas apply to events in a standard deck of 52 playing cards. These examples also illustrate why overlapping events require us to subtract the intersection when calculating a union.
-
-### 1. Probability of Drawing a Heart or a Queen
-
-Consider a standard deck of 52 playing cards. It contains:
-
-* 13 hearts,
-* 4 queens, one from each suit,
-* 1 queen of hearts, which belongs to both groups.
-
-We want to calculate the probability of drawing a card that is either a heart or a queen.
-
-These events are not mutually exclusive because the queen of hearts belongs to both categories. We therefore use the general addition rule:
-
-$$
-P(\text{Heart} \cup \text{Queen}) = 
-P(\text{Heart}) + P(\text{Queen}) - P(\text{Heart} \cap \text{Queen})
+P(A_1\cup A_2\cup\cdots\cup A_n)\leq P(A_1)+P(A_2)+\cdots+P(A_n) .
 $$
-
-where:
-
-* $P(\text{Heart})$ is the probability of drawing a heart,
-* $P(\text{Queen})$ is the probability of drawing a queen,
-* $P(\text{Heart} \cap \text{Queen})$ is the probability of drawing the queen of hearts.
 
-Step-by-Step Breakdown:
-
-I. Calculate $P(\text{Heart})$
-
-There are 13 hearts in a 52-card deck, so:
-
-$$
-P(\text{Heart}) = \frac{13}{52}
-$$
+If a machine has 20 parts and each fails this year with probability at most 0.1%, then something fails with probability at most 2%, no matter how the failures are connected. The same inequality protects a researcher who makes [many tests at once](https://github.com/djeada/Statistics-Notes/blob/main/notes/hypothesis_testing_and_confidence_intervals/multiple_comparisons.md).
 
-II. Calculate $P(\text{Queen})$
+## What "for ever" means
 
-There are 4 queens in the deck, so:
+Throw a die until the first six. Will it come? Let $A_n$ be the event that there is a six among the first $n$ throws. Of the $6^n$ equally likely results, $5^n$ have no six, so
 
 $$
-P(\text{Queen}) = \frac{4}{52}
+P(A_n)=1-\left(\frac56\right)^n .
 $$
-
-III. Calculate $P(\text{Heart} \cap \text{Queen})$
 
-Only the queen of hearts is both a heart and a queen. Therefore:
-
-$$
-P(\text{Heart} \cap \text{Queen}) = \frac{1}{52}
-$$
+That is $0.518$ for 4 throws, $0.838$ for 10 and $0.990$ for 25. "A six comes at some time" is the union of all these events. We would like to say that its probability is the limit of the $P(A_n)$, which is 1. But this is a statement about infinitely many throws, and it needs a proof.
 
-IV. Apply the Addition Rule
+![Bars for the probability of a six within n throws. Each bar consists of the previous bar and a smaller new piece, and the heights approach 1](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/probability/axioms_of_probability_growing.svg)
 
-Substitute the values into the formula:
+The events grow: $A_1\subseteq A_2\subseteq A_3\subseteq\cdots$ Look only at what is new in each step. Let $B_1=A_1$ and $B_n=A_n\setminus A_{n-1}$. In the example, $B_n$ says that the first six comes with throw $n$. These new pieces (blue in the figure) are disjoint. The first $n$ of them make up $A_n$, and all of them together make up the union. So by the third axiom
 
 $$
-P(\text{Heart} \cup \text{Queen}) = \frac{13}{52} + \frac{4}{52} - \frac{1}{52}
+P\Bigl(\bigcup_nA_n\Bigr)=P(B_1)+P(B_2)+P(B_3)+\cdots .
 $$
 
-Simplifying:
+An endless sum is by definition the limit of its partial sums, and the $n$-th partial sum is $P(A_n)$. Hence, for growing events,
 
 $$
-P(\text{Heart} \cup \text{Queen}) = \frac{13 + 4 - 1}{52} = \frac{16}{52} = \frac{4}{13}
+P\Bigl(\bigcup_nA_n\Bigr)=\lim_{n\to\infty}P(A_n) .
 $$
-
-Thus, the probability of drawing either a heart or a queen is $\frac{4}{13}$.
 
-### 2. Drawing an Ace or a Red Card
+This is the *continuity* of probability. Taking complements gives the version for shrinking events: the probability of their intersection is the limit of their probabilities.
 
-Consider a standard deck of 52 cards. We will calculate the probability of drawing a card that is either an Ace or a red card.
+So a six comes at some time with probability 1, and "never a six" has probability 0. It is not empty, though. The sequence 1, 1, 1, ... is one of its outcomes. Probability 0 does not mean impossible, and probability 1 does not mean that there are no exceptions.
 
-There are:
+## What goes wrong without the rules
 
-* 4 Aces, one from each suit,
-* 26 red cards: 13 hearts and 13 diamonds,
-* 2 red Aces: the Ace of hearts and the Ace of diamonds.
+**Without additivity one loses money.** The friend stands by his 70%, 60% and 20%. He is ready to buy or sell tickets at these prices. A Saturday ticket costs 70 cents and pays one dollar if it rains on Saturday, and likewise for the others. We sell him a Saturday ticket and a Sunday ticket, and we buy a ticket for "both days" from him. That brings us $0.70+0.60-0.20=1.10$ dollars. Now let the weekend come.
 
-Because the two red Aces belong to both groups, the events overlap.
-
-We want to calculate:
-
-$$
-P(\text{Ace} \cup \text{Red})
-$$
+| Weekend | We pay for Saturday and Sunday | We receive for "both" | Our profit |
+|---|--:|--:|--:|
+| dry | 0 | 0 | 1.10 |
+| rain on one day | 1 | 0 | 0.10 |
+| rain on both days | 2 | 1 | 0.10 |
 
-Using the general addition rule:
+We win in every case, without knowing anything about the weather. Had he asked 40 cents for the last ticket, we would have received only 90 cents and lost 10 whenever it rained. This is no accident. A theorem that goes back to Bruno de Finetti in the 1930s says that prices for finitely many events are safe from such a sure loss exactly when they obey the axioms. It is a good reason to let degrees of belief follow the same rules as frequencies.
 
-$$
-P(A \cup B) = P(A) + P(B) - P(A \cap B)
-$$
+**Without the endless list one gets absurd limits.** Could we demand the third axiom for finitely many events only? Then there could be a "random positive whole number" without any preference, for which each number has the same probability. With the full axiom there is none. If each number had the probability $c>0$, the sum would be infinite, and with $c=0$ it would be 0. It should be 1.
 
-where:
+That may look like a loss, but such a number would behave strangely. Every single number has probability 0. So "at most $n$" has probability 0 for every $n$, although these events grow to an event with probability 1. Continuity fails. Now draw two such numbers, neither influencing the other. Whatever the first one is, the second is larger with probability 1, since only finitely many numbers are not. With equal right, the first is larger than the second. We gladly give up the uniform choice from all whole numbers.
 
-* $P(A)$ is the probability of drawing an Ace,
-* $P(B)$ is the probability of drawing a red card,
-* $P(A \cap B)$ is the probability of drawing a card that is both an Ace and red.
+**More than a list is too much.** A point chosen uniformly between 0 and 1 hits any given point with probability 0, and yet it lies somewhere. This is no contradiction. The points of an interval cannot be written as a list, not even an endless one, so the third axiom does not say that their probabilities may be added. For the same reason one cannot give a probability to every conceivable subset of the interval. Textbooks therefore fix a collection of admissible events, a *sigma-algebra*. All intervals belong to it, and everything that can be built from them by complements and countable unions. In practice one never meets another set.
 
-Step-by-Step Breakdown:
+## Questions
 
-I. Calculate $P(\text{Ace})$
+**1.** A number from 1 to 1,000 is drawn at random. What is the probability that it is divisible by 2, by 3 or by 5?
 
-There are 4 Aces in the deck, so:
+<details>
+<summary>Answer</summary>
 
-$$
-P(\text{Ace}) = \frac{4}{52} = \frac{1}{13}
-$$
+There are 500 multiples of 2, 333 of 3 and 200 of 5. The overlaps are the multiples of 6 (166), of 10 (100) and of 15 (66), and those of 30 (33). So $500+333+200-166-100-66+33=734$, and the probability is $0.734$.
 
-This is non-negative, as required by the non-negativity axiom.
+</details>
 
-II. Calculate $P(\text{Red})$
+**2.** In a famous experiment, Amos Tversky and Daniel Kahneman described a woman named Linda, who as a student was concerned with questions of discrimination. Most people judged "Linda is a bank teller and active in the feminist movement" as more probable than "Linda is a bank teller". Which rule does this break?
 
-There are 26 red cards in the deck, so:
+<details>
+<summary>Answer</summary>
 
-$$
-P(\text{Red}) = \frac{26}{52} = \frac{1}{2}
-$$
+Larger events are at least as probable. Every woman who is a bank teller and a feminist is a bank teller, so the first event is part of the second. Additional details make a story more convincing, but never more probable.
 
-Again, the probability is non-negative.
+</details>
 
-III. Calculate $P(\text{Ace} \cap \text{Red})$
+**3.** Someone sells and buys tickets at 50 cents for "team A wins" and at 40 cents for "team A does not win". Each pays one dollar. What do you do?
 
-The Ace of hearts and the Ace of diamonds are both red Aces, so there are 2 cards in the intersection:
+<details>
+<summary>Answer</summary>
 
-$$
-P(\text{Ace} \cap \text{Red}) = \frac{2}{52} = \frac{1}{26}
-$$
+Buy both. They cost 90 cents and exactly one of them pays, so the profit is 10 cents in every case. The prices violate the complement rule. If they added up to more than one dollar, you would sell both.
 
-IV. Apply the Addition Rule
+</details>
 
-Now apply the general addition rule:
+**4.** Three safety devices work with probability 0.9 each. Nothing is known about how their failures are connected. What can be said about the probability that all three work?
 
-$$
-P(\text{Ace} \cup \text{Red}) = 
-P(\text{Ace}) + P(\text{Red}) - P(\text{Ace} \cap \text{Red})
-$$
+<details>
+<summary>Answer</summary>
 
-Substituting the values:
+At least one fails with probability at most $0.1+0.1+0.1=0.3$, so all three work with probability at least $0.7$. This is reached if no two of them ever fail together. The upper limit is $0.9$, when they always fail together. If the failures were independent, it would be $0.9^3=0.729$.
 
-$$
-P(\text{Ace} \cup \text{Red}) = 
-\frac{1}{13} + \frac{1}{2} - \frac{1}{26}
-$$
+</details>
 
-Using a common denominator of 52:
+**5.** Each of the events $A_1,A_2,A_3,\ldots$ has probability 1. What is the probability that all of them happen?
 
-$$
-P(\text{Ace}) = \frac{4}{52},
-\quad
-P(\text{Red}) = \frac{26}{52},
-\quad
-P(\text{Ace} \cap \text{Red}) = \frac{2}{52}
-$$
+<details>
+<summary>Answer</summary>
 
-Therefore:
+It is 1. The complements all have probability 0. Their union has at most the sum of these probabilities, which is 0. By continuity this remains true for an endless list. For more events than a list can hold this is false. If $X$ is uniform on the interval from 0 to 1, then for each fixed $x$ the event $X\neq x$ has probability 1, but it is impossible that all of them happen.
 
-$$
-P(\text{Ace} \cup \text{Red}) = 
-\frac{4}{52} + \frac{26}{52} - \frac{2}{52} = 
-\frac{28}{52} = \frac{7}{13}
-$$
+</details>
 
-Thus, the probability of drawing either an Ace or a red card is $\frac{7}{13}$.
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/probability/axioms_of_probability.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/probability/axioms_of_probability.ipynb).

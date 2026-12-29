@@ -1,122 +1,146 @@
-# Dynamic Regression
+# Dynamic Regression: Exercises
 
-Read [dynamic regression](../../notes/time_series/dynamic_regression.md) and [regression with ARMA errors](../../notes/time_series/regression_with_arma_errors.md).
+These problems belong to two notes:
 
-1. For $y_t=2+1.5x_t+n_t$, calculate $y_t$ when $x_t=4$ and $n_t=0.3$.
-2. For $y_t=2+x_t+0.5x_{t-1}+n_t$, calculate the regression mean when $x_t=4$ and $x_{t-1}=2$.
-3. Simulate AR(1) errors with coefficient $0.75$. Fit ordinary least squares and inspect residual autocorrelation. Explain what the dynamic error model adds.
-4. List three predictors known in advance at the forecast origin and three predictors that usually require their own forecasts.
-5. Explain why a statistically useful predictor is not automatically a causal intervention.
-6. Compare a model with current $x_t$ only to one with $x_t$ and $x_{t-1}$. Use rolling-origin evaluation and state how future $x$ values are obtained.
-7. Explain why the label ARIMAX is not enough to identify the exact likelihood or error equation used by software.
+- [Regression with ARMA Errors](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/regression_with_arma_errors.md) ([notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/regression_with_arma_errors.ipynb))
+- [Dynamic Regression](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/dynamic_regression.md) ([notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/dynamic_regression.ipynb))
 
-## Checks
+## 1. Tomorrow's electricity
 
-- The value in question 1 is $2+1.5(4)+0.3=8.3$.
-- The regression mean in question 2 is $2+4+1=7$.
-- The complete forecasting procedure includes the predictor-forecast step whenever future predictors are unavailable.
+The daily demand of a small town follows $y_t=300-8x_t+u_t$ MWh, where $x_t$ is the temperature. The errors are $u_t=0.6u_{t-1}+w_t$ with $\sigma_w=10$. Today it was 5 °C and the demand was 278. For tomorrow 2 °C is forecast, with an error of standard deviation 1.5 °C. Forecast the demand and give its standard error. What would improve the forecast most?
 
-## Applied practice
+<details>
+<summary>Solution</summary>
 
-8. Run [dynamic_multivariate_visualizations.py](../../scripts/time_series/dynamic_multivariate_visualizations.py). Explain which figure demonstrates future-predictor leakage.
-9. Simulate a distributed-lag response with weights $(1,0.6,0.25)$. Estimate the lag pattern and discuss collinearity between adjacent predictors.
-10. Compare OLS, heteroskedasticity-and-autocorrelation robust standard errors, and a regression-with-ARMA-errors model. Which changes coefficients and which changes uncertainty?
-11. Create a predictor known in advance, a predictor observed with a release delay, and a predictor requiring a forecast. Use different treatment for each.
-12. Add a structural break to the regression slope. Examine residuals and coefficient stability over expanding windows.
-13. Explain how a causal intervention design would need stronger assumptions than a predictive regression.
+For today the line gives $300-40=260$, so the error was $u=18$. Tomorrow 60% of it is still there:
 
-## Reflection
-
-Document the target equation, lag convention, predictor availability, error model, and complete backtesting procedure. Treat ARIMAX as a software label that must be translated into an equation.
-
-## Extension tasks
-
-14. Derive the long-run multiplier for a stable distributed-lag model with coefficients $(1,0.5,0.25)$.
-15. Add a predictor with a release delay and compare an oracle backtest with a real-time backtest.
-16. Simulate feedback from $y_t$ into $x_{t+1}$. Explain why a regression coefficient may not have a causal interpretation.
-17. Compare dynamic regression errors before and after adding an AR(1) term. Use residual ACF and temporal MAE.
-18. Fit a model with a known calendar variable and a forecasted weather variable. Include predictor uncertainty in the interval discussion.
-19. Explain how omitted common trend can produce a spurious dynamic regression.
-
-## Worked solutions
-
-Numerical results below come from seeded runs (`numpy.random.default_rng`) in Python with statsmodels; your seed may give slightly different digits.
-
-**1.** $y_t=2+1.5x_t+n_t=2+1.5(4)+0.3=2+6+0.3=8.3$.
-
-**2.** The regression mean is $2+x_t+0.5x_{t-1}=2+4+0.5(2)=2+4+1=7$. Adding the error $n_t$ gives the observation.
-
-**3.** Simulate, fit OLS, then fit regression with AR(1) errors:
-
-```python
-import numpy as np, statsmodels.api as sm
-from statsmodels.tsa.statespace.sarimax import SARIMAX
-
-rng = np.random.default_rng(0)
-n = 300
-x = rng.normal(size=n)
-e = rng.normal(size=n)
-u = np.zeros(n)
-for t in range(1, n):
-    u[t] = 0.75 * u[t - 1] + e[t]
-y = 2 + 1.5 * x + u
-
-X = sm.add_constant(x)
-ols = sm.OLS(y, X).fit()
-r = ols.resid
-print(ols.params, ols.bse, np.corrcoef(r[1:], r[:-1])[0, 1])
-dyn = SARIMAX(y, exog=X, order=(1, 0, 0), trend="n").fit(disp=False)
-print(dyn.params, dyn.bse)
+```math
+\hat y=300-8\cdot2+0.6\cdot18=294.8\text{ MWh} .
 ```
 
-OLS gives slope $1.444$ (s.e. $0.076$) and residual lag-1 autocorrelation $0.69$ (Durbin-Watson $0.62$), so the independent-error assumption fails. The regression with AR(1) errors gives slope $1.477$ (s.e. $0.051$), $\hat\phi=0.69$, and residual lag-1 autocorrelation $-0.02$. The dynamic error model whitens the residuals, gives valid and more efficient inference, and lets forecasts use the current error $\hat n_t$ (Question 17).
+Two independent things can go wrong. The new shock has the standard deviation 10, and the error of the temperature enters as $8\cdot1.5=12$. The standard error is $\sqrt{10^2+12^2}=15.6$.
 
-**4.** Known in advance: calendar variables (day of week, holiday flag), a planned price or promotion schedule, a scheduled policy date. Usually need their own forecast: temperature, competitor price, macroeconomic indicators (or any quantity measured only after the forecast origin).
+The temperature is responsible for $144/244=0.59$ of the variance. A better weather forecast would help more than a better model of the demand. Whoever tests the model with measured temperatures will promise 10 and deliver 15.6.
 
-**5.** A predictor can be useful because it is correlated with the response through a confounder, a common trend, or reverse causation. A prediction uses the observed joint behaviour; an intervention changes $x$ and needs the stronger claim that nothing else moves with it.
+</details>
 
-**6.** Fit both models on an expanding window, forecast one (or $h$) steps ahead from each origin, and compare MAE or RMSE across origins. At each origin $x_{t+1}$ must be known in advance, forecast using only data up to the origin, or explicitly labelled as an oracle (realized) value. Report oracle and real-time results separately.
+## 2. The promotion that borrows
 
-**7.** "ARIMAX" is used both for $\phi(B)y_t=\beta^\top x_t+\theta(B)\varepsilon_t$ (the exogenous term is filtered by the AR polynomial) and for $y_t=\beta^\top x_t+n_t$ with $\phi(B)n_t=\theta(B)\varepsilon_t$ (regression with ARMA errors). The two give different $\beta$ interpretations, differencing handling, intercept meaning, and likelihoods. Write the equation and check the software documentation.
+A shop lowers the price of coffee for one week. The regression of weekly sales on a promotion indicator and its lags gives $+30$ packets in the same week, $-12$ in the next, $-10$ in the one after, and 0 from then on. The shop reports 30 additional packets. What is the long-run effect, and what has happened? What would a regression without lags have found?
 
-**8.** `future_predictor_availability()` ("Realized future predictors can leak into evaluation").
+<details>
+<summary>Solution</summary>
 
-**9.** Distributed lag with a persistent predictor:
+The sum of the weights is $30-12-10=8$ packets. The customers filled their shelves and then bought less for two weeks. Of the 30 packets 22 were only sold earlier, at a lower price, and 8 are really additional.
 
-```python
-rng = np.random.default_rng(1)
-n = 400
-z = np.zeros(n + 2)
-for t in range(1, n + 2):
-    z[t] = 0.95 * z[t - 1] + rng.normal()
-x0, x1, x2 = z[2:], z[1:-1], z[:-2]          # x_t, x_{t-1}, x_{t-2}
-y = 1.0 * x0 + 0.6 * x1 + 0.25 * x2 + rng.normal(scale=0.5, size=n)
-fit = sm.OLS(y, sm.add_constant(np.column_stack([x0, x1, x2]))).fit()
-print(fit.params, fit.bse)
+If promotions are rare, a regression on the indicator alone finds about 30, slightly more, because the bad weeks afterwards lower the "normal" weeks to which it compares. Its residuals are too low in the two weeks after each promotion.
+
+Weights with changing signs are typical where people can store something or bring a purchase forward. The immediate effect is then a poor guide, and it even has the wrong size for the question of the shop, which is about profit over the whole month.
+
+</details>
+
+## 3. What lies on the desk
+
+A firm wants to forecast its sales month by month. (a) New orders act on sales after 3 months and are known 1 month after the end of their month. (b) A confidence index acts after 2 months and is published with a delay of 2 months. (c) Prices act at once and are fixed 6 months in advance. For how many months ahead is each predictor a known number?
+
+<details>
+<summary>Solution</summary>
+
+Suppose month $t$ has just ended. The sales of month $t+h$ depend on the predictor of month $t+h-k$, where $k$ is the lag. Known are the months up to $t-d$, where $d$ is the delay. So we need $h\leq k-d$.
+
+(a) $h\leq3-1=2$ months. (b) $h\leq2-2=0$, so this index never arrives in time. It describes the past well and must be forecast itself. (c) $k=0$ and $d=-6$, so $h\leq6$ months.
+
+A predictor is useful for forecasting if it acts *late* and is known *early*. The correlation with sales says nothing about this. In a table of old data all three columns look equally complete.
+
+</details>
+
+## 4. The same two numbers
+
+Two programs analyse the same kind of data and both report "effect 2.0, autoregressive coefficient 0.8". Program A fits $y_t=2x_t+u_t$ with $u_t=0.8u_{t-1}+w_t$. Program B fits $y_t=0.8y_{t-1}+2x_t+w_t$. Now $x$ is raised by 1 for good. What happens to $y$ in the first three periods and in the long run, according to each program?
+
+<details>
+<summary>Solution</summary>
+
+In A the effect is $+2$ from the first period on and never changes. The 0.8 concerns only the shocks.
+
+In B the first period brings 2, the second $0.8\cdot2+2=3.6$, the third $0.8\cdot3.6+2=4.88$, and the limit is $2/(1-0.8)=10$.
+
+The two outputs look the same, and the conclusions differ by a factor of five. In A the predictor works at once and disturbances linger. In B everything lingers, whatever its origin. Which one is right can be asked of the data: write A without $u_t$, $y_t=0.8y_{t-1}+2x_t-1.6x_{t-1}+w_t$. Add $x_{t-1}$ to the model B. If its coefficient is near $-1.6$, A is right, and if it is near 0, B is.
+
+</details>
+
+## 5. The law that saved nobody
+
+A city has 98 accidents in the first month of a record, and the number falls by 2 every month for two years, without any noise. After 12 months a new speed limit is introduced. The mayor compares the mean of the year before with that of the year after. What does he find? Which regression would have protected him?
+
+<details>
+<summary>Solution</summary>
+
+The means belong to months that lie 12 months apart, so the second is lower by $12\cdot2=24$. In numbers, $87-63=24$. The mayor announces 24 accidents fewer per month. But the numbers fell before the law just as fast as after it.
+
+The regression needs a line for the time and a step that is 0 before the law and 1 after it:
+
+```math
+y_t=\beta_0+\beta_1t+\delta D_t+u_t .
 ```
 
-Estimates are $(1.048,\,0.609,\,0.185)$ with s.e. about $0.03$ against the true $(1,\,0.6,\,0.25)$. Adjacent predictors have correlation $0.91$ and variance inflation factors $5.7$, $9.2$, $5.7$, so individual weights are less precise than their sum ($1.84$ against $1.85$). With even higher persistence, report cumulative effects or use a parsimonious lag shape (polynomial or geometric) instead of free weights.
+Here $\delta=0$ and $\beta_1=-2$. A second indicator that counts the months since the law can show a change of the slope.
 
-**10.** OLS and HAC share the same coefficients ($1.444$ in Question 3's data) and differ only in the standard error ($0.076$ OLS, $0.060$ HAC with 8 lags). The regression with ARMA errors changes both the coefficient ($1.477$) and the standard error ($0.051$), and also changes forecasts because it models $n_t$.
+Even this answers only the question whether something happened at that time. If a warm winter or a new road came in the same month, $D_t$ gets the credit. A neighbouring city without the law is the better witness. And the errors of such a series have a memory, so the standard error of $\delta$ needs the care of the note.
 
-**11.** Known in advance: use directly. Release-delayed: use the latest *released* value (lag it by the delay) in training and backtests. Needs a forecast: use $\hat x_{t+h|t}$ in forecasting, and propagate its error into the interval (Question 18).
+</details>
 
-**12.** With the slope $1$ before $t=100$ and $2$ afterwards, the expanding-window slope estimates after 50, 100, 150, and 200 observations are $1.08$, $1.07$, $1.36$, $1.52$. The estimate drifts upward after the break and never reaches $2$, so recursive coefficients, CUSUM, or a break dummy reveal instability that one global fit hides.
+## 6. Heating has no effect
 
-**13.** A causal claim needs at least no unmeasured confounding of $x$ and $y$, no feedback from $y$ to future $x$ (or a model for it), a well-defined intervention, and stability of the relationship when $x$ is set rather than observed. A predictive regression needs none of these.
+On four days the outside temperature is −5, 0, 5 and 10 °C. A thermostat keeps a room at exactly 20 °C. The power $x$ of the heating is measured in degrees by which it warms the room. An analyst regresses the room temperature on $x$, then $x$ on the outside temperature. What does he find and what does he conclude?
 
-**14.** For $y_t=\sum_{j=0}^{2}\beta_jx_{t-j}$, a permanent unit step in $x$ adds $\beta_0$ in the first period, $\beta_0+\beta_1$ in the second, and $\beta_0+\beta_1+\beta_2$ from then on. The long-run multiplier is $1+0.5+0.25=1.75$. With an AR part, $\phi(B)y_t=\beta(B)x_t$, it is $\beta(1)/\phi(1)$.
+<details>
+<summary>Solution</summary>
 
-**15.** Oracle backtest: plug in the realized predictor value at each origin. Real-time backtest: use only the released vintage (the value $d$ periods old when the delay is $d$). The oracle error is usually smaller; the gap is the cost of the delay.
+The heating delivers 25, 20, 15 and 10 degrees, and the room is always at 20. The slope of the room temperature on the heating is 0. The correlation of the heating with the outside temperature is $-1$. He concludes that heating does not warm the room, and that running it seems to be a consequence of the weather.
 
-**16.** If $y_t$ feeds $x_{t+1}$, then $x_t$ is correlated with past errors, so the coefficient mixes the effect of $x$ on $y$ with the effect of earlier $y$ on $x$. Regression still predicts, but the slope does not describe the effect of setting $x$.
+The second half is true, and the first is absurd. The thermostat reacts to the weather in such a way that its effect cancels the weather. The better it works, the less is seen of its effect.
 
-**17.** Rolling one-step forecasts on the last 100 of 400 observations (AR(1) errors, $\phi=0.75$): MAE $1.336$ for OLS and $0.813$ for regression with AR(1) errors. The residual ACF of the second model is near zero at lag 1; the first still shows $\hat\rho(1)\approx0.7$.
+The same happens whenever $x$ is chosen in response to what threatens $y$: medicine is given to those who are ill, interest rates are raised when inflation is expected. The errors of the regression are then not independent of the predictor, and no lag and no ARMA term repairs that. With the outside temperature as a second predictor both coefficients would be 1, but here even that fails, because the two columns determine each other completely. One would have to switch the heating off for a day.
 
-**18.** The forecast error of $y$ includes $\beta(x_{t+h}-\hat x_{t+h})$, so $\mathrm{Var}(\text{error})\approx\sigma_n^2(h)+\beta^2\mathrm{Var}(x\text{ error})$. Intervals computed with the future predictor treated as known are too narrow.
+</details>
 
-**19.** Two series $y_t=a+bt+\varepsilon_t$ and $x_t=c+dt+\eta_t$ with unrelated noise give a highly significant slope in $y\sim x$ because both move with time. Add $t$, use differences, or model the trend explicitly; the apparent relationship should disappear if the series are otherwise independent.
+## 7. The middle value counts half
 
-## Submission check
+You estimate a constant mean from three successive values whose errors are AR(1) with $\phi=0.5$ and variance 1. Use the weights $a$, $1-2a$, $a$. Find the $a$ with the smallest variance. How much better is it than the plain mean? Why does the middle value count less?
 
-Include the model equation, predictor timing table, residual diagnostics, baseline, and a forecast comparison that uses only information available at each origin.
+<details>
+<summary>Solution</summary>
+
+The covariances are 0.5 for neighbours and 0.25 for the outer pair. So the variance is
+
+```math
+2a^2+(1-2a)^2+2\cdot2a(1-2a)\cdot0.5+2a^2\cdot0.25=2.5a^2-2a+1 .
+```
+
+The minimum is at $a=0.4$, with the weights 0.4, 0.2, 0.4 and the variance 0.6. The plain mean has $5.5/9=0.611$. The gain is tiny.
+
+This is generalized least squares in its smallest form. The middle value has two neighbours, and much of what it says is already contained in them. The outer ones have only one. In a longer record all inner values get the same weight, $1-\phi$ times that of the two ends.
+
+The lesson is twofold. For a mean, the ordinary estimate is almost as good as the best one. What goes wrong is its standard error, which the usual formula puts at $\sqrt{1/3}=0.58$ instead of 0.78.
+
+</details>
+
+## 8. How to test a price
+
+A shop has 40 weeks to compare two prices, 20 weeks for each. Weekly sales have AR(1) errors with $\phi=0.7$ and standard deviation 10. Plan 1: the old price for 20 weeks, then the new one. Plan 2: the price changes every week. Compare the standard errors of the difference with the usual formula. Is there an argument against plan 2?
+
+<details>
+<summary>Solution</summary>
+
+The usual formula gives $\sqrt{100/20+100/20}=3.16$ for both plans. According to the note its square has to be multiplied by $1+2\sum\phi^hr_x(h)$, where $r_x$ is the autocorrelation of the price.
+
+In plan 1 neighbours mostly have the same price, and counting pairs gives $r_x(h)=1-\frac{3h}{40}$. With $\sum\phi^h=\frac{\phi}{1-\phi}=2.33$ and $\sum h\phi^h=\frac{\phi}{(1-\phi)^2}=7.78$ the factor is $1+2(2.33-0.075\cdot7.78)=4.5$. The standard error is $3.16\sqrt{4.5}=6.7$.
+
+In plan 2 $r_x(h)=(-1)^h(1-\frac h{40})$. The same sums with $-0.7$ are $-0.412$ and $-0.242$, so the factor is $1+2(-0.412+0.006)=0.19$, and the standard error 1.4.
+
+The same 40 weeks are almost five times as precise, because a good or bad phase hits both prices equally. The formula warns of a danger in plan 1 and shows a chance in plan 2.
+
+The argument against it is the coffee of problem 2. If customers buy ahead when the price is low, each cheap week spoils the next expensive one, and the difference looks too large. Then use blocks of a few weeks, in random order, and leave out the first week of each.
+
+</details>

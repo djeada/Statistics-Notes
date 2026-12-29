@@ -1,565 +1,243 @@
 # Sequences and Series
 
-A time-series model often says that today's observation contains the effects of many earlier shocks. Writing those effects as an infinite sum is convenient, but it raises a concrete question: does including more history settle on a definite answer, or does the approximation keep changing without limit?
+A patient takes a tablet with 8 mg of a drug every morning. In 24 hours the body removes 40% of what is there, so 60% stays. No tablet ever disappears completely, and every day another one is added. Does the amount in the body grow forever?
 
-Sequences and series supply the tools for answering that question. A **sequence** is the ordered list of terms; a **series** adds them. The terms of a sequence may approach zero while their sum still grows without bound, so these are separate convergence questions.
+This is a question about an infinite sum. Every model for time series asks the same question in other words. Today's value contains a part of yesterday's, which contains a part of the day before, and so on back to the beginning of time. If such a sum has no finite value, the model describes nothing. This note shows when infinite sums make sense, first for fixed numbers and then for random ones. (The drug and its numbers are made up.)
 
-In a stable AR(1), a shock's weights are $1,\phi,\phi^2,\ldots$. Their decay determines how long the shock remains influential. In an inverse MA filter, similar powers determine whether the hidden shock can be recovered reliably from observations. Both uses require an infinite expression to be the limit of finite calculations.
+## The first days
 
-For numerical terms, examine ordinary and absolute convergence. For sums of random shocks, also examine mean-square convergence: it measures whether the expected squared error from truncating the history tends to zero. These conditions justify different operations and should not be substituted for one another.
+Of a tablet taken $k$ days ago, $8\cdot0.6^k$ mg are left. These are the numbers
 
-## Worked calculation: a geometric series
-
-Consider the terms
-
-$$
-1,\quad0.5,\quad0.5^2,\quad0.5^3,\ldots
-$$
-
-The partial sum through the fourth power is
-
-$$
-S_4=1+0.5+0.25+0.125+0.0625=1.9375.
-$$
-
-The infinite sum is
-
-$$
-\sum_{j=0}^{\infty}0.5^j=\frac{1}{1-0.5}=2.
-$$
-
-So the omitted tail after $S_4$ is
-
-$$
-2-1.9375=0.0625.
-$$
-
-The limit 2 tells us where the partial sums are heading; the tail 0.0625 tells us how far this particular approximation remains from that limit. In a time-series filter, knowing that the tail tends to zero is only the first step. To choose a usable truncation length, we need to know how quickly it shrinks and how large an omitted contribution we can tolerate.
-
-![Partial sums of a geometric series](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/student/01_series_partial_sums.png)
-
-The figure shows the partial sums approaching 2. Each added term improves the approximation, but the size of the improvement shrinks because the geometric weights decay.
-
-## Sequences
-
-A **sequence** is an ordered list of numbers, formally a function that maps an index such as a natural number $n$ to a value $a_n$:
-
-$$
-a_1,a_2,a_3,\dots,a_n,\dots
-$$
-
-A sequence **converges** to $a$ if its terms become arbitrarily close to $a$ as $n$ increases:
-
-$$
-\lim_{n\to\infty}a_n=a.
-$$
-
-Equivalently, for every $\epsilon>0$, there is an index $N$ such that
-
-$$
-|a_n-a|<\epsilon
-$$
-
-for all $n>N$. If no finite limit satisfies this condition, the sequence diverges.
-
-### Examples of Sequences
-
-A convergent example is
-
-$$
-a_n=\frac{n}{n+2}.
-$$
-
-Its first terms are
-
-$$
-\frac13,\frac24,\frac35,\dots,
-$$
-
-and
-
-$$
-\lim_{n\to\infty}\frac{n}{n+2}=1.
-$$
-
-By contrast,
-
-$$
-a_n=4^n
-$$
-
-grows without bound, so it diverges. The sequence
-
-$$
-a_n=n+1
-$$
-
-also diverges because its terms increase indefinitely.
-
-Another convergent example is
-
-$$
-a_n=\frac{1}{n^3},
-$$
-
-for which
-
-$$
-\lim_{n\to\infty}\frac{1}{n^3}=0.
-$$
-
-The examples so far concern individual terms. For $a_n=1/n$, the next term eventually becomes very small, but there are infinitely many terms still to add. Small terms therefore do not, by themselves, make a finite total. To study the total, construct a second sequence: the accumulated sums after one term, two terms, and so on.
-
-## Partial Sums
-
-For a sequence $\{a_n\}$, the **partial sum** of the first $n$ terms is
-
-$$
-s_n=a_1+a_2+\dots+a_n.
-$$
-
-Thus,
-
-$$
-s_1=a_1,
-\qquad
-s_2=a_1+a_2,
-\qquad
-s_3=a_1+a_2+a_3,
-$$
-
-and so on. Infinite-series convergence is defined through the behavior of this sequence of partial sums.
-
-## Series
-
-A **series** is the formal sum of the terms of a sequence. If the partial sums converge to a finite limit $s$, then
-
-$$
-\sum_{k=1}^{\infty}a_k
-=\lim_{n\to\infty}s_n
-=s.
-$$
-
-If the partial sums do not approach a finite limit, the series diverges. Therefore, a term sequence approaching zero is necessary for series convergence but is not sufficient; the harmonic series later in the chapter is the standard counterexample.
-
-## Geometric Series and Rational Functions
-
-A geometric series has the form
-
-$$
-\sum_{k=0}^{\infty}r^k.
-$$
-
-When $|r|<1$,
-
-$$
-\sum_{k=0}^{\infty}r^k=\frac{1}{1-r}.
-$$
-
-Equivalently,
-
-$$
-\frac{1}{1-x}=\sum_{k=0}^{\infty}x^k,
-\qquad |x|<1.
-$$
-
-The rational expression $1/(1-x)$ and the infinite series describe the same quantity only within the stated convergence region. Substituting a lag operator into the formal algebra does not remove that restriction. For example, expanding $(1-\phi B)^{-1}$ gives a history with weights $\phi^j$; those weights decay when $|\phi|<1$. Outside that region, the same formal geometric expansion is not a stable past-based representation.
-
-## Examples of Convergent Series
-
-A geometric series with ratio $1/3$ is
-
-$$
-\sum_{k=0}^{\infty}\frac{1}{3^k}
-=\frac{1}{1-1/3}
-=\frac32.
-$$
-
-A **p-series** is
-
-$$
-\sum_{k=1}^{\infty}\frac{1}{k^p}.
-$$
-
-It converges for $p>1$. In particular,
-
-$$
-\sum_{k=1}^{\infty}\frac{1}{k^2}=\frac{\pi^2}{6}.
-$$
-
-An alternating series changes sign from term to term. The alternating harmonic series,
-
-$$
-\sum_{k=1}^{\infty}\frac{(-1)^{k+1}}{k},
-$$
-
-converges to
-
-$$
-\ln 2.
-$$
-
-These examples illustrate different reasons for convergence: geometric decay, sufficiently fast polynomial decay, and cancellation in an alternating sequence.
-
-## Examples of Divergent Series
-
-A geometric series with ratio larger than 1 in magnitude diverges. For example,
-
-$$
-\sum_{k=1}^{\infty}4^k=4+16+64+\dots
-$$
-
-has partial sums that grow without bound.
-
-An arithmetic-term series such as
-
-$$
-\sum_{k=1}^{\infty}(2k+3)=5+7+9+\dots
-$$
-
-also diverges because the terms themselves do not approach zero.
-
-The harmonic series
-
-$$
-\sum_{k=1}^{\infty}\frac{1}{k}
-=1+\frac12+\frac13+\dots
-$$
-
-is more subtle. Its terms do approach zero, but the partial sums still grow without bound. This is why checking $a_n\to0$ is only a necessary condition for convergence.
-
-## Absolute Convergence
-
-A series is **absolutely convergent** if
-
-$$
-\sum_{k=1}^{\infty}|a_k|
-$$
-
-converges. Absolute convergence implies ordinary convergence. The converse is not always true: the alternating harmonic series converges, but the corresponding series of absolute values is the divergent harmonic series.
-
-Absolute convergence prevents convergence from depending on delicate cancellation between positive and negative terms. If the input to a filter is bounded in magnitude by $M$, an absolutely summable coefficient sequence gives an output bounded by $M\sum_j|\psi_j|$. This is a useful deterministic notion of stability. For uncorrelated random inputs, the weaker requirement of square-summable coefficients can suffice for a finite output variance; the assumptions and the conclusion are different.
-
-## Convergence Tests
-
-Choose a convergence test by the structure of the terms: positivity, alternation, geometric decay, or a useful comparison. The tests below examine the tail of the series, because changing finitely many initial terms cannot change whether the remaining infinite sum converges. For the ratio and root tests, a limiting value of 1 is inconclusive and requires another argument.
-
-**Integral test.** Suppose $f(x)$ is positive, continuous, and decreasing for $x\ge1$, with $f(n)=a_n$. Then
-
-$$
-\sum_{n=1}^{\infty}a_n
-$$
-
-and
-
-$$
-\int_1^{\infty}f(x)\,dx
-$$
-
-converge or diverge together. For example, $\sum 1/n^2$ converges because
-
-$$
-\int_1^{\infty}\frac{1}{x^2}\,dx=1.
-$$
-
-**Comparison test.** If
-
-$$
-0\le a_n\le b_n
-$$
-
-and $\sum b_n$ converges, then $\sum a_n$ also converges. For example,
-
-$$
-\frac{1}{n^3+2}<\frac{1}{n^3},
-$$
-
-and $\sum1/n^3$ is a convergent p-series, so
-
-$$
-\sum_{n=1}^{\infty}\frac{1}{n^3+2}
-$$
-
-converges.
-
-**Limit comparison test.** For positive-term series, if
-
-$$
-\lim_{n\to\infty}\frac{a_n}{b_n}=c,
-\qquad 0<c<\infty,
-$$
-
-then $\sum a_n$ and $\sum b_n$ have the same convergence behavior. For
-
-$$
-a_n=\frac{n^2+1}{n^4+3},
-\qquad
-b_n=\frac{1}{n^2},
-$$
-
-we have
-
-$$
-\lim_{n\to\infty}
-\frac{\frac{n^2+1}{n^4+3}}{\frac1{n^2}}
-=
-\lim_{n\to\infty}\frac{n^4+n^2}{n^4+3}
-=1.
-$$
-
-Because $\sum1/n^2$ converges, so does the original series.
-
-**Alternating series test.** For an alternating series
-
-$$
-\sum(-1)^na_n,
-$$
-
-if $a_n\ge0$ decreases eventually and $a_n\to0$, then the series converges. The alternating harmonic series satisfies these conditions.
-
-**Ratio test.** Let
-
-$$
-L=\lim_{n\to\infty}\left|\frac{a_{n+1}}{a_n}\right|.
-$$
-
-If $L<1$, the series converges absolutely; if $L>1$, it diverges; if $L=1$, the test is inconclusive. For
-
-$$
-a_n=\frac{n!}{n^n},
-$$
-
-$$
-\frac{a_{n+1}}{a_n}
-=\left(\frac{n}{n+1}\right)^n,
-$$
-
-so
-
-$$
-L=e^{-1}<1.
 $$
-
-Therefore the series converges.
-
-**Root test.** Let
-
-$$
-L=\limsup_{n\to\infty}|a_n|^{1/n}.
-$$
-
-If $L<1$, the series converges absolutely; if $L>1$, it diverges. For
-
-$$
-a_n=\left(\frac34\right)^n,
-$$
-
-$$
-L=\frac34<1,
-$$
-
-so the geometric series converges.
-
-## Mean-Square Convergence
-
-For random variables, convergence can be defined through expected squared error. A sequence $X_n$ converges to $X$ in **mean square** if
-
-$$
-E[(X_n-X)^2]\to0
-\quad\text{as }n\to\infty.
-$$
-
-Mean-square convergence treats a finite sum as an approximation to a random quantity and averages its squared error across possible realizations. It is stronger than checking whether one plotted realization happens to settle. If the omitted error has mean zero, its mean square is its variance, so a variance calculation often proves convergence directly. This is why second moments appear so frequently in proofs about infinite time-series filters.
-
-### Inverting the MA(1) Model
-
-Consider
-
-$$
-X_t=Z_t+\beta Z_{t-1},
-$$
-
-where $Z_t$ is white noise with mean zero and variance $\sigma_Z^2$. Rearranging and repeatedly substituting gives
-
-$$
-Z_t=\sum_{k=0}^{\infty}(-\beta)^kX_{t-k}.
-$$
-
-This inverse representation is stable when the geometric coefficients decay, which for MA(1) means
-
-$$
-|\beta|<1.
-$$
-
-### Autocovariance Function of the MA(1) Process
-
-The autocovariance function is
-
-$$
-\gamma(k)=
-\begin{cases}
-(1+\beta^2)\sigma_Z^2, & k=0,\\
-\beta\sigma_Z^2, & |k|=1,\\
-0, & |k|>1.
-\end{cases}
-$$
-
-At lag 1, the two observations contain one common shock, producing the term $\beta\sigma_Z^2$. Beyond lag 1 they contain disjoint shock indices, so uncorrelated shocks give zero covariance. This finite covariance range belongs to the original MA(1) process. Its inverse filter can still require infinitely many observations: a short forward shock response does not imply a short inverse response.
-
-### Series Convergence in Mean-Square Sense
-
-Consider the partial inverse
-
+8,\quad4.8,\quad2.88,\quad1.728,\quad1.0368,\ldots
 $$
-S_n=\sum_{k=0}^{n}(-\beta)^kX_{t-k}.
-$$
-
-Substitute the MA equation into every term of $S_n$. Each interior shock appears twice with opposite coefficients and cancels. The current shock $Z_t$ remains, together with one boundary shock from just beyond the retained history. Keeping that boundary term gives an exact finite identity, rather than assuming that an infinite expansion has already converged:
-
-$$
-Z_t
-=S_n+(-\beta)^{n+1}Z_{t-n-1}.
-$$
 
-Therefore the truncation error is
+A list like this, with a first, a second and a third member and so on without end, is a *sequence*. The amount in the body is the sum of what is left of all tablets. Right after the tablet of day 1, 2, 3, 4 and 5 it is
 
 $$
-Z_t-S_n=(-\beta)^{n+1}Z_{t-n-1},
+8,\quad12.8,\quad15.68,\quad17.408,\quad18.4448 .
 $$
 
-and its mean square is
+This is a second sequence, made from the first by adding up. Its members are called *partial sums*, and the whole construction is a *series*. The two must be kept apart. The first list says what one more day contributes, the second where the total stands.
 
-$$
-E[(Z_t-S_n)^2]
-=\beta^{2(n+1)}\sigma_Z^2.
-$$
+![Stacked bars for 14 days. Each day adds a block of 8 mg on top, and the older blocks shrink to 60% of their height. The total approaches 20 mg](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/series_tablets.svg)
 
-### Condition for Convergence
+The total seems to approach 20 mg. What does "approach" mean, if 20 is never reached? It means that every tolerance is met sooner or later, and for good. Within 1 mg of the limit we are from day 6 on, and within 0.01 mg from day 15. However small a distance somebody demands, there is a day after which the sequence stays closer than that. Then we say that the sequence *converges* to 20. A series converges if the sequence of its partial sums does, and the limit is called its sum.
 
-Mean-square convergence requires
+## Where the 20 comes from
 
-$$
-\beta^{2(n+1)}\sigma_Z^2\to0,
-$$
+Suppose the amount has settled at $x$ mg. Then each day the body removes as much as the tablet brings: $0.4x=8$, so $x=20$.
 
-which occurs exactly when
+That is quick, but it takes for granted that the amount settles. With a share of 1.5 instead of 0.6 the same argument would give $x=8/(1-1.5)=-16$ mg, which is nonsense. So let us calculate the sum itself. With the share $r$, and the weights only,
 
 $$
-|\beta|<1.
+s_n=1+r+r^2+\cdots+r^n .
 $$
-
-The remaining boundary shock has the same variance at every truncation length; only its coefficient changes. Consequently, the approximation improves precisely when that coefficient tends to zero. For a nondegenerate innovation variance, $|\beta|<1$ makes the squared error vanish, $|\beta|=1$ leaves it unchanged, and $|\beta|>1$ makes it grow. The invertibility condition is therefore visible in an actual approximation error, not only in a polynomial rule.
 
-### Invertibility Condition
+Multiply everything by $r$. Each term moves one place to the right:
 
-The MA polynomial is
-
 $$
-\beta(B)=1+\beta B.
+r\thinspace s_n=r+r^2+\cdots+r^n+r^{n+1} .
 $$
 
-Its zero is
+Subtract the second line from the first. All terms in the middle cancel, and $s_n(1-r)=1-r^{n+1}$. For $r\neq1$,
 
 $$
-B=-\frac{1}{\beta}.
+s_n=\frac{1-r^{n+1}}{1-r} .
 $$
 
-Requiring that zero to lie outside the unit circle gives
+Now everything depends on $r^{n+1}$. If $|r|<1$, it goes to zero, and
 
 $$
-\left|-\frac{1}{\beta}\right|>1
-\quad\Longleftrightarrow\quad
-|\beta|<1.
+1+r+r^2+\cdots=\frac{1}{1-r} .
 $$
-
-Invertibility therefore links a polynomial root condition, geometric-series convergence, and stable recovery of the innovations.
 
-## From convergent coefficients to a well-defined random process
+This is the *geometric series*. For the drug it gives $8/(1-0.6)=20$. If $r=1$, nothing is removed and the amount grows by 8 mg every day. If $r>1$, it explodes. For $r=-1$ the partial sums are $1,0,1,0,\ldots$ They stay small, but they do not converge, because they never settle.
 
-Infinite series appear whenever a stable dynamic model is rewritten as a weighted history of shocks or observations. The geometric identity
+The formula also tells how much is still missing. After the term $r^n$, the rest of the sum is
 
 $$
-\sum_{j=0}^{\infty}r^j=\frac{1}{1-r},
-\qquad |r|<1,
+r^{n+1}+r^{n+2}+\cdots=\frac{r^{n+1}}{1-r} .
 $$
 
-is the simplest example.
+On day 5 that is $8\cdot0.6^5/0.4\approx1.555$ mg, and indeed $20-18.4448=1.5552$. As a share of the total it is simply $r^{n+1}$. To come within 1% of the limit takes 10 terms if $r=0.6$, but 459 terms if $r=0.99$. Both series converge. A computer that cuts the sum after 50 terms has the first one right to many digits, and the second one not at all.
 
-With $r=0.5$,
+## Small terms are not enough
 
-$$
-S_4=1+0.5+0.25+0.125+0.0625=1.9375,
-\qquad
-S_\infty=2.
-$$
+The rest of each tablet goes to zero, and the total stays finite. Is the second a consequence of the first?
 
-The omitted tail is
+Imagine another drug that is removed more and more slowly as it gets older: after $k$ days the share $1/(k+1)$ is left, a half after one day, a third after two, 1% after 99 days. Each single tablet disappears just as surely. The total after $n$ days is
 
 $$
-\sum_{j=5}^{\infty}0.5^j
-=\frac{0.5^5}{1-0.5}=0.0625.
+8\left(1+\frac12+\frac13+\frac14+\cdots+\frac1n\right) .
 $$
 
-For a linear process
-
-$$
-X_t=\sum_{j=0}^{\infty}\psi_j\varepsilon_{t-j},
-$$
+Group the terms after the first two: $\frac13+\frac14$ is more than $2\cdot\frac14=\frac12$. The next four, $\frac15$ to $\frac18$, are together more than $4\cdot\frac18=\frac12$. The next eight add more than a half again, and so on without end. The sum passes every bound. This *harmonic series* diverges, although its terms go to zero.
 
-square summability,
+![Three curves over 10,000 days. The amount levels off at 20 mg if 60% stay each day, and at 13.2 mg if the share falls like one over the square. With the share 1/(k+1) it grows by the same amount for each factor of ten](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/series_fates.svg)
 
-$$
-\sum_{j=0}^{\infty}\psi_j^2<\infty,
-$$
+It diverges very slowly, which makes it dangerous. After 100 days the patient has 41 mg, after 1,000 days 60 mg and after 10,000 days 78 mg. Each factor of ten adds about 18 mg. In an experiment of a month nobody would notice that there is no limit.
 
-ensures mean-square convergence and a finite variance when the shocks have mean zero, a common finite variance, and zero covariance across time. If $\psi_j=0.5^j$, then
+With the share $1/(k+1)^2$ the total does converge, to $8\cdot\pi^2/6\approx13.2$ mg. The border lies between the two. Compare the sum with an area: the sum of $1/k^p$ behaves like the area under the curve $1/x^p$ from 1 to infinity. This area is $1/(p-1)$ if $p>1$, and infinite if $p\leq1$. So the terms have to go to zero, and they have to do so *fast enough*.
 
-$$
-\sum_{j=0}^{\infty}0.25^j
-=\frac{1}{0.75}
-=\frac43.
-$$
+## Convergence by cancellation
 
-Thus, if $\mathrm{Var}(\varepsilon_t)=\sigma^2$,
+If terms have different signs, they can also cancel. With alternating signs the harmonic series converges:
 
 $$
-\mathrm{Var}(X_t)=\frac43\sigma^2.
+1-\frac12+\frac13-\frac14+\cdots=\ln2\approx0.693 .
 $$
-
-The variance uses **squared** weights because the variance of a weighted shock is its squared coefficient times the shock variance. Cross-products disappear because different shocks are uncorrelated. Thus the numerical sum of weights is 2 in the opening example, while the sum of squared weights is $4/3$ here. Confusing these two sums would give the wrong process variance even though both geometric series converge.
 
-### Numerical stability
+Each step is smaller than the one before and goes the other way, so the partial sums swing around the limit and close in on it. But this kind of convergence is fragile. Take the same numbers in another order, with two negative terms after each positive one:
 
-Finite computations truncate infinite representations. For a geometric series with $|r|<1$, the absolute tail after retaining terms through $m$ satisfies
-
 $$
-\left|\sum_{j=m+1}^{\infty}r^j\right|
-=\frac{|r|^{m+1}}{|1-r|}
+\left(1-\frac12\right)-\frac14+\left(\frac13-\frac16\right)-\frac18+\cdots=\frac12-\frac14+\frac16-\frac18+\cdots
 $$
 
-This is the exact absolute tail when $|r|<1$. A bound expressed only in terms of the magnitude $|r|$ is often more convenient. The triangle inequality gives
+Every term is half of a term of the original series, so the sum is $\frac12\ln2\approx0.347$. The same numbers in another order have another sum.
 
-$$
-\frac{|r|^{m+1}}{1-|r|}
-$$
+This cannot happen if the series converges even when all minus signs are removed. Such a series is called *absolutely convergent*. It may be reordered, split and multiplied with another one like a finite sum. All calculations with models such as $1/(1-0.6B)$, where infinite sums are multiplied as if they were ordinary polynomials, rely on this. (Here $B$ is the [backshift operator](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/backward_shift_operator.md).)
 
-This bound uses absolute coefficient magnitudes, so it applies whether the geometric weights keep one sign or alternate.
+It also has a practical meaning. Let $\psi_0,\psi_1,\psi_2,\ldots$ be the weights with which past inputs act on today, and let no input ever be larger than $M$ in size. Then today's value is at most $M(|\psi_0|+|\psi_1|+\cdots)$. If the weights are absolutely summable, a bounded input gives a bounded output.
 
-A coefficient close to 1 can make a valid infinite representation expensive to approximate. With $r=0.5$, each additional term halves the remaining geometric contribution. With $r=0.99$, each term reduces it by only about one percent. A fixed truncation length that works well in the first case can be inaccurate in the second. Choose the retained history from an error tolerance or sensitivity check, especially when interpreting a model with strong persistence.
+## How to decide
 
-## Formula reference
+A few comparisons settle most cases. They look only at the far end of the series, because finitely many terms at the beginning never decide about convergence.
 
-| Concept | General formula | Condition / interpretation |
+| Idea | Example | Result |
 |---|---|---|
-| Sequence limit | $\lim_{n\to\infty}a_n=a$ | For every $\epsilon>0$, eventually $\lvert a_n-a\rvert<\epsilon$. |
-| Partial sum | $S_n=\sum_{k=1}^{n}a_k$ | A series converges when $S_n$ has a finite limit. |
-| Infinite series | $\sum_{k=1}^{\infty}a_k=\lim_{n\to\infty}S_n$ | Necessarily $a_n\to0$, but this alone is not sufficient. |
-| Finite geometric sum | $\sum_{k=0}^{n}r^k=(1-r^{n+1})/(1-r)$ | Valid for $r\ne1$. |
-| Infinite geometric sum | $\sum_{k=0}^{\infty}r^k=1/(1-r)$ | Converges exactly when $\lvert r\rvert<1$. |
-| Geometric tail | $\sum_{k=m+1}^{\infty}r^k=r^{m+1}/(1-r)$ | For $\lvert r\rvert<1$; absolute tail is bounded by $\lvert r\rvert^{m+1}/(1-\lvert r\rvert)$. |
-| $p$-series | $\sum_{n=1}^{\infty}n^{-p}$ | Converges iff $p>1$. |
-| Absolute convergence | $\sum_{n=1}^{\infty}\lvert a_n\rvert<\infty$ | Implies ordinary convergence. |
-| Ratio test | $L=\lim\lvert a_{n+1}/a_n\rvert$ | $L<1$: absolute convergence; $L>1$: divergence. |
-| Root test | $L=\limsup\lvert a_n\rvert^{1/n}$ | $L<1$: absolute convergence; $L>1$: divergence. |
-| Mean-square convergence | $E[(X_n-X)^2]\to0$ | Natural convergence notion for stochastic linear filters. |
-| Linear-process variance | $X_t=\sum_{j\ge0}\psi_j\varepsilon_{t-j}$, $\mathrm{Var}(X_t)=\sigma_\varepsilon^2\sum_{j\ge0}\psi_j^2$ | Requires uncorrelated innovations and square-summable coefficients. |
+| Terms that do not go to zero | $5+7+9+\cdots$ | diverges |
+| Smaller than a convergent series | $1/(n^3+2)$ is less than $1/n^3$ | converges |
+| Same behaviour as a known series | $(n^2+1)/(n^4+3)$ is about $1/n^2$ | converges |
+| Alternating signs, sizes that fall to zero | $(-1)^n/n$ | converges |
+| Ratio of neighbouring terms has a limit below 1 | $n!/n^n$, ratio near $1/e\approx0.37$ | converges |
+| $n$-th root of the terms has a limit below 1 | $(3/4)^n$, root $3/4$ | converges |
+
+The last two compare the series with a geometric one. If from some point on every term is at most 0.9 times the one before it, the sum is at most that of a geometric series with $r=0.9$. If the ratio approaches 1, the test is silent: that is the case for $1/n$, which diverges, and for $1/n^2$, which converges.
+
+## When the inputs are random
+
+No body takes up exactly 8 mg every day. Let the amount be $8+w_t$ on day $t$, where the $w_t$ are independent, have the mean 0 and the standard deviation $\sigma_w=1$ mg. The amount right after the tablet now follows the rule
+
+$$
+x_t=8+0.6\thinspace x_{t-1}+w_t .
+$$
+
+This is the simplest model with a memory, the [autoregressive model](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autoregressive_models.md) of order one. Unrolled into the past, it is an infinite sum:
+
+$$
+x_t=20+w_t+0.6\thinspace w_{t-1}+0.36\thinspace w_{t-2}+\cdots
+$$
+
+What does it mean that a sum of random numbers converges? We stop after the term with $0.6^n$ and ask how large the omitted part is on average. The omitted part has the mean 0. Its variance is the sum of the variances of its terms, since the shocks are independent, and a factor in front of a shock enters the variance squared:
+
+$$
+E\left[(\text{omitted part})^2\right]=\sigma_w^2\left(0.6^{2(n+1)}+0.6^{2(n+2)}+\cdots\right)=\sigma_w^2\thinspace\frac{0.36^{n+1}}{1-0.36} .
+$$
+
+This goes to zero. We say that the sum converges *in mean square*. With all terms the same calculation gives the variance of $x_t$ itself:
+
+$$
+\mathrm{Var}(x_t)=\frac{\sigma_w^2}{1-0.6^2}=\frac{1}{0.64}=1.5625,
+$$
+
+a standard deviation of 1.25 mg.
+
+![Six simulated curves rise from 8 mg and then move irregularly between about 17 and 23 mg, around a mean of 20 mg](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/series_random.svg)
+
+```python
+import numpy as np
+
+rng = np.random.default_rng(1)
+x = np.zeros(20_000)  # 20,000 patients
+for day in range(40):
+    x = 8 + 0.6 * x + rng.normal(0, 1, 20_000)
+print(f"mean {x.mean():.2f}, standard deviation {x.std():.2f}")
+```
+
+```text
+mean 20.00, standard deviation 1.24
+```
+
+Two different sums have been at work here. The constant part of the input, 8 mg, is multiplied by the sum of the weights, $1/(1-0.6)=2.5$. The variance is multiplied by the sum of the *squared* weights, $1/(1-0.36)=1.5625$. It is a common mistake to use one in place of the other.
+
+## Two conditions, not one
+
+In general a *linear process* is a weighted sum of all past shocks,
+
+$$
+x_t=\mu+\psi_0w_t+\psi_1w_{t-1}+\psi_2w_{t-2}+\cdots,\qquad \mathrm{Var}(x_t)=\sigma_w^2\left(\psi_0^2+\psi_1^2+\cdots\right).
+$$
+
+It needs only that the shocks are uncorrelated and that the squares of the weights have a finite sum.
+
+This is weaker than absolute convergence. Take the slow drug again, with the weights $1/(k+1)$. The weights have an infinite sum, so a constant input drives the amount beyond every bound. Their squares have the sum $\pi^2/6\approx1.64$, so purely random inputs, which cancel in part, leave a finite variance of $1.64\sigma_w^2$. In the other direction there is no surprise. If $|\psi_k|$ has a finite sum, the weights are eventually below 1, their squares are smaller still, and the sum of the squares is finite as well.
+
+Series that live between the two conditions really are studied, under the name *long memory*. Their influence of the past fades so slowly that the usual formulas for standard errors fail, although the variance is finite. For the models in the following notes the weights decay geometrically, and both conditions hold or fail together.
+
+## Running the machine backwards
+
+Sometimes one sees the output and wants the shocks. Suppose
+
+$$
+x_t=w_t+\theta\thinspace w_{t-1} .
+$$
+
+Then $w_t=x_t-\theta w_{t-1}$, and $w_{t-1}=x_{t-1}-\theta w_{t-2}$ can be put in, and so on. After $n$ steps
+
+$$
+w_t=x_t-\theta x_{t-1}+\theta^2x_{t-2}-\cdots+(-\theta)^nx_{t-n}+(-\theta)^{n+1}w_{t-n-1} .
+$$
+
+This is exact, and the last term is the error we make by leaving it out. Its mean square is $\theta^{2(n+1)}\sigma_w^2$. It goes to zero if $|\theta|<1$, stays the same if $|\theta|=1$ and grows if $|\theta|>1$. So the hidden shocks can be recovered from the past only in the first case. The model is then called [invertible](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/invertibility.md). Once more the geometric series decides.
+
+The same series stands behind exponential smoothing, whose weights $\alpha(1-\alpha)^k$ add up to 1. The course lesson on [moving averages and exponential smoothing](https://github.com/djeada/Statistics-Notes/blob/main/course/08-moving-averages-and-exponential-smoothing/theory.md) uses it.
+
+## Questions
+
+**1.** The doctor wants the level right after the tablet to be 30 mg instead of 20. Which dose is needed? And how can the level of 20 mg be reached on the first day already?
+
+<details>
+<summary>Answer</summary>
+
+The limit is the dose divided by 0.4, so $30\cdot0.4=12$ mg are needed. The level of 20 mg is reached at once if the first dose is 20 mg and all others are 8 mg: after a day 12 mg are left, and $12+8=20$. The starting value changes how one arrives, not where.
+
+</details>
+
+**2.** The 8 mg are split into 4 mg in the morning and 4 mg in the evening. Between which values does the amount move in the long run, and how does it compare with one tablet a day?
+
+<details>
+<summary>Answer</summary>
+
+After 12 hours the share $\sqrt{0.6}\approx0.775$ is left, because two such steps must give 0.6. The peak is $4/(1-0.775)\approx17.7$ mg, and just before the next tablet the amount is 4 mg lower, 13.7 mg. With one tablet a day it moves between 12 and 20 mg. The level is steadier with the same daily dose.
+
+</details>
+
+**3.** The weights of a filter are $1/\sqrt{k+1}$. Does it work for a constant input? Does it work for uncorrelated random inputs?
+
+<details>
+<summary>Answer</summary>
+
+For neither. The weights are larger than those of the harmonic series, so their sum is infinite. Their squares are $1/(k+1)$, exactly the harmonic series, so the variance is infinite too. The weights go to zero, but too slowly for both purposes.
+
+</details>
+
+**4.** How many days of the past are needed to explain 99% of the variance of $x_t$, if 60% of the amount stays from day to day? How many if 99% stays?
+
+<details>
+<summary>Answer</summary>
+
+The share of the variance that comes from shocks more than $n-1$ days old is $r^{2n}$. For $r=0.6$ it is $0.36^n$, which is below 1% from $n=5$ on. For $r=0.99$ one needs $0.9801^n<0.01$, and that takes 230 days. The closer the ratio is to 1, the longer a record has to be before one can learn anything about the process.
+
+</details>
+
+**5.** In mathematics $0.999\ldots$ with infinitely many nines equals 1. Why?
+
+<details>
+<summary>Answer</summary>
+
+It is the geometric series $0.9\thinspace(1+0.1+0.01+\cdots)=0.9/(1-0.1)=1$. The notation stands for the limit, not for a number that is "still on the way" to 1. In the same sense the infinite sum of the tablets *is* 20 mg, although no patient ever has exactly 20 mg after finitely many days.
+
+</details>
+
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/time_series/foundations.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/series.ipynb).

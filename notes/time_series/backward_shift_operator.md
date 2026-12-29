@@ -1,316 +1,193 @@
 # Backward Shift Operator
 
-The symbol $B$ means “take the previous observation.” It acts on a sequence: $BX_t=X_{t-1}$, and applying it twice gives $B^2X_t=X_{t-2}$. It is useful because a long equation involving many lags can then be written as a polynomial acting on the whole sequence.
+In December 2001 the air over Hawaii contained 371.02 parts of carbon dioxide per million (ppm). A month before it was 369.375, a year before 369.440, and thirteen months before 368.125. Is the content rising fast?
 
-For example, $(1-B)X_t$ means the current observation minus the previous one. The 1 is the identity operator, which leaves the observation unchanged. Expanding the expression always returns an ordinary calculation with time-indexed values; there is no new source of randomness in the symbol $B$.
+Compared with November, it has gone up by 1.645. But it goes up every winter, when plants do not grow. A year earlier the step from November to December was $369.440-368.125=1.315$. So this December brought 0.330 more than the last one:
 
-The same algebra connects AR dependence, MA shocks, and differencing. Moving AR lags to the left produces an AR polynomial, while collecting shock lags on the right produces an MA polynomial. Multiplying difference operators specifies several comparisons at once. Factoring a polynomial can reveal a unit root or a seasonal factor that is much harder to recognize in the expanded equation.
-
-## Worked calculation: differencing with the lag operator
-
-For
-
-$$
-y_1,\ldots,y_5=8,\ 10,\ 13,\ 12,\ 15,
-$$
-
-the backward shift gives $By_5=y_4=12$. Therefore,
-
-$$
-(1-B)y_5=y_5-y_4=15-12=3.
-$$
-
-Applying the difference operator twice gives
-
-$$
-(1-B)^2y_5=y_5-2y_4+y_3=15-24+13=4.
-$$
-
-The first difference is 3 because the level rises from 12 to 15. The second difference is 4 because that rise of 3 follows a fall of 1: the change in the changes is $3-(-1)$. Applying $1-B$ twice therefore does not mean subtracting the observation two periods ago. It gives the coefficients $1,-2,1$, as the expansion shows.
-
-![Backshift and first differences](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/student/07_backward_shift_difference.png)
-
-## Definition and repeated shifts
-
-The **backward shift operator**, denoted by $B$, is a compact way to refer to earlier observations in a time series. It shifts the time index back by one period and simplifies the notation used in autoregressive, moving average, and mixed models.
-
-For a time series $\{X_t\}$,
-
-$$
-BX_t=X_{t-1}.
-$$
-
-Higher powers represent repeated shifts:
-
-$$
-B^2X_t=B(BX_t)=BX_{t-1}=X_{t-2},
-$$
-
-and, more generally,
-
-$$
-B^kX_t=X_{t-k}.
-$$
-
-The operator acts on the sequence immediately to its right. In $B^2X_t$ it selects an observed value, while in $B^2Z_t$ it selects a shock. The multiplication rule $B^jB^k=B^{j+k}$ follows from performing one shift after another. Keeping the input sequence explicit avoids confusing an AR lag of an observation with an MA lag of an innovation.
-
-## Random Walk
-
-Consider a simple **random walk**:
-
-$$
-X_t=X_{t-1}+Z_t,
-$$
-
-where $Z_t$ is white noise. Because $X_{t-1}=BX_t$, the model can be written as
-
-$$
-X_t=BX_t+Z_t.
-$$
-
-Rearranging gives
-
-$$
-(1-B)X_t=Z_t.
-$$
-
-If we define
-
-$$
-\phi(B)=1-B,
 $$
-
-then the random walk becomes
-
+(371.020-369.375)-(369.440-368.125)=0.330 .
 $$
-\phi(B)X_t=Z_t.
-$$
-
-The factor $1-B$ removes the accumulation that defines the random walk. It is called the first-difference operator because it changes the target from a level to a one-period increment. Its polynomial zero is 1, which explains the expression **unit root**. Unlike a stable causal AR polynomial, this factor cannot be inverted into a past-based filter with geometrically decaying coefficients.
-
-## Moving Average (MA) Process
 
-Consider a **moving average process of order 2, MA(2)**:
+Such differences of differences are the daily bread of time series analysis, and written with indices they soon become unreadable. There is a notation that turns them into school algebra, the multiplication of polynomials. It needs only one new symbol.
 
-$$
-X_t=Z_t+0.2Z_{t-1}+0.04Z_{t-2}.
-$$
+## The symbol B
 
-Using $BZ_t=Z_{t-1}$ and $B^2Z_t=Z_{t-2}$,
+The *backward shift operator* $B$ takes a series and returns the series of previous values:
 
 $$
-X_t=Z_t+0.2BZ_t+0.04B^2Z_t.
+Bx_t=x_{t-1}.
 $$
 
-Factoring the noise sequence gives
+Applied twice, it goes back two steps, $B^2x_t=B(x_{t-1})=x_{t-2}$, and in general $B^kx_t=x_{t-k}$. The number 1 stands for "leave as it is". So $(1-B)x_t$ is an instruction: take the series and subtract the shifted one,
 
 $$
-X_t=(1+0.2B+0.04B^2)Z_t.
+(1-B)x_t=x_t-x_{t-1}.
 $$
 
-Define
+This is the *first difference*. $B$ is not a number and not a random variable. It is something you do to a whole series.
 
-$$
-\beta(B)=1+0.2B+0.04B^2.
-$$
+Here it is at work on five made-up values.
 
-Then the model is simply
+| $t$ | 1 | 2 | 3 | 4 | 5 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| $x_t$ | 8 | 10 | 13 | 12 | 15 |
+| $Bx_t$ | | 8 | 10 | 13 | 12 |
+| $(1-B)x_t$ | | 2 | 3 | −1 | 3 |
+| $(1-B)^2x_t$ | | | 1 | −4 | 4 |
+| $(1-B^2)x_t$ | | | 5 | 2 | 2 |
 
-$$
-X_t=\beta(B)Z_t.
-$$
+Every shift costs a value at the beginning, because the past of the first observation is unknown.
 
-The polynomial $\beta(B)$ records the lag and coefficient of every shock entering the MA(2). Here its coefficient at lag zero is 1, followed by 0.2 at lag 1 and 0.04 at lag 2. Expanding the polynomial recovers the original equation, so the compact notation preserves the same model.
+A constant looks the same yesterday as today, so $B\mu=\mu$. Therefore $(1-B)$ removes any constant. We will use this below for the mean of a model.
 
-## Autoregressive (AR) Process
+## Why one may multiply
 
-Consider an **autoregressive process of order 2, AR(2)**:
+Take the first difference of the first differences, the fourth row of the table. Written out,
 
 $$
-X_t=0.2X_{t-1}+0.3X_{t-2}+Z_t.
+(x_t-x_{t-1})-(x_{t-1}-x_{t-2})=x_t-2x_{t-1}+x_{t-2}.
 $$
 
-Using the backward shift operator,
+The same coefficients come out if one treats $B$ like a variable and multiplies out: $(1-B)^2=1-2B+B^2$. This is no accident. Two facts are behind it. Shifting a sum shifts each term, so brackets may be resolved. And a shift by $j$ followed by a shift by $k$ is a shift by $j+k$, which is the rule $B^jB^k=B^{j+k}$ for powers. Multiplying polynomials uses nothing else.
 
-$$
-X_t=0.2BX_t+0.3B^2X_t+Z_t.
-$$
-
-Collecting all terms involving $X_t$ on the left gives
+It follows at once that the order does not matter, since $ab=ba$ for polynomials. And products can be factored, for instance
 
 $$
-(1-0.2B-0.3B^2)X_t=Z_t.
+1-B^2=(1-B)(1+B).
 $$
 
-Define the AR polynomial as
+Note that $1-B^2$ is not $(1-B)^2$. The first compares with the value two steps ago, the second measures the change of the change. At $t=5$ the first is $15-13=2$ and the second $15-2\cdot12+13=4$. In pandas the two look confusingly similar:
 
-$$
-\phi(B)=1-0.2B-0.3B^2.
-$$
+```python
+import numpy as np
+import pandas as pd
 
-The process can then be written as
+x = pd.Series([8, 10, 13, 12, 15])
+print(x.diff().diff().iloc[-1])   # (1-B)^2: 4.0
+print(x.diff(2).iloc[-1])         # 1-B^2:   2.0
 
-$$
-\phi(B)X_t=Z_t.
-$$
+season = np.zeros(13)
+season[0], season[12] = 1, -1     # 1 - B^12
+print(np.convolve([1, -1], season))   # 1, -1, 0, ..., 0, -1, 1
+```
 
-The minus signs result from moving $0.2X_{t-1}$ and $0.3X_{t-2}$ from the right side to the left. The constant coefficient remains 1 because the current observation has coefficient 1. This bookkeeping matters when constructing software input: a model specified by AR coefficients $(0.2,0.3)$ can require the polynomial array $(1,-0.2,-0.3)$ rather than the coefficients as reported in the fitted equation.
+The last line multiplies two polynomials, because `np.convolve` combines the coefficients in exactly this way.
 
-## Moving Average (MA) Process with a Constant Mean
+## Differences for trend and season
 
-An **MA($q$)** process with a constant term can be written as
+The *seasonal difference* $1-B^s$ compares with the same season one period ago, $s=12$ for months and $s=7$ for days with a weekly pattern. Combined with the first difference it gives
 
 $$
-X_t=\mu+\beta_0Z_t+\beta_1Z_{t-1}+\dots+\beta_qZ_{t-q}.
+(1-B)(1-B^{12})=1-B-B^{12}+B^{13}.
 $$
 
-Using the backward shift operator,
-
-$$
-X_t=\mu+\beta_0Z_t+\beta_1BZ_t+\dots+\beta_qB^qZ_t.
-$$
+These are the four numbers from the beginning: this month, minus last month, minus the same month last year, plus the month before that.
 
-Factoring the shock sequence gives
+![The weights of four operators against the months back: 1-B uses months 0 and 1, its square has the weights 1, -2, 1, the seasonal difference uses months 0 and 12, and the product has four weights at 0, 1, 12 and 13](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/backward_shift_operator_weights.svg)
 
-$$
-X_t=\mu+\beta(B)Z_t,
-$$
+What does each operator do to the whole series from 1958 to 2001?
 
-where
+![Monthly carbon dioxide in four versions: the level rises with yearly waves, the first difference keeps the waves, the seasonal difference wanders between -0.4 and 3.8 ppm around the yearly rise, and with both differences the values scatter around zero](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/backward_shift_operator_co2.svg)
 
-$$
-\beta(B)=\beta_0+\beta_1B+\dots+\beta_qB^q.
-$$
+The first difference removes the rising level but keeps the season. The seasonal difference removes the season, and what remains is the rise within twelve months. It averages 0.86 ppm in the 1960s and 1.53 ppm from 1992 to 2001, so the growth is itself growing. With both differences no level and no season is left. The standard deviation falls from 17.1 to 1.19 with the first difference, to 0.67 with the seasonal one, and to 0.41 with both.
 
-Equivalently,
+The seasonal difference also removes a straight trend, and the factors show why:
 
 $$
-X_t-\mu=\beta(B)Z_t.
+1-B^{12}=(1-B)(1+B+B^2+\ldots+B^{11}).
 $$
-
-The constant $\mu$ shifts the entire MA process by the same amount at every date. Since the shocks have mean zero, it is the process mean, not a trend slope. Subtracting it first produces a zero-mean equation to which the shock polynomial applies. In contrast, filtering a nonzero constant with an AR polynomial multiplies it by $\phi(1)$; this is why an AR intercept generally differs from the process mean.
 
-## Autoregressive (AR) Process of Order $p$
-
-An **autoregressive process of order $p$, AR($p$)**, is
-
-$$
-X_t=\phi_1X_{t-1}+\phi_2X_{t-2}+\dots+\phi_pX_{t-p}+Z_t.
-$$
+It contains a first difference already. The second factor adds up twelve consecutive months. On a line $a+bt$ the operator $1-B$ leaves the constant $b$, and the sum over a year makes it $12b$. Each further factor $1-B$ lowers the degree of a polynomial trend by one. So $(1-B)(1-B^{12})$ would even remove a parabola.
 
-Applying the backward shift notation,
+That is a reason to be careful, because differences also have a cost. Let $w_t$ be [white noise](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/stochastic_processes_and_white_noise.md) with variance $\sigma_w^2$. The first difference $w_t-w_{t-1}$ has the variance $2\sigma_w^2$, the second $w_t-2w_{t-1}+w_{t-2}$ has $(1+4+1)\sigma_w^2=6\sigma_w^2$. Once the trend is gone, each further difference only makes the noise larger and creates an artificial dependence between neighbors. For the carbon dioxide, a second seasonal difference raises the standard deviation from 0.67 to 0.93. An increase like this is a sign that one has gone too far. How to choose the differences is discussed under [ARIMA models](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/arima_models.md) and in [lesson 9](https://github.com/djeada/Statistics-Notes/blob/main/course/09-differencing-and-growth-rates/theory.md) of the course.
 
-$$
-X_t=\phi_1BX_t+\phi_2B^2X_t+\dots+\phi_pB^pX_t+Z_t.
-$$
+## Models as polynomials
 
-Rearranging gives
+An [autoregressive model](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autoregressive_models.md) such as
 
 $$
-(1-\phi_1B-\phi_2B^2-\dots-\phi_pB^p)X_t=Z_t.
+X_t=0.5X_{t-1}+0.24X_{t-2}+w_t
 $$
 
-With
+can be sorted, with all $X$ on the left. Then it is $(1-0.5B-0.24B^2)X_t=w_t$. A [moving average model](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/moving_average_models.md) such as $X_t=w_t+0.2w_{t-1}+0.04w_{t-2}$ is $X_t=(1+0.2B+0.04B^2)w_t$. With both parts the general form is
 
 $$
-\phi(B)=1-\phi_1B-\phi_2B^2-\dots-\phi_pB^p,
+\phi(B)X_t=\theta(B)w_t,
 $$
 
-the model becomes
+where the two polynomials are
 
 $$
-\phi(B)X_t=Z_t.
+\phi(B)=1-\phi_1B-\ldots-\phi_pB^p,\qquad\theta(B)=1+\theta_1B+\ldots+\theta_qB^q .
 $$
 
-This compact form is useful because algebra on the polynomial $\phi(B)$ corresponds directly to algebra on the model's lag structure.
+The minus signs in $\phi(B)$ come only from moving the terms to the other side. Some books write minus signs in $\theta(B)$ too, so compare the full equation before you compare coefficients. Programs often want the polynomials and not the coefficients of the model:
 
-## Combining operators without losing their interpretation
+```python
+from statsmodels.tsa.arima_process import ArmaProcess
 
-The backward shift operator is defined by
+model = ArmaProcess(ar=[1, -0.5, -0.24], ma=[1])   # X_t = 0.5 X_(t-1) + 0.24 X_(t-2) + w_t
+print(model.isstationary, model.arma2ma(5))        # True, [1, 0.5, 0.49, 0.365, 0.3001]
+```
 
-$$
-BX_t=X_{t-1}.
-$$
+If the series has a mean $\mu$, the model holds for the deviations, $\phi(B)(X_t-\mu)=w_t$. Since $B\mu=\mu$, the constant becomes $\phi(B)\mu=(1-\phi_1-\ldots-\phi_p)\mu$. This is the intercept of the model, and it differs from the mean. In the example, a mean of 100 belongs to an intercept of $0.26\cdot100=26$.
 
-It is algebraic shorthand, not a new random variable. For example,
+Differences fit into the same form. If the first differences of a series follow such a model, the levels satisfy $\phi(B)(1-B)X_t=\theta(B)w_t$. This is all that the letter I in ARIMA means.
 
-$$
-(1-B)y_t=y_t-y_{t-1},
-$$
+## Dividing by a polynomial
 
-and
+If $(1-\phi B)X_t=w_t$, may we write $X_t=\frac1{1-\phi B}w_t$? The fraction has to be an operator again. The geometric series suggests
 
 $$
-(1-B)^2y_t=y_t-2y_{t-1}+y_{t-2}.
+\frac1{1-\phi B}=1+\phi B+\phi^2B^2+\phi^3B^3+\ldots
 $$
 
-For $(y_3,y_4,y_5)=(13,12,15)$,
+To check it, multiply the right side by $1-\phi B$. Up to the power $k$, all terms cancel in pairs except the first and the last, $1-\phi^{k+1}B^{k+1}$. Applied to a stationary series, the last term disappears for large $k$ if $|\phi|<1$. So the model says that the present is a sum of all past noise with fading weights:
 
 $$
-(1-B)y_5=15-12=3,
+X_t=w_t+\phi w_{t-1}+\phi^2w_{t-2}+\ldots
 $$
 
-and
-
-$$
-(1-B)^2y_5=15-2(12)+13=4.
-$$
+Longer polynomials are divided by factoring them first. Here $1-0.5B-0.24B^2=(1-0.8B)(1+0.3B)$. Both 0.8 and $-0.3$ are smaller than 1 in size, so both factors can be inverted, one after the other. In books the same condition reads "the zeros of $\phi(z)$ lie outside the unit circle". The zero of $1-0.8z$ is $1/0.8=1.25$, the reciprocal of 0.8. The other zero is $-1/0.3=-3.33$. How the factors shape the behavior of the series is the subject of the next note, on [difference equations](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/difference_equations.md). The same division applied to $\theta(B)$ leads to [invertibility](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/invertibility.md).
 
-The first expression measures a one-period change. The second measures the change in that change, so expanding the operator before interpreting it helps keep the calculation tied to the underlying observations.
+At $\phi=1$ the division breaks down. The [random walk](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/random_walk.md) is $(1-B)X_t=w_t$, and its polynomial has the zero 1, called a *unit root*. The weights in the series would all be 1 and never fade. One can still go back from the differences to the levels, but only by adding up from a known starting value: $x_t=x_1+\sum_{s=2}^t(1-B)x_s$. For the five values above, $8+2+3-1+3=15$. The differences alone no longer know the 8.
 
-### Polynomial multiplication
+## Questions
 
-Ordinary and seasonal differences combine as
+**1.** A bakery has daily sales with a weekly pattern. Write out $(1-B)(1-B^7)x_t$. How many days are lost at the start, and what is the result if the sales are exactly the same every week?
 
-$$
-(1-B)(1-B^s)=1-B-B^s+B^{s+1}.
-$$
+<details>
+<summary>Answer</summary>
 
-For $s=12$,
+$(1-B)(1-B^7)=1-B-B^7+B^8$, so the value is $x_t-x_{t-1}-x_{t-7}+x_{t-8}$. It needs eight earlier days, and the first eight are lost. If the sales repeat every week, $(1-B^7)x_t=0$, and the first difference of zeros is zero. This also holds if the sales of every weekday rise by the same amount each week, since then $(1-B^7)x_t$ is constant.
 
-$$
-(1-B)(1-B^{12})y_t=y_t-y_{t-1}-y_{t-12}+y_{t-13}.
-$$
+</details>
 
-The four terms compare a monthly change with the corresponding change one year earlier: $(y_t-y_{t-1})-(y_{t-12}-y_{t-13})$. The two operators commute for these constant-coefficient filters, so ordinary differencing followed by seasonal differencing gives the same interior values as the reverse order. Both calculations require observations through lag 13; the available sample must reflect that boundary requirement.
+**2.** A report shows the average of the last four quarters, $m_t=(x_t+x_{t-1}+x_{t-2}+x_{t-3})/4$. This quarter it went up. Does this mean that the quarter was better than the previous one?
 
-![Backshift differences](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/dependence/05_backshift_differences.png)
+<details>
+<summary>Answer</summary>
 
-The figure shows the same idea geometrically: each operator selects lagged observations, and differencing combines those shifted values with positive and negative weights.
+No. $m_t=\frac14(1+B+B^2+B^3)x_t$, so $(1-B)m_t=\frac14(1-B)(1+B+B^2+B^3)x_t=\frac14(1-B^4)x_t$. The average rises if this quarter was better than the *same quarter a year ago*. What the previous quarter did plays no part, because it is contained in both averages.
 
-### AR and MA polynomials
+</details>
 
-An AR(2) polynomial is
+**3.** Somebody fits the model $X_t=0.5X_{t-1}+w_t-0.5w_{t-1}$ and is pleased with two significant coefficients. Simplify it.
 
-$$
-\phi(B)=1-\phi_1B-\phi_2B^2.
-$$
+<details>
+<summary>Answer</summary>
 
-An MA(2) polynomial under one common sign convention is
+$(1-0.5B)X_t=(1-0.5B)w_t$. The factor appears on both sides, and dividing by it leaves $X_t=w_t$, white noise. With 0.9 or any other number in place of 0.5 the result is the same, so the data cannot determine the coefficient at all. Before interpreting a mixed model, factor both polynomials and look for factors that nearly cancel.
 
-$$
-\theta(B)=1+\theta_1B+\theta_2B^2.
-$$
+</details>
 
-The minus signs in the AR polynomial come from moving lagged observations to the left side of the equation. The plus signs in this MA polynomial follow the shock convention used here. Other texts use minus-signed MA coefficients, so compare the expanded equations before comparing parameter values or root calculations.
+**4.** Apply $(1-B)^2$ to $x_t=t^2$. What does the answer mean for a series with a curved trend?
 
-### Implementation check
+<details>
+<summary>Answer</summary>
 
-Check an implementation against a short sequence before fitting a model. Calculate one valid interior output by hand, write down its timestamp, and verify both its numerical value and its alignment with the software output. A first difference loses one starting observation; the combined monthly operator above needs 13 earlier observations. A correct set of numbers attached to the wrong dates is still an incorrect feature or forecast input.
+$t^2-2(t-1)^2+(t-2)^2=t^2-2t^2+4t-2+t^2-4t+4=2$, a constant. Two differences remove a parabola. But they multiply the variance of white noise by 6. If the trend is a smooth function of time and you mainly want to see what is left, fitting and subtracting the curve disturbs the noise much less.
 
-## Formula reference
+</details>
 
-| Operation / model | Formula | Interpretation / special case |
-|---|---|---|
-| One-period shift | $BX_t=X_{t-1}$ | $B$ moves the index back by one observation. |
-| $k$-period shift | $B^kX_t=X_{t-k}$ | Repeated application of the lag operator. |
-| First difference | $\nabla X_t=(1-B)X_t=X_t-X_{t-1}$ | Converts levels to one-period changes; removes a unit-root accumulation when present. |
-| $d$th difference | $\nabla^dX_t=(1-B)^dX_t$ | ARIMA uses this with integration order $d$. |
-| Seasonal difference | $\nabla_sX_t=(1-B^s)X_t=X_t-X_{t-s}$ | $s$ is the seasonal period. |
-| Combined differences | $(1-B)^d(1-B^s)^DX_t$ | Used in SARIMA with ordinary order $d$ and seasonal order $D$. |
-| AR polynomial | $\phi(B)=1-\phi_1B-\cdots-\phi_pB^p$ | AR($p$): $\phi(B)X_t=\varepsilon_t$. |
-| MA polynomial | $\theta(B)=1+\theta_1B+\cdots+\theta_qB^q$ | MA($q$): $X_t=\theta(B)\varepsilon_t$. |
-| ARMA | $\phi(B)X_t=\theta(B)\varepsilon_t$ | AR($p$) if $q=0$; MA($q$) if $p=0$. |
-| ARIMA | $\phi(B)(1-B)^dX_t=c+\theta(B)\varepsilon_t$ | ARMA is the special case $d=0$. |
-| SARIMA | $\Phi(B^s)\phi(B)(1-B^s)^D(1-B)^dX_t=\Theta(B^s)\theta(B)\varepsilon_t$ | Adds seasonal AR, differencing, and MA polynomials. |
-| Stable inverse example | $(1-\phi B)^{-1}=\sum_{j=0}^{\infty}\phi^jB^j$ | Valid when $\lvert\phi\rvert<1$. |
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/time_series/arima_and_seasonality.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/backward_shift_operator.ipynb).

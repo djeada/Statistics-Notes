@@ -1,5 +1,3 @@
-# Foundations Scripts
+# Foundations: Scripts
 
-Runnable examples for the **Foundations** curriculum unit. See [`notes/foundations`](../../notes/foundations/README.md).
-
-These examples cover populations and samples, variable types, descriptive summaries, frequency tables, quartiles, variance, and standard deviation. They are intentionally small and standalone so each concept can be run independently.
+Each script belongs to the note of the same name in [`notes/foundations/`](../../notes/foundations/README.md). It holds the data, prints the numbers that the note quotes, and draws its figures into [`assets/foundations/`](../../assets/foundations/).

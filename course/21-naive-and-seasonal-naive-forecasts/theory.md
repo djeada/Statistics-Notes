@@ -11,7 +11,7 @@ complexity only by beating it on data it has not seen. The four classical benchm
 | **mean** | $\frac1T\sum_{t=1}^T y_t$ | stationary noise around a constant level |
 | **naive** | $y_T$ | random-walk-like series (prices, levels that drift) |
 | **seasonal naive** | $y_{T+h-m(k+1)},\ k=\lfloor (h-1)/m\rfloor$ | strong, stable seasonality (period $m$: 7 for daily data with a weekly cycle) |
-| **drift** | $y_T + h\,\dfrac{y_T - y_1}{T-1}$ | steady trend without seasonality |
+| **drift** | $y_T + h\thinspace \dfrac{y_T - y_1}{T-1}$ | steady trend without seasonality |
 
 The seasonal naive rule says: "tomorrow looks like the same weekday in the last observed week". For horizons up to $m$ it uses the previous season; for $h = m+1,\dots,2m$ it
 reuses the **same last observed** season again - it never uses forecasts as inputs.
@@ -34,10 +34,10 @@ $$
 $$
 
 - MAE is in the units of the data and treats all errors alike; RMSE punishes large errors and is always $\ge$ MAE; the gap shows how concentrated the errors are.
-- MAPE is unit-free but explodes when actual values are near zero, and penalizes over-forecasts less than under-forecasts relative to the same absolute error.
+- MAPE is unit-free but explodes when actual values are near zero, and it favours low forecasts: a forecast of 0 is never more than 100% wrong, while a forecast that is too high has no upper limit.
 - MASE scales by the in-sample error of the (seasonal) naive method: below 1 means better than that benchmark did in the past; comparable across series.
 - The **mean error** $\frac1H\sum e_t$ measures bias: a method with large mean error is systematically high or low.
-- **Skill** relative to a benchmark: $1 - \text{MAE}_{model}/\text{MAE}_{benchmark}$.
+- **Skill** relative to a benchmark: $1 - \text{MAE(model)}/\text{MAE(benchmark)}$.
 
 ## Worked example (computed)
 

@@ -19,7 +19,9 @@ mostly about **building the right expectation first** (trend, seasonality) and o
 Write $x_t=\text{baseline}_t+e_t$. With a weekly cycle one simple, robust baseline is the **median of the same weekday in the
 previous $m$ weeks**:
 
-$$\hat b_t=\operatorname{median}\bigl(x_{t-7},x_{t-14},\dots,x_{t-7m}\bigr),\qquad e_t=x_t-\hat b_t .$$
+$$
+\hat b_t=\mathrm{median}\bigl(x_{t-7},x_{t-14},\dots,x_{t-7m}\bigr),\qquad e_t=x_t-\hat b_t .
+$$
 
 Using only past values makes the detector *online* (it never peeks at the future), and the median means one earlier spike
 does not corrupt the baseline. Here $m=4$, so the first 28 days produce no baseline. The residual $e_t$ is noisier than the
@@ -28,10 +30,12 @@ observation, which inflates the residual standard deviation by about 15-20 %. Th
 
 ## Robust residual score
 
-Scale the residual by a robust estimate of its usual size. With $\mathrm{MAD}=\operatorname{median}|e-\operatorname{median}(e)|$ and, since
+Scale the residual by a robust estimate of its usual size. With $\mathrm{MAD}=\mathrm{median}|e-\mathrm{median}(e)|$ and, since
 residuals are already centred near 0, the median absolute residual over the last $w$ days:
 
-$$\hat\sigma_t = 1.4826\cdot\operatorname{median}\bigl(|e_{t-w}|,\dots,|e_{t-1}|\bigr),\qquad z_t=\frac{e_t}{\hat\sigma_t}.$$
+$$
+\hat\sigma_t = 1.4826\cdot\mathrm{median}\bigl(|e_{t-w}|,\dots,|e_{t-1}|\bigr),\qquad z_t=\frac{e_t}{\hat\sigma_t}.
+$$
 
 The constant $1.4826=1/\Phi^{-1}(0.75)$ makes $\hat\sigma$ consistent with the standard deviation for Gaussian noise
 (equivalently the "modified z-score" of Iglewicz and Hoaglin multiplies by $0.6745$). Flag the day when $|z_t|>T$.

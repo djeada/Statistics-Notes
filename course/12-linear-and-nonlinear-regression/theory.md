@@ -12,9 +12,9 @@ a simple model, ask what it gets wrong, and change the *shape* of the model when
 Given pairs $(x_i, y_i)$, ordinary least squares (OLS) chooses $a$ and $b$ to minimise the sum of squared residuals
 $e_i = y_i - a - b x_i$:
 
-$$
+```math
 b = \frac{\sum (x_i - \bar x)(y_i - \bar y)}{\sum (x_i - \bar x)^2} = r\,\frac{s_y}{s_x},\qquad a = \bar y - b\,\bar x .
-$$
+```
 
 The slope is the **average change in $y$ per unit of $x$ across the sample**; the line passes through $(\bar x, \bar y)$.
 Spreadsheet functions: `SLOPE(y, x)`, `INTERCEPT(y, x)`, `RSQ(y, x)`, `STEYX(y, x)` and `FORECAST(x0, y, x)`.
@@ -46,11 +46,11 @@ buys a lot, and later ones buy less. A straight line forces the same return ever
 
 A model can be **nonlinear in $x$ and still linear in its parameters**, so OLS still applies after transforming the variable:
 
-$$
+```math
 y = c + d\,\ln x \qquad (\text{logarithmic}),\qquad
 \ln y = c + d\,\ln x \qquad (\text{power law / elasticity}),\qquad
 y = c + d\,x + g\,x^2 \qquad (\text{quadratic}).
-$$
+```
 
 Create the transformed column (`=LN(x)`) and use the same `SLOPE` / `INTERCEPT`. For the log model the marginal effect is
 $dy/dx = d/x$: it falls as $x$ grows, and doubling $x$ always adds $d\ln 2$ to $y$.

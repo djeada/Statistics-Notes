@@ -1,47 +1,93 @@
-# Log-Normal Distribution - Exercises
+# Log-Normal Distribution: Exercises
 
-Read [Log-normal distribution](../../notes/random_variables_and_distributions/continuous/log_normal_distribution.md) first. $\mu,\sigma$ are the mean and sd of $\ln X$.
+These problems belong to the note [Log-Normal Distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/continuous/log_normal_distribution.md). There is also a [notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/random_variables_and_distributions/log_normal_distribution.ipynb). As in the note, $\mu$ and $\sigma$ belong to the logarithm.
 
-## Problems
+## 1. Time for an answer
 
-1. For $\ln X\sim N(0,0.1^2)$ find $E[X]$ and $\operatorname{Var}(X)$ (the note's stock-price example).
-2. For $\mu=0,\sigma=1$ find $P(X>2)$.
-3. For $\mu=2,\sigma=0.5$ find the median, mean and mode, and order them.
-4. For $\mu=1,\sigma=0.8$ find $P(X<5)$.
-5. Use the normal MGF to derive $E[X]=e^{\mu+\sigma^2/2}$.
-6. A positive quantity has mean 10 and variance 20. Find the log-normal $\mu$ and $\sigma$ by moment matching.
-7. $X_1\sim LN(1,0.3^2)$ and $X_2\sim LN(0.5,0.4^2)$ are independent. Find the distribution of $X_1X_2$ and its median.
-8. Conceptual: why does multiplying many small independent positive random effects lead to a log-normal rather than a normal shape?
+The time a support team needs for an answer is log-normal with $\mu=2$ and $\sigma=0.5$, in hours. Find the median, the mean and the peak of the density, and the probability of more than 12 hours. Below which time are 95% of all answers?
 
-## Solutions
+<details>
+<summary>Solution</summary>
 
-### 1.
-$E[X]=e^{0+0.01/2}=e^{0.005}=1.00501$.
-$\operatorname{Var}(X)=(e^{0.01}-1)e^{0.01}=(0.010050)(1.010050)=0.01015\approx0.0102$.
+The median is $e^2=7.39$ hours, the mean $e^{2+0.125}=8.37$ and the peak $e^{2-0.25}=5.75$. As always here, the peak comes before the median and the median before the mean.
 
-### 2.
-$P(X>2)=P(\ln X>\ln2)=P(Z>0.693)=1-\Phi(0.69)=1-0.7549=0.2451$ (exact $0.2441$).
+For 12 hours, $z=(\ln12-2)/0.5=0.970$, and the probability is $0.166$. The quantile is $e^{2+0.5\cdot1.645}=16.8$ hours.
 
-### 3.
-Median $=e^\mu=e^2=7.389$.
-Mean $=e^{\mu+\sigma^2/2}=e^{2.125}=8.373$.
-Mode $=e^{\mu-\sigma^2}=e^{1.75}=5.755$.
-Order: mode $<$ median $<$ mean (right-skewed).
+</details>
 
-### 4.
-$z=\dfrac{\ln5-1}{0.8}=\dfrac{1.6094-1}{0.8}=0.762$. $\Phi(0.76)=0.7764$ (exact $0.7769$).
+## 2. From mean and variance to the parameters
 
-### 5.
-$\ln X=Y\sim N(\mu,\sigma^2)$, $X=e^Y$, so $E[X]=E[e^{1\cdot Y}]=M_Y(1)=e^{\mu\cdot1+\sigma^2\cdot1^2/2}=e^{\mu+\sigma^2/2}$.
-Similarly $E[X^2]=M_Y(2)=e^{2\mu+2\sigma^2}$, so $\operatorname{Var}=e^{2\mu+2\sigma^2}-e^{2\mu+\sigma^2}=(e^{\sigma^2}-1)e^{2\mu+\sigma^2}$.
+A positive quantity has the mean 10 and the variance 20. Find $\mu$ and $\sigma$ of the matching log-normal distribution. A colleague takes $\mu=\ln10$ and $\sigma=\ln\sqrt{20}$. Which mean does his distribution have?
 
-### 6.
-$\dfrac{\text{var}}{m^2}=e^{\sigma^2}-1\Rightarrow\sigma^2=\ln\!\left(1+\dfrac{20}{100}\right)=\ln1.2=0.1823$, $\sigma=0.427$.
-$\mu=\ln m-\tfrac{\sigma^2}2=\ln10-0.0912=2.3026-0.0912=2.2114$.
+<details>
+<summary>Solution</summary>
 
-### 7.
-$\ln(X_1X_2)=\ln X_1+\ln X_2$ is a sum of independent normals: mean $1+0.5=1.5$, variance $0.09+0.16=0.25$.
-So $X_1X_2\sim LN(1.5,0.5^2)$ with median $e^{1.5}=4.482$.
+From $\mathrm{Var}(X)=(e^{\sigma^2}-1)E[X]^2$ follows
 
-### 8.
-$\ln$ turns a product into a sum, and the central limit theorem makes a sum of many small independent terms approximately normal, so $\ln X$ is approximately normal and $X$ is log-normal. Sums of effects give normal shapes; products of effects give log-normal shapes (right-skewed, positive).
+```math
+\sigma^2=\ln\left(1+\frac{20}{100}\right)=0.182,\qquad\sigma=0.427,\qquad\mu=\ln10-\frac{\sigma^2}2=2.211 .
+```
+
+The median is $10/\sqrt{1.2}=9.13$.
+
+The colleague has $\sigma=1.498$ and the mean $10\cdot e^{1.122}=30.7$, three times too large. The logarithm of a mean is not the mean of the logarithms, and for the standard deviation the rule fails even more: change the unit, and $\ln\sqrt{20}$ becomes another number, while $\sigma$ must stay the same.
+
+</details>
+
+## 3. Two factors
+
+The yearly growth factors of two stages of a process are independent and log-normal, the first with $\mu=1$, $\sigma=0.3$, the second with $\mu=0.5$, $\sigma=0.4$. What is the distribution of the product, and what are its median and its mean? And what of the *quotient*, first divided by second?
+
+<details>
+<summary>Solution</summary>
+
+The logarithms are added. $\ln(X_1X_2)$ is normal with the mean $1.5$ and the variance $0.09+0.16=0.25$, so the product is log-normal with $\sigma=0.5$. The median is $e^{1.5}=4.48$ and the mean $e^{1.625}=5.08$.
+
+For the quotient the logarithms are subtracted. The mean is $0.5$, but the variances are still *added*, to $0.25$. The median is $e^{0.5}=1.65$ and the mean $e^{0.625}=1.87$. This is not the quotient of the means, $e^{1.045}/e^{0.58}=1.59$.
+
+</details>
+
+## 4. Plus or minus
+
+A paper reports the concentration of a substance in the blood as "20 ± 30 units (mean and standard deviation, 50 patients)". What is odd about it? Assume that the values are log-normal and give a better description, with an interval that contains about two thirds of the patients.
+
+<details>
+<summary>Solution</summary>
+
+"One standard deviation below the mean" would be $-10$, and no concentration is negative. A standard deviation above the mean, for a positive quantity, means a long tail on the right.
+
+With the log-normal model, $\sigma^2=\ln(1+900/400)=1.179$, so $\sigma=1.086$. The median is $20\cdot e^{-0.589}=11.1$ units. The factor for one standard deviation is $e^{1.086}=2.96$, so about two thirds of the patients lie between $11.1/2.96=3.7$ and $11.1\cdot2.96=32.9$ units.
+
+This is only as good as the assumption. The authors could simply have given the median and two quartiles, which need no model.
+
+</details>
+
+## 5. Twenty small errors
+
+Each of 20 independent steps changes a quantity by a random factor, either $1.1$ or $0.9$, with equal probability. What are the mean and the median of the final value, starting from 100? In how many cases is it below 100? Someone says: "Up and down by the same 10%, so nothing changes on average." Is he right?
+
+<details>
+<summary>Solution</summary>
+
+The mean factor of a step is 1, and for independent steps the means are multiplied. So the mean stays 100, and in this sense he is right.
+
+The median belongs to 10 steps up and 10 down: $100\cdot(1.1\cdot0.9)^{10}=100\cdot0.99^{10}=90.4$. With 11 steps up it is $110.5$. So the value is above 100 only if at least 11 of 20 steps go up. That has the probability $0.412$, and in 58.8% of the cases the value is below 100.
+
+The same percentage up and down is not the same step on the logarithmic scale: $\ln1.1=0.095$ and $\ln0.9=-0.105$. After a loss of 10% one needs a gain of 11.1% to be back.
+
+</details>
+
+## 6. The average of the logarithms
+
+You compare two treatments with log-normal results. For A the logarithms have the mean 3 and the standard deviation $0.2$, for B the mean $2.9$ and the standard deviation $0.8$. A test on the logarithms says that A gives higher values. A second person compares the averages of the raw data and says B. Who is right?
+
+<details>
+<summary>Solution</summary>
+
+Both, for different questions. The medians are $e^3=20.1$ and $e^{2.9}=18.2$, so A is ahead. The means are $e^{3.02}=20.5$ and $e^{2.9+0.32}=25.0$, so B is ahead.
+
+Take one patient from each group. $\ln A-\ln B$ is normal with the mean $0.1$ and the variance $0.04+0.64=0.68$, so A is higher with probability $\Phi(0.1/0.825)=0.548$.
+
+If the values are costs, the budget needs the means, and B is the more expensive one. If it matters what happens to a typical patient, the medians count. A test on logarithms compares means of logarithms. That is a statement about means of the raw values only if both groups have the same $\sigma$, because then the factor $e^{\sigma^2/2}$ is the same and cancels.
+
+</details>

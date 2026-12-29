@@ -215,7 +215,7 @@ significance test is invalid.
 
 ## Autocorrelation
 
-The lag-$k$ autocorrelation of a series $x_1,\dots,x_n$ with mean $\bar x$ is
+The autocorrelation at lag $k$ of a series $x_1,\dots,x_n$ with mean $\bar x$ is
 
 $$
 r_k = \frac{\sum_{t=k+1}^{n} (x_t-\bar x)(x_{t-k}-\bar x)}{\sum_{t=1}^{n} (x_t-\bar x)^2}.

@@ -1,199 +1,189 @@
 # Sampling Distributions
 
-A statistic is computed from a sample, but before the sample is observed the statistic is itself a random variable. Its probability distribution over hypothetical repeated samples is called its **sampling distribution**.
+Five people work in a small office. You want to know how long they travel to work on average, but you only have time to ask two of them. You ask, you calculate the mean of the two answers, and you get a number. How far from the truth might it be?
 
-## The Sampling Design Is Part of the Distribution
+The answer cannot be found in the number itself. It lies in all the other numbers you could have got, had you happened to ask two other people. The list of these possible results, with their probabilities, is the *sampling distribution* of the mean. Nearly everything in statistical inference, from standard errors to p-values, is a statement about such a distribution. Usually it has to be imagined. For five people we can write it down.
 
-To define a repeated-sampling experiment, specify what can be sampled, how many units are drawn, whether units can be drawn again, and what is held fixed. In an i.i.d. model, independent observations are drawn from one population distribution. In a finite-population design, the population values can be fixed while the selected subset is random. In a cluster design, selecting one unit can bring several related measurements into the sample.
+## Every possible sample
 
-The parameter and the statistic also have distinct roles. The population mean $\mu$ is fixed in the experiment, while $\bar X$ varies across samples. Once the observed data have been supplied, $\bar x$ denotes one realized value. Calculating it exactly does not eliminate the sampling variability that existed before the draw.
+The five travel times are made up: 10, 15, 20, 25 and 80 minutes. Four people live nearby and one comes from far away. The mean of all five is $\mu=30$. This is the *parameter*, a fixed number that you would like to know.
 
-A dataset's histogram shows the observed individual values. A histogram of means from repeated samples instead shows the sampling distribution of a mean. In practice we often observe only one sample, so the latter distribution must be derived from a probability model or approximated by an appropriate simulation or resampling scheme.
+Two people can be chosen from five in ten ways, and a fair draw gives each of the ten pairs the same probability, 1/10. Here they are, each with its mean.
 
-## Statistics as Random Variables
+![The ten possible pairs of travel times with their means, and below them the ten means piled up in two groups, one between 12.5 and 22.5 and one between 45 and 52.5](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/sampling_and_sampling_distributions/sampling_distributions_all_samples.svg)
 
-Suppose $X_1,\ldots,X_n$ are sampled from a population with mean $\mu$ and variance $\sigma^2$. The sample mean
+The bottom row is the sampling distribution of the mean for samples of two. The value 17.5 appears twice, because 10 and 25 have the same mean as 15 and 20, so it has probability 2/10. The other eight values have probability 1/10 each.
 
-$$
-\bar X=\frac{1}{n}\sum_{i=1}^n X_i
-$$
+Two things can be read off. The first is the center. The ten means add up to 300, so their average is exactly 30, the mean of the whole office. A statistic whose sampling distribution has its average at the parameter is called *unbiased*. The second is that no single sample gives anything near 30. If the person from far away is in the sample, the mean is at least 45, and otherwise it is at most 22.5. Unbiased means right on average over all samples. It does not mean that your sample is right, or even close.
 
-changes from sample to sample. Under independent sampling,
+How far off is a typical sample? Take the standard deviation of the ten means around their average:
 
 $$
-E[\bar X]=\mu
+\sqrt{\frac{(12.5-30)^2+(15-30)^2+\cdots+(52.5-30)^2}{10}}=\sqrt{243.75}=15.6 \text{ minutes}.
 $$
 
-and
+The standard deviation of a sampling distribution has a name of its own, the *standard error*. It measures how much a statistic varies from sample to sample. The travel times themselves have the standard deviation 25.5 minutes, so a mean of two varies less than a single person does.
 
-$$
-\mathrm{Var}(\bar X)=\frac{\sigma^2}{n}.
-$$
+## Three distributions that are easily confused
 
-Therefore the standard deviation of the sampling distribution of $\bar X$ is
+There are now three collections of numbers in play, and most misunderstandings come from mixing them up.
 
-$$
-\mathrm{SE}(\bar X)=\frac{\sigma}{\sqrt n}.
-$$
+The *population* is the five travel times. It is fixed. The *sample* is the two times you wrote down, and its histogram, if you drew one, would imitate the population. The *sampling distribution* is the collection of the ten means. It does not consist of travel times at all, but of values of a statistic, and nobody ever observes more than one of them.
 
-When $\sigma$ is unknown, this standard error is estimated using the sample standard deviation.
+To keep them apart in formulas, one writes $\bar X$ for the mean as a random variable, before the draw, and $\bar x$ for the number that came out. If you happened to ask the first two people, then $\bar x=12.5$, and nothing about that is random any more. The standard error belongs to $\bar X$. It describes the procedure that produced your number.
 
-The variance formula follows by expanding the variance of the sum:
+## Larger samples
 
-```math
-\mathrm{Var}(\bar X)
-=\frac{1}{n^2}\left(\sum_i\mathrm{Var}(X_i)
-+2\sum_{i<j}\mathrm{Cov}(X_i,X_j)\right).
+With three people there are again ten possible samples, with four people five, and with all five just one.
+
+![Sampling distributions of the mean for samples of one to four people, which draw together around 30 as the sample grows](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/sampling_and_sampling_distributions/sampling_distributions_sample_size.svg)
+
+A few lines of Python list them all.
+
+```python
+from itertools import combinations
+from statistics import fmean, pstdev
+
+minutes = [10, 15, 20, 25, 80]
+for n in range(1, 6):
+    means = [fmean(sample) for sample in combinations(minutes, n)]
+    print(n, f"{len(means):3d} {fmean(means):6.2f} {pstdev(means):6.2f}")
 ```
 
-Independence makes the covariance terms zero, and equal variances leave $n\sigma^2/n^2$. Positive dependence can make the standard error larger, so counting more rows does not always add as much information as the independent-sample formula suggests. Linearity of expectation, in contrast, does not require independence for $E[\bar X]=\mu$ when each observation has mean $\mu$.
+```text
+1   5  30.00  25.50
+2  10  30.00  15.61
+3  10  30.00  10.41
+4   5  30.00   6.37
+5   1  30.00   0.00
+```
 
-## Sampling Variability
+The columns are the sample size, the number of samples, the average of the means and their standard deviation. The center stays at 30 for every sample size. What a larger sample improves is the spread. Its shape changes as well: with one or two people most means are too small, with four people most are slightly too large.
 
-Two random samples from the same population will rarely produce identical values of $\bar X$, $S^2$, a correlation coefficient, or a regression coefficient. This variability is not a mistake in the calculation; it is an inherent consequence of sampling.
+## The way of drawing is part of the distribution
 
-A sampling distribution answers questions such as:
+Suppose the two people are drawn one after the other, and the first may be drawn again. This is called sampling *with replacement*. Now there are $5\cdot5=25$ equally likely ordered pairs, among them (10, 10) and (80, 80). The means range from 10 to 80 instead of from 12.5 to 52.5. Their average is still 30, but their standard deviation is 18.0 instead of 15.6.
 
-- How variable is the estimator?
-- Is it centered on the target parameter?
-- Is its distribution approximately symmetric or skewed?
-- What standardized reference distribution can be used for intervals or tests?
+So "the mean of two travel times" has no sampling distribution as long as we do not say how the two were chosen. Without replacement, someone who has been drawn cannot be drawn twice. After 80 has come up, only small values are left, and the second value partly makes up for the first. This is why the spread is smaller.
 
-### A small sampling distribution that can be listed exactly
+Real surveys have many more such details. A survey may draw whole households or school classes, and people who live together resemble each other. Then the mean varies more than the number of answers suggests. The note on the [standard error](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/standard_error_and_lln.md) derives the formulas for all three cases. And if the person from far away never answers the phone, she is missing from every sample. The possible means then center on 17.5, not on 30, and asking more people does not repair it. That is a [bias of the sampling](https://github.com/djeada/Statistics-Notes/blob/main/notes/foundations/introduction_to_statistics.md), and no calculation with the sample reveals it.
 
-Suppose two independent Bernoulli observations each have success probability $1/2$. The possible ordered samples are $(0,0)$, $(0,1)$, $(1,0)$, and $(1,1)$, each with probability $1/4$. Their means are $0$, $1/2$, $1/2$, and $1$. Thus the sampling distribution assigns probabilities $1/4$, $1/2$, and $1/4$ to those three distinct means.
+## Every statistic has its own
 
-The individual data distribution has only values zero and one, but the mean's distribution includes one half. Its expectation is $1/2$, and its variance is $1/8=\{(1/2)(1-1/2)\}/2$. This example constructs a sampling distribution without any normal approximation.
+Nothing obliges us to calculate the mean. From the same ten samples of three people we can take the median or the largest value instead.
 
-### Changing Replacement Changes the Exact Distribution
+![Sampling distributions of the mean, the median and the largest value of three people, each compared with the value for the whole office](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/sampling_and_sampling_distributions/sampling_distributions_three_statistics.svg)
 
-Take the finite population $\{0,2,4\}$ and draw a sample of size two. With replacement, each of the nine ordered pairs has probability $1/9$. Grouping pairs with the same mean gives:
+The mean of three lies between 15 and 41.7, around the true mean 30, with a standard error of 10.4. The median only takes the values 15, 20 and 25, with probabilities 0.3, 0.4 and 0.3. It centers on 20, the median of the whole office, and its standard error is 3.9. It varies so little because the extreme value 80 can never be the middle one of three.
 
-| Sample mean | 0 | 1 | 2 | 3 | 4 |
-|---|---:|---:|---:|---:|---:|
-| Probability with replacement | $1/9$ | $2/9$ | $3/9$ | $2/9$ | $1/9$ |
-
-The mean of this distribution is two. Its variance is
-
-$$
-E[(\bar X-2)^2]
-=\frac{4+2+0+2+4}{9}=\frac43.
-$$
-
-The population variance, defined here with denominator three, is $8/3$. Independent sampling with replacement gives $(8/3)/2=4/3$, agreeing with the enumeration.
-
-Without replacement, the possible unordered samples are $\{0,2\}$, $\{0,4\}$, and $\{2,4\}$. Their means 1, 2, and 3 each have probability $1/3$, so the mean remains two and the variance becomes $2/3$. The finite population correction multiplies the with-replacement variance by $(N-n)/(N-1)=(3-2)/(3-1)=1/2$.
-
-The change comes from negative dependence: drawing a large value removes it from the remaining choices. A sampling distribution therefore cannot be specified by sample size and statistic alone. Here replacement changes both the support and the variance of the mean.
-
-## Bias and Standard Error
-
-For an estimator $\hat\theta$ of a parameter $\theta$,
+The largest value behaves differently again. It equals 80 whenever the person from far away is in the sample, which happens in 6 of 10 cases, and otherwise it is 20 or 25. Its average is
 
 $$
-\mathrm{Bias}(\hat\theta)=E[\hat\theta]-\theta.
+\frac{1\cdot20+3\cdot25+6\cdot80}{10}=57.5 ,
 $$
 
-The standard error describes spread:
+far below the true maximum 80. The largest value of a sample is a *biased* estimate of the largest value in the population, and it is clear why: it can be too small but never too large.
+
+Whether one should then prefer the median to the mean is a different question. They estimate different things. How to weigh bias against spread is the subject of the note on [point estimation](https://github.com/djeada/Statistics-Notes/blob/main/notes/estimation/point_estimation.md).
+
+## When the list is too long: derive it
+
+From 500 people one can draw 20 in more than $10^{35}$ ways. Lists are for tiny populations only. Often, however, the sampling distribution can be calculated from a model of how the data arise.
+
+A bus leaves every $\theta$ minutes, but there is no timetable. You come to the stop at random moments and write down how long you wait. If the buses are punctual, each waiting time is [uniformly distributed](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/continuous/uniform_distribution.md) between 0 and $\theta$. After $n$ waits, the longest one, $M$, is a natural guess for $\theta$. What is its distribution?
+
+The longest wait is at most $m$ exactly when every single wait is at most $m$. For one wait this has probability $m/\theta$, and for $n$ independent waits the probabilities multiply:
 
 $$
-\mathrm{SE}(\hat\theta)=\sqrt{\mathrm{Var}(\hat\theta)}.
+P(M\leq m)=\left(\frac m\theta\right)^n,\qquad 0\leq m\leq\theta .
 $$
 
-Bias and standard error describe different aspects of estimator quality. An estimator can be unbiased but noisy, or biased but tightly concentrated.
-
-### Mean Squared Error Connects Bias and Variance
-
-Insert and subtract $E[\hat\theta]$ inside the estimation error:
+That is the whole sampling distribution, in one line. Its derivative is the density $nm^{n-1}/\theta^n$, and the average follows from it:
 
 $$
-\hat\theta-\theta
-=(\hat\theta-E[\hat\theta])+(E[\hat\theta]-\theta).
+E[M]=\int_0^\theta m\cdot\frac{nm^{n-1}}{\theta^n}\thinspace dm=\frac{n}{n+1}\theta .
 $$
 
-After squaring and taking expectations, the cross term vanishes because $E[\hat\theta-E[\hat\theta]]=0$. Consequently
+Take $\theta=15$ minutes and $n=8$ waits. The longest wait is on average $\frac89\cdot15=13.3$ minutes. Again the maximum is too small on average, but this time we know by how much, and we can repair it: $\frac{n+1}{n}M$ is unbiased.
+
+![Simulated distributions of the mean and of the longest of eight waiting times; the mean forms a bell around 7.5 minutes, the longest wait piles up against 15 minutes](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/sampling_and_sampling_distributions/sampling_distributions_longest_wait.svg)
+
+The histograms come from 20,000 simulated series of eight waits, the orange line from the formula. The mean of the eight waits forms a symmetric bell around 7.5 minutes. The longest wait leans against the wall at 15.
+
+This shape does not go away with more data. Look at the gap between $\theta$ and the longest wait, measured in units of $\theta/n$. For $x\geq0$ and $n\geq x$,
 
 $$
-\mathrm{MSE}(\hat\theta)
-=E[(\hat\theta-\theta)^2]
-=\mathrm{Var}(\hat\theta)+\mathrm{Bias}(\hat\theta)^2.
+P\left(\frac{n(\theta-M)}{\theta}>x\right)=P\left(M<\theta\left(1-\frac xn\right)\right)=\left(1-\frac xn\right)^n\longrightarrow e^{-x} .
 $$
 
-For a concrete tradeoff, suppose $\bar X$ has expectation two and variance one, and consider shrinking it toward zero by using $T=0.8\bar X$. Its expectation is 1.6, its bias is $-0.4$, and its variance is $0.8^2=0.64$. Its MSE is therefore $0.64+0.16=0.80$, smaller than the unbiased mean's MSE of one in this example.
+So the gap approaches an exponential distribution and never becomes normal. It also shrinks like $1/n$, much faster than the $1/\sqrt n$ of a mean. The [central limit theorem](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/central_limit_theorem.md), which promises bell curves, is about means and sums. A large sample does not make every statistic normal.
 
-This advantage depends on where the true mean lies relative to the chosen shrinkage target. If $\mathrm{Var}(\bar X)=1$ but $\mu=10$, the same rule has bias $-2$ and MSE 4.64. A smaller standard error by itself does not establish a better estimator. The target parameter and the losses assigned to bias and variability matter.
+For data from a normal distribution a few more sampling distributions can be derived exactly. They are so useful that they have names: [chi-square](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/chi_square_distribution.md) for the sample variance, [Student's t](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/student_t_distribution.md) for the mean divided by its estimated standard error, and [F](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/f_distribution.md) for the ratio of two variances.
 
-### Why Dividing by n Underestimates a Variance
+## When nobody can derive it: simulate it
 
-For independent observations with common mean and variance, write the identity
+The third way always works, provided that we can write down how the data arise. Let the computer draw a sample, calculate the statistic, and repeat this many times. The histogram of the results approximates the sampling distribution.
 
-$$
-\sum_i(X_i-\bar X)^2
-=\sum_i(X_i-\mu)^2-n(\bar X-\mu)^2.
-$$
+Two numbers must then be kept apart, the sample size $n$ and the number of repetitions, which we call $B$. The figure draws from our office, with replacement.
 
-Its expectation is $n\sigma^2-n(\sigma^2/n)=(n-1)\sigma^2$. Thus $S^2=\sum_i(X_i-\bar X)^2/(n-1)$ is unbiased for $\sigma^2$, while division by n gives expectation $(n-1)\sigma^2/n$. Estimating the center has removed some of the observed squared variation.
+![Top row: with samples of two, more repetitions bring the bars closer to the exact probabilities but the shape with three separate groups remains. Bottom row: with samples of 5, 20 and 80 the shape itself turns into a narrow bell](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/sampling_and_sampling_distributions/sampling_distributions_repetitions.svg)
 
-This argument uses independence and finite variance, not normality. Normality is needed for the stronger claim that the scaled sample variance has an exact chi-square distribution. Unbiasedness of $S^2$ also does not imply unbiasedness of $S=\sqrt{S^2}$, because expectation does not commute with a nonlinear square root.
+In the top row $n$ is always 2, and the black marks show the exact probabilities from the list of 25 pairs. With 50 repetitions the bars are rough, with 50,000 they fit the marks. The shape stays what it is, two groups and a lone bar at 80. More repetitions give a sharper picture of the same thing. In the bottom row the number of repetitions is fixed and the samples grow. Now the thing itself changes, and it turns into a bell.
 
-## Exact and Approximate Sampling Distributions
+How sharp is the picture? If a result has probability $q$, its share among $B$ simulated samples has the standard error $\sqrt{q(1-q)/B}$. For $q=0.5$ and $B=1000$ this is 0.016. A simulated 50% can easily come out as 49% or 52%, and further digits mean nothing.
 
-Some sampling distributions are available exactly under specific assumptions. For example, normal-sample theory leads to exact Student's t, chi-square, and F reference distributions for several common statistics.
+Repetitions cannot repair a wrong model either. If the real survey drew households but the program draws single people, it will determine the wrong standard error with great precision.
 
-In many other settings the exact distribution is difficult to derive. Large-sample approximations then become important. The **Central Limit Theorem** explains why many standardized sums and averages become approximately normal as the sample size grows under suitable conditions.
+## What it is good for
 
-Resampling methods provide another route when analytic sampling distributions are unavailable or inconvenient. A bootstrap approximates repeated sampling using an empirical distribution, with the resampling unit chosen to reflect the original design and dependence.
-
-### A Statistic Whose Limit Is Not Normal
-
-Let $X_1,\ldots,X_n$ be independent Uniform$(0,\theta)$ observations and let $M_n=\max_iX_i$. For $0\leq m\leq\theta$,
+A sampling distribution lets us examine a method before we trust it. Here is a small example with an unpleasant result. The usual 95% interval for a proportion is
 
 $$
-P(M_n\leq m)
-=P(X_1\leq m,\ldots,X_n\leq m)
-=\left(\frac m\theta\right)^n.
+\hat p\pm1.96\sqrt{\frac{\hat p(1-\hat p)}{n}} .
 $$
 
-The maximum is usually below the endpoint being estimated. Integrating its density gives $E[M_n]=n\theta/(n+1)$, so $(n+1)M_n/n$ is unbiased for $\theta$. Its distribution is still not the distribution of a sample mean.
+Does it contain the true $p$ in 95% of all samples? Toss a fair coin twice, so that $p=0.5$ and $n=2$, and list the four equally likely samples. Tails twice gives $\hat p=0$, and the interval shrinks to the single point 0. Heads twice gives the single point 1. Neither contains 0.5. The two mixed samples give $\hat p=0.5$, and their intervals do. So the "95% interval" is right in 50% of the cases. The formula borrows the normal curve, and with two tosses there is nothing normal about $\hat p$. The note on [confidence intervals](https://github.com/djeada/Statistics-Notes/blob/main/notes/hypothesis_testing_and_confidence_intervals/confidence_intervals.md) shows better ones.
 
-For fixed $x\geq0$ and sufficiently large n,
+In practice we have one sample and know neither the population nor $\theta$. The standard error must then be estimated from the sample itself, either with a formula or by drawing new samples from the sample we have, which is the idea of the [bootstrap](https://github.com/djeada/Statistics-Notes/blob/main/notes/resampling_and_model_assessment/resampling.md). Both have the same limit. If you asked the people with 15, 20 and 25 minutes, your three answers lie close together, and any formula will report a small error. Nothing in the data hints at the fourth neighbor and the person from far away. Four of the ten samples of three are of this kind.
 
-$$
-P\left(\frac{n(\theta-M_n)}{\theta}>x\right)
-=\left(1-\frac xn\right)^n
-\longrightarrow e^{-x}.
-$$
+For practice with a larger data set there is [lesson 16 of the applied course](https://github.com/djeada/Statistics-Notes/blob/main/course/16-sampling-distributions-and-the-clt/theory.md).
 
-The scaled endpoint gap approaches an exponential distribution, with scale $1/n$ for the unscaled gap. This differs from the mean's usual $1/\sqrt n$ scale and normal limit. Large sample size does not make every statistic normal; the statistic's mathematical form determines which asymptotic result applies.
+## Questions
 
-## Sampling Distribution vs Data Distribution
+**1.** You ask two of the five people and write down the *smaller* of the two travel times. What is its sampling distribution? Is it unbiased for the shortest travel time in the office?
 
-Do not infer the shape of one directly from the other. A strongly skewed population can still produce an approximately normal sampling distribution for the sample mean when the sample size is sufficiently large and the CLT assumptions are appropriate. Conversely, a normal-looking histogram of observed data does not by itself establish the sampling distribution of every statistic computed from those data.
+<details>
+<summary>Answer</summary>
 
-## A Sampling Distribution Can Check an Interval's Coverage
+The person with 10 minutes is in four of the ten pairs, and then the minimum is 10. Without her, 15 is the minimum in three pairs, 20 in two and 25 in one. The average is $(4\cdot10+3\cdot15+2\cdot20+1\cdot25)/10=15$. The shortest time is 10, so the bias is $+5$ minutes. A minimum can only miss in one direction, just like a maximum.
 
-For a normal population with known $\sigma$, the interval $\bar X\pm1.96\sigma/\sqrt n$ covers the fixed mean in about 95% of repeated samples. Coverage is a probability over the random interval endpoints. It can be derived from the standardized mean without observing hundreds of actual samples.
+</details>
 
-A very small Bernoulli example shows why using a familiar formula without checking its reference can fail. For two independent Bernoulli observations, the usual uncorrected Wald interval is
+**2.** A colleague draws samples of two from the office and complains that the histogram of the means is not bell-shaped. "I will run it again with a million samples, then the central limit theorem will take effect." What do you tell him?
 
-$$
-\hat p\pm1.96\sqrt{\frac{\hat p(1-\hat p)}2}.
-$$
+<details>
+<summary>Answer</summary>
 
-At the true value $p=1/2$, samples $(0,0)$ and $(1,1)$ produce estimated standard error zero and point intervals at zero and one. Neither covers $1/2$. The other two samples have $\hat p=1/2$ and intervals covering it. All four samples have probability $1/4$, so the actual coverage is only $1/2$, not 95%. Clipping the endpoints to $[0,1]$ does not repair this example.
+A million repetitions will show the two groups and the lone bar at 80 even more clearly, because that is the exact distribution for $n=2$. The bell comes from larger samples, not from more of them. He should raise $n$ to 20 or more and can leave the number of repetitions alone.
 
-The calculation is an exact coverage assessment of a particular procedure. It identifies the problem with a poor small-sample approximation rather than suggesting that all confidence intervals behave this way.
+</details>
 
-## Distinguish Sample Size from Simulation Size
+**3.** At the bus stop your longest wait out of eight was 12.6 minutes. Give an unbiased estimate of $\theta$. Then judge whether the buses might leave every 15 minutes, or every 20.
 
-Suppose B independent simulations each generate n observations and return a sample mean. Changing n changes the statistic's sampling distribution. Changing B estimates that fixed distribution more accurately. Under finite population variance $\sigma^2$, the average of the B simulated means has Monte Carlo standard error $\sigma/\sqrt{nB}$.
+<details>
+<summary>Answer</summary>
 
-For an estimated probability, each simulated sample supplies an indicator. If the true probability is q, the Monte Carlo standard error of its simulated frequency is $\sqrt{q(1-q)/B}$. With $q=1/2$ and $B=1000$, it is about 0.0158. Even perfectly implemented code will show this simulation variation.
+The unbiased estimate is $\frac98\cdot12.6=14.2$ minutes. If $\theta=15$, eight waits all stay below 12.6 minutes with probability $(12.6/15)^8=0.25$, which is nothing unusual. If $\theta=20$, the probability is $(12.6/20)^8=0.025$. A bus every 20 minutes fits these waits badly.
 
-Each replicate must reproduce the intended sampling mechanism. Resampling individual rows from dependent clusters changes the mechanism and can estimate the wrong variability very precisely. More repetitions cannot correct a mismatch between the simulated experiment and the actual design.
+</details>
 
-## From Sampling to Inference
+**4.** The median of three people varies far less than their mean: its standard error is 3.9 minutes instead of 10.4. Is it the better number to report?
 
-Sampling distributions connect observed statistics to confidence intervals and hypothesis tests. For any procedure, identify the target parameter, the estimator, and the distribution or approximation used to describe its variation. This makes it possible to assess coverage or error rates under the same model that generated the data.
+<details>
+<summary>Answer</summary>
 
-A simulation histogram estimates a sampling distribution; it does not change the distribution by using more simulation repetitions. Sample size controls the statistic being studied, while the number of repetitions controls the accuracy of the simulation summary.
+It depends on what is asked. The median of three is a good estimate of the median, 20 minutes, which describes a typical person. If you want to know the total travel time of the office, you need the mean, because $5\cdot30=150$ minutes is the total and $5\cdot20=100$ is not. A small standard error around the wrong quantity is of no use. With the mean one has to accept the large standard error of 10.4 minutes or ask more people.
+
+</details>
+
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/sampling_and_sampling_distributions/sampling_distributions.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/sampling_and_sampling_distributions/sampling_distributions.ipynb).

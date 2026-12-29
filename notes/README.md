@@ -1,29 +1,38 @@
-# Statistics Notes
+# The Notes
 
-Statistical analysis connects a question about the world to observations and then to a conclusion with a stated uncertainty. The calculation is only one part of that connection. A numerical answer is useful when the population, sampling process, measured variables, and assumptions describe the question we actually want to answer.
+80 notes in twelve units. The page of each unit says what its notes are about and leads to the exercises and notebooks.
 
-## From observations to a probability model
+| | Unit | Notes | Needs unit |
+|--:|---|--:|---|
+| 1 | [Foundations](foundations/README.md) | 2 | nothing |
+| 2 | [Probability](probability/README.md) | 7 | nothing |
+| 3 | [Random Variables and Distributions](random_variables_and_distributions/README.md) | 13 | 2 |
+| 4 | [Joint Distributions and Covariance](joint_distributions_and_covariance/README.md) | 3 | 3 |
+| 5 | [Sampling and Sampling Distributions](sampling_and_sampling_distributions/README.md) | 6 | 3, 4 |
+| 6 | [Estimation](estimation/README.md) | 1 | 5 |
+| 7 | [Hypothesis Testing and Confidence Intervals](hypothesis_testing_and_confidence_intervals/README.md) | 6 | 5, 6 |
+| 8 | [Regression](regression/README.md) | 4 | 4, 7 |
+| 9 | [Resampling and Model Assessment](resampling_and_model_assessment/README.md) | 3 | 5, 8 |
+| 10 | [Time Series](time_series/README.md) | 26 | 4, 8 |
+| 11 | [Spatial Statistics](spatial_statistics/README.md) | 8 | 4, 8 |
+| 12 | [Extensions](extensions/README.md) | 1 | 3, 7 |
 
-A dataset records values for observational units. Descriptive statistics organize those values through frequencies, plots, measures of center, and measures of spread. A mean describes an arithmetic average; a median describes a middle position. Choosing between them requires a purpose, rather than a rule that one summary is always better.
+## How a note is built
 
-Probability supplies a model for uncertainty. Events describe sets of possible outcomes, and random variables attach numbers to those outcomes. A population distribution describes an individual observation. A joint distribution describes several variables together, including how the behavior of one changes when another is known. Covariance and correlation summarize particular aspects of that joint behavior, while leaving much of the dependence unspecified.
+A note starts with a question that somebody could really have, and with a few numbers. The answer is calculated by hand first, and the formula is derived on the way. Then Python confirms it. The last sections show where the method fails, and a few questions with answers let you check yourself.
 
-## From a sample to an unknown parameter
+The data are small on purpose. If they are made up, the note says so. Most of the real data come with the package `statsmodels`, and every note names its source.
 
-A sample statistic is also a random variable before the sample is observed. Repeating a sampling process would produce different means, proportions, variances, or regression coefficients. Their sampling distributions explain why an estimate can differ from the population parameter even when the data collection and calculations are sound.
+## Symbols
 
-The standard deviation of this repeated-sample distribution is a standard error. It measures uncertainty in a statistic, whereas the standard deviation of the raw data measures variation among observations. Larger samples can reduce the first quantity without reducing the second. Neither quantity measures systematic bias caused by a poorly chosen sample or a misspecified model.
+Books differ in these points. Here they are the same in all notes.
 
-Estimation, confidence intervals, and hypothesis tests use this sampling behavior for different purposes. Estimation supplies a value; an interval describes uncertainty through a procedure with a coverage property; a test compares a statistic with its behavior under a specified null model. Student's t, chi-square, and F distributions arise as reference distributions for such statistics under particular assumptions.
-
-## From a fitted relationship to a useful prediction
-
-Regression models a response conditional on predictors. Linear regression describes a conditional mean; logistic regression describes a conditional probability for a binary outcome. Model coefficients summarize associations under the chosen specification. A causal interpretation also requires a study design or assumptions that address confounding and selection.
-
-Good fit on the data used for estimation does not establish predictive accuracy on new observations. Resampling and validation address separate questions: a bootstrap can approximate estimator uncertainty, a permutation test can construct a null distribution, and held-out evaluation can assess prediction. Preprocessing and model selection belong inside the training process so that the evaluation data remain informative about generalization.
-
-## Dependence changes the analysis
-
-Observations close in time or space often share information. Time-series models represent serial dependence and forecast from an information set available at a forecast origin. Spatial models represent neighborhood structure, covariance across locations, or random event locations. In both settings, uncertainty calculations and validation must account for how observations depend on one another.
-
-Bayesian inference adds an explicit probability distribution for unknown parameters and updates it using the likelihood. Frequentist inference evaluates procedures through their sampling behavior. Both require defensible models, careful data collection, and interpretations matched to the quantity being estimated.
+| Symbol | Meaning |
+|---|---|
+| $X$ and $x$ | a random variable, and a value that was observed |
+| $\mu$, $\sigma$, $p$, $\rho$ | mean, standard deviation, proportion and correlation of the population |
+| $\bar x$, $s$, $\hat p$, $r$ | the same calculated from a sample; $s$ is always divided by $n-1$ |
+| $N(\mu,\sigma^2)$ | the normal distribution; the second number is the *variance* |
+| $z_{0.975}$, $t_{0.975,9}$ | quantiles; the first index is the probability to the *left*, the second the degrees of freedom |
+| SST, SSR, SSE | sums of squares in regression: total, explained by the line, left over |
+| SSB, SSW | sums of squares in the analysis of variance: between the groups, within the groups |

@@ -12,24 +12,24 @@ adapt: the smoothing parameters. This lesson builds the three standard models by
 
 State: the level $\ell_t$. Forecast and update, with $0<\alpha<1$:
 
-$$
+```math
 \hat y_{t+1\mid t} = \ell_t, \qquad \ell_t = \alpha\, y_t + (1-\alpha)\,\ell_{t-1}.
-$$
+```
 
-Unrolling the recursion shows $\ell_t = \sum_{k\ge 0} \alpha(1-\alpha)^k\, y_{t-k}$ plus a fading contribution of the start value:
+Unrolling the recursion shows $\ell_t = \sum_{k\ge 0} \alpha(1-\alpha)^k\thinspace  y_{t-k}$ plus a fading contribution of the start value:
 weights **decay geometrically** and sum to 1. The weight on the observation $k$ days back is $\alpha(1-\alpha)^k$; the effective
-memory is about $1/\alpha$ observations. A step in the level is $90\%$ absorbed after $\ln 0.1/\ln(1-\alpha)$ periods
+memory is about $1/\alpha$ observations. A step in the level is $90$% absorbed after $\ln 0.1/\ln(1-\alpha)$ periods
 (6.5 days for $\alpha=0.3$). SES forecasts a **flat line** for every horizon: it cannot represent trend or seasonality.
 
 ## Holt's linear trend
 
 Add a slope state $b_t$ with weight $\beta$:
 
-$$
+```math
 \ell_t = \alpha y_t + (1-\alpha)(\ell_{t-1}+b_{t-1}),\qquad
 b_t = \beta(\ell_t-\ell_{t-1}) + (1-\beta)\,b_{t-1},\qquad
 \hat y_{t+h\mid t} = \ell_t + h\,b_t .
-$$
+```
 
 ## Holt-Winters, additive seasonality (period $m=7$)
 
@@ -37,13 +37,13 @@ $$
 \hat y_{t+1\mid t} = \ell_t + b_t + s_{t+1-m},\qquad
 \ell_t = \alpha(y_t - s_{t-m}) + (1-\alpha)(\ell_{t-1}+b_{t-1}),
 $$
-$$
+```math
 b_t = \beta(\ell_t-\ell_{t-1}) + (1-\beta)b_{t-1},\qquad
 s_t = \gamma\,(y_t-\ell_{t-1}-b_{t-1}) + (1-\gamma)\,s_{t-m}.
-$$
+```
 
 For a horizon of $h$ days the seasonal index is the last estimate for that weekday:
-$\hat y_{t+h\mid t} = \ell_t + h\,b_t + s_{t+h-m\lceil h/m\rceil}$. Use the *multiplicative* form
+$\hat y_{t+h\mid t} = \ell_t + h\thinspace b_t + s_{t+h-m\lceil h/m\rceil}$. Use the *multiplicative* form
 ($s$ multiplies instead of adds) when the weekly swing grows with the level.
 
 ## Initial values and parameters

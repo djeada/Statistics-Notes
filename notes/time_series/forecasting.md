@@ -1,724 +1,205 @@
 # Forecasting with Time Series
 
-A forecast answers a dated question: what can be said about a specified future quantity using the information available now? Predicting next month's total sales from today's data is different from predicting tomorrow's sales, and both differ from estimating a past trend with the full record available. The forecast origin, horizon, units, and information set are part of the question.
+A bicycle shop has to order for next year. These are its sales per quarter (made-up numbers):
 
-A point forecast also needs a target. The conditional mean minimizes expected squared error; a conditional median minimizes expected absolute error; a quantile answers a tail-probability question. Those values can differ for an asymmetric forecast distribution, so one number cannot automatically serve all three purposes.
+| | spring | summer | autumn | winter |
+| --- | ---: | ---: | ---: | ---: |
+| year 1 | 21 | 35 | 44 | 28 |
+| year 2 | 25 | 42 | 54 | 31 |
+| year 3 | 29 | 47 | 58 | 38 |
 
-Forecasting methods specify what persists: the latest level, an estimated trend, a seasonal pattern, a dynamic response to past shocks, or a relationship with predictors. Their usefulness depends on whether that assumption holds over the required horizon. Compare methods against appropriate baselines at historical forecast origins, and assess the uncertainty distribution as well as the point errors.
+How many will it sell in each quarter of year 4? A forecast has to decide which part of the past will continue. The last value? The season? The growth? Each method in this note is one answer to that question. We begin with answers that need no calculation worth the name, go on to exponential smoothing, which learns while it runs, and then let all of them compete on eight real series.
 
-## Worked calculation: a forecast and its uncertainty
+## Four rules that cost nothing
 
-For a centered AR(1),
+The *mean* of all twelve values is 37.7. This is a good forecast if the series scatters around a fixed level, and here it does not.
 
-$$
-X_t=0.8X_{t-1}+\varepsilon_t,
-\qquad
-\mathrm{Var}(\varepsilon_t)=1,
-$$
+The *last value*, 38, also called the naive forecast, is right for a series that wanders without a preferred direction, such as a [random walk](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/random_walk.md). It lets everything before the last value go.
 
-if the latest observation is $X_T=5$, then
+The *last season* repeats year 3: 29, 47, 58, 38. This is the seasonal naive forecast.
 
-$$
-\hat X_{T+1|T}=0.8(5)=4,
-\qquad
-\hat X_{T+5|T}=0.8^5(5)=1.6384.
-$$
+The *drift* adds the average change of the past. Without a season it is the line through the first and the last point, $x_T+h\frac{x_T-x_1}{T-1}$ for $h$ steps ahead. Here the slope is $(38-21)/11=1.55$ per quarter. With a season one compares equal quarters. On average they rose by 5.5 per year, so the forecast is 34.5, 52.5, 63.5, 43.5.
 
-The $h$-step forecast-error variance is
+![Sales of three years and four forecasts for the fourth: the mean and the drift line miss the season, the last season misses the growth, last season plus rise has both](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/forecasting_rules.svg)
 
-$$
-\mathrm{Var}(X_{T+h}-\hat X_{T+h\mid T})
-=\sum_{j=0}^{h-1}0.8^{2j}.
-$$
+These rules are more than a warm-up. Any other method has to beat them, and often enough it does not.
 
-At $h=2$,
+When is the last value better than the mean? Suppose the series is [stationary](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/stationarity.md) with mean $\mu$, variance $\gamma(0)$ and autocorrelation $\rho$ at the distance $h$ of the forecast. Consider all forecasts of the form $\mu+a(x_T-\mu)$. With $a=0$ this is the mean, with $a=1$ the last value. The squared error has the expectation
 
 $$
-\mathrm{Var}(e_{T+2})=1+0.8^2=1.64,
+\gamma(0)\left(1-2a\rho+a^2\right).
 $$
 
-so an approximate Gaussian 95% prediction interval around the two-step forecast $0.8^2(5)=3.2$ uses
+For the mean this is $\gamma(0)$, for the last value $2\gamma(0)(1-\rho)$. So the last value wins if $\rho$ is larger than one half. Best of all is $a=\rho$, with the error $\gamma(0)(1-\rho^2)$: go back toward the mean, by as much as the series usually forgets. An [autoregressive model](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autoregressive_models.md) does exactly this.
+
+## Exponential smoothing: a level that learns
+
+Between "only the last value" and "all values equally" lies a compromise. Keep an estimate of the present level, $\ell_t$. When a new value arrives, compare it with the forecast and move the level by a share $\alpha$ of the surprise:
 
 $$
-3.2\pm1.96\sqrt{1.64}\approx3.2\pm2.51,
+e_t=x_t-\ell_{t-1},\qquad \ell_t=\ell_{t-1}+\alpha e_t .
 $$
 
-that is, roughly $(0.69,\,5.71)$.
+If the level is 100, the new value 110 and $\alpha=0.3$, the level becomes 103. The forecast for all future times is the present level. This is *simple exponential smoothing*, SES.
 
-The centered AR(1) forecast multiplies the latest value by another factor of 0.8 for each step, so it returns toward zero. Uncertainty moves in the other direction because each step introduces an additional unknown shock. By the second step, one future shock enters directly and one is multiplied by 0.8; their variance contributions are $1$ and $0.8^2$. This explains the variance 1.64 and the interval calculation above.
-
-![Forecast paths and expanding prediction intervals](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/student/14_forecasting_intervals.png)
-
-The figure shows both parts of a forecast. The central path gives the conditional mean, while the widening interval reflects uncertainty from future shocks that have not yet been observed.
-
-## The forecast target and available information
-
-Time-series forecasting predicts future observations using information available at a specified forecast origin. A forecast is therefore not only a model output; it is a conditional statement tied to a horizon, an information set, and an uncertainty estimate.
-
-## Components of a Time Series
-
-Forecasting methods differ in how they represent trend, seasonality, cycles, and irregular variation. Identifying these structures first helps determine which model class and baseline are appropriate.
-
-**Trend** is a persistent long-run movement in level or slope.
-
-![A time series with a changing trend](https://github.com/user-attachments/assets/e13025a4-6bef-42ed-965e-4ddb3c2145b0)
-
-The trend figure shows a systematic change in the level. A level-only forecasting method will lag behind such movement unless a trend component or transformation is included.
-
-**Seasonality** is a pattern that repeats at a fixed period such as day of week, month of year, or quarter.
-
-![A time series with repeating seasonal peaks and troughs](https://github.com/user-attachments/assets/13340698-294d-41a9-ab0f-95e7e1b9bb82)
-
-The repeated spacing of peaks and troughs suggests a seasonal model or seasonal baseline rather than an ordinary non-seasonal trend model.
-
-**Cycles** are oscillations whose duration is not tied to one fixed seasonal period.
-
-![A time series with cycles of varying duration](https://github.com/user-attachments/assets/92f432e5-92af-42fa-bf1e-4bf8c39bd8fc)
-
-Because cycle length can vary, long-range cyclic behavior is usually harder to extrapolate reliably than fixed calendar seasonality.
-
-The **irregular component** is the variation not explained by the chosen systematic structure.
-
-![Irregular variation remaining after systematic components](https://github.com/user-attachments/assets/a96bd328-82b5-4e39-9cba-f008dbaf57dc)
-
-A remainder should be checked rather than assumed to be random. Residual autocorrelation, changing variance, or heavy tails indicate structure that the forecasting model has not yet captured.
-
-## Forecasting Methods
-
-Forecasting methods encode different assumptions about persistence, level, trend, seasonality, and nonlinear dependence. Start with a simple baseline, then add complexity only when it improves predictions made at historical forecast origins or provides necessary probabilistic structure.
-
-### Naive Forecast
-
-The naive forecast assumes that the latest observed level persists:
+The name comes from the weights. Written as $\ell_t=\alpha x_t+(1-\alpha)\ell_{t-1}$, the rule can be inserted into itself again and again:
 
 $$
-\hat y_{t+h\mid t}=y_t.
+\ell_t=\alpha x_t+\alpha(1-\alpha)x_{t-1}+\alpha(1-\alpha)^2x_{t-2}+\dots
 $$
 
-For one step ahead this is simply
+With $\alpha=0.3$ the last values count 0.3, 0.21, 0.147, and so on. Each is worth 70% of its successor. The mean is the case where all weights are equal, the naive forecast the case $\alpha=1$.
+
+![Left: forecasts of the Nile flow with three values of alpha; 0.02 lags behind the fall of 1899 for decades, 0.9 chases every year, 0.25 is in between. Right: the RMSE is lowest at 0.25 and flat around it](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/forecasting_ses.svg)
+
+Which $\alpha$? The one that would have forecast best so far. For the yearly flow of the Nile from 1871 to 1970 we start with the first value, try all $\alpha$ and calculate the errors one year ahead. The RMSE, the root of the mean squared error, is smallest at $\alpha=0.25$, with 143.5. For $\alpha=1$, the last value, it is 167.3. The standard deviation of the whole series is 169, so repeating the last value is hardly better than quoting the mean. This fits the rule above, since the autocorrelation at lag 1 is 0.50. The minimum is flat: anything between 0.15 and 0.4 does nearly as well.
+
+SES is a model in disguise. From $x_t=\ell_{t-1}+e_t$ follows
 
 $$
-\hat y_{t+1\mid t}=y_t.
+x_t-x_{t-1}=\ell_{t-1}-\ell_{t-2}+e_t-e_{t-1}=e_t-(1-\alpha)e_{t-1},
 $$
 
-It is a strong baseline for persistent non-seasonal series and is the optimal conditional-mean forecast for a zero-drift random walk.
-
-![Baseline forecasts](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/forecasting/01_baseline_forecasts.png)
-
-The figure compares several simple rules. Naive, seasonal-naive, mean, and drift forecasts correspond to different assumptions about what persists into the future, so the benchmark should match the basic structure of the series.
-
-### Simple Exponential Smoothing (SES)
-
-**Simple exponential smoothing (SES)** maintains one estimate of the current level. A new observation revises that estimate rather than triggering an extrapolation of a permanent slope. The update below is equivalent to “previous level plus $\alpha$ times the new prediction error.” This makes the role of $\alpha$ concrete: it controls how much of the latest surprise is treated as a change in level.
-
-$$
-\ell_t=\alpha x_t+(1-\alpha)\ell_{t-1},
-\qquad 0<\alpha\le1,
-$$
-
-and the level-only forecast is
-
-$$
-\hat x_{t+h\mid t}=\ell_t.
-$$
-
-If $\alpha$ is large, a new surprise moves the level substantially. If it is small, the level changes slowly and averages information over a longer history. Neither behavior is automatically better. A rapidly changing underlying level needs responsiveness; measurement noise can make that same responsiveness chase temporary fluctuations. Choose the parameter through fitting and temporal evaluation rather than through the visual smoothness of the curve.
-
-Repeated substitution gives
-
-$$
-\ell_t
-=\alpha x_t
-+\alpha(1-\alpha)x_{t-1}
-+\alpha(1-\alpha)^2x_{t-2}
-+\cdots,
-$$
-
-up to the contribution from the initial state. The observation weights decay geometrically.
-
-![Exponential smoothing](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/forecasting/06_exponential_smoothing.png)
-
-The figure shows how the smoothed level reacts to new observations. Higher responsiveness follows recent movements more closely but can also chase short-lived noise.
-
-#### Initial Condition
-
-A simple initialization is
-
-$$
-\ell_1=x_1.
-$$
-
-The initialization contributes a term weighted by $(1-\alpha)^t$ after repeated updates. With a small $\alpha$, that weight can remain substantial for many observations, so the first value is not an innocuous choice in a short series. Estimating the initial level jointly with the smoothing parameter, or using an explicitly documented early-data estimate, makes the fitted procedure reproducible.
-
-#### Forecast Error
-
-The one-step forecast error is
-
-$$
-e_t=x_t-\hat x_{t\mid t-1}.
-$$
-
-These errors can be used to choose the smoothing parameter and to diagnose whether a level-only model is adequate.
-
-#### Sum of Squared Errors (SSE)
-
-One fitting criterion is
-
-$$
-\mathrm{SSE}(\alpha)=\sum_t(x_t-\hat x_{t\mid t-1})^2.
-$$
-
-A value of $\alpha$ can be selected by minimizing this criterion, although state-space formulations often estimate smoothing parameters and initial states jointly by likelihood.
-
-#### Choosing the Optimal Smoothing Parameter
-
-A value of $\alpha$ close to 1 gives most weight to recent data and adapts quickly. A value close to 0 changes slowly and averages information over a longer effective history.
-
-Choose $\alpha$ from a fitting criterion or temporal validation rather than from visual smoothness alone. A smoother-looking fitted line is not necessarily a better forecast.
-
-#### Recursive Form of SES
-
-The recursive update
-
-$$
-\ell_t=\alpha x_t+(1-\alpha)\ell_{t-1}
-$$
-
-requires only the previous state and the newest observation. This makes SES computationally efficient and naturally suited to sequential updating.
-
-### Holt’s Linear Trend Method (Double Exponential Smoothing)
-
-Holt's method separates two evolving quantities: a level and a local slope. Before seeing the new observation, the previous slope advances the previous level by one step. The level update then compares that prediction with the observation, and the slope update revises the estimated rate of change. Keeping separate states prevents each short-term surprise from being interpreted as a permanent new trend.
-
-$$
-\ell_t=\alpha x_t+(1-\alpha)(\ell_{t-1}+b_{t-1}),
-$$
-
-$$
-b_t=\beta(\ell_t-\ell_{t-1})+(1-\beta)b_{t-1},
-$$
-
-with forecast
-
-$$
-\hat x_{t+h\mid t}=\ell_t+hb_t.
-$$
-
-The level state estimates the current baseline, while $b_t$ estimates the local slope. Initial values can be set from the first observations or estimated jointly with the smoothing parameters.
-
-The undamped forecast adds the same estimated slope at every future step, which can be unrealistic over long horizons. A damped trend progressively reduces those future slope contributions. Damping changes the extrapolation assumption, not just the appearance of the fitted trend, so compare it at the horizons where the forecasts will be used.
-
-### Holt-Winters Seasonal Method (Triple Exponential Smoothing)
-
-Holt-Winters adds a seasonal state to level and trend. In the additive version, a seasonal state is measured in the response's units; an effect of 10 adds 10 at any level. In the multiplicative version, it is a factor; 1.10 means 10% above the underlying level. The multiplicative equations therefore need a meaningful positive scale and valid divisions, while additive equations can describe fixed seasonal shifts.
-
-#### Additive Model
-
-A common additive formulation is
-
-$$
-\ell_t
-=\alpha(x_t-s_{t-L})
-+(1-\alpha)(\ell_{t-1}+b_{t-1}),
-$$
-
-$$
-b_t
-=\beta(\ell_t-\ell_{t-1})
-+(1-\beta)b_{t-1},
-$$
-
-$$
-s_t
-=\gamma(x_t-\ell_t)
-+(1-\gamma)s_{t-L}.
-$$
-
-The $h$-step forecast is
-
-$$
-\hat x_{t+h\mid t}
-=\ell_t+hb_t+s_{t+h-L\lceil h/L\rceil}.
-$$
-
-The seasonal index selects the most recent state for the corresponding future season. It cycles through the $L$ estimated seasonal positions as the horizon grows; it does not require an unobserved future seasonal state to be supplied as input.
-
-#### Multiplicative Model
-
-A common multiplicative formulation is
-
-$$
-\ell_t
-=\alpha\frac{x_t}{s_{t-L}}
-+(1-\alpha)(\ell_{t-1}+b_{t-1}),
-$$
-
-$$
-b_t
-=\beta(\ell_t-\ell_{t-1})
-+(1-\beta)b_{t-1},
-$$
-
-$$
-s_t
-=\gamma\frac{x_t}{\ell_t}
-+(1-\gamma)s_{t-L},
-$$
-
-with forecast
-
-$$
-\hat x_{t+h\mid t}
-=(\ell_t+hb_t)s_{t+h-L\lceil h/L\rceil}.
-$$
-
-For additive seasonality, initial seasonal states are commonly centered to sum to zero. For multiplicative seasonality, they are commonly scaled to average 1. The exact initialization and state equations vary across software and ETS formulations, so reproduce the parameterization when comparing results.
-
-## Linear Prediction for Stationary Series
-
-For a weakly stationary series with mean $\mu$, a linear predictor of $X_{n+h}$ based on $X_n,\ldots,X_1$ can be written as follows. The best linear predictor minimizes mean squared error within this linear class. It equals the full conditional mean under joint Gaussianity, but that equality does not follow from weak stationarity alone:
-
-$$
-\hat X_{n+h}
-=\mu+\sum_{i=1}^{n}a_i(X_{n+1-i}-\mu).
-$$
-
-The coefficient vector solves the covariance system
-
-$$
-\Gamma_na=\gamma_n(h),
-$$
-
-where $\Gamma_n$ is the Toeplitz covariance matrix of the predictors and $\gamma_n(h)$ is the covariance vector between the target and those predictors.
-
-The corresponding linear-prediction mean squared error is
-
-$$
-\mathrm{MSE}
-=\gamma(0)-a^\top\gamma_n(h).
-$$
-
-For a stationary Gaussian series and one predictor $X_n$,
-
-$$
-E(X_{n+h}\mid X_n)
-=\mu+\rho(h)(X_n-\mu).
-$$
-
-For a centered AR(1), this reduces to
-
-$$
-\hat X_{n+h|n}=\phi^hX_n.
-$$
-
-Algorithms such as Durbin-Levinson and the innovations algorithm exploit Toeplitz and innovations structure to compute predictors efficiently.
-
-## ARAR Algorithm
-
-The **ARAR algorithm** uses an autoregressive prefilter to shorten strong persistence before fitting a lower-order dynamic model. A typical sequence is to filter the persistent series, fit an AR-type or ARMA-type model on the filtered representation, forecast there, and then invert the filter.
-
-The method is useful as a historical forecasting approach for strongly persistent series. As with any transformation, the inverse step and forecast uncertainty must be carried back to the original scale consistently.
-
-## Machine Learning for Time Series Forecasting
-
-Machine-learning methods can be useful when nonlinear interactions, many predictors, or large collections of related series are available. They are not inherently more accurate than statistical time-series models; performance depends on data volume, signal structure, feature availability, horizon, and the validation design.
-
-A machine-learning row must reproduce what would have been known at its forecast origin. To predict $y_t$, a lag-1 feature is $y_{t-1}$, not $y_t$, and a rolling mean must end before the target becomes available. For a longer horizon, some values available to a one-step row become future information. Construct features from the horizon and information timing, then choose the prediction algorithm.
-
-### Key Challenges in Time Series Forecasting
-
-Machine-learning forecasting must handle temporal dependence, evolving distributions, seasonality and trend, multi-step prediction, and the possibility of leakage through feature construction or preprocessing.
-
-Many generic ML algorithms do not contain a built-in concept of time. The time-series structure enters through the feature design, target construction, recursive/direct forecasting strategy, and chronological evaluation.
-
-### Supervised Learning Approach for Time Series
-
-A forecasting problem can be converted into supervised rows. To predict $y_t$, features might include
-
-$$
-y_{t-1},y_{t-2},\ldots,
-$$
-
-along with lagged external variables, calendar indicators, and trailing-window summaries.
-
-#### Data Preparation (Feature Engineering for Time Series)
-
-Useful features include lagged values, trailing-window means or variances, calendar variables, known future events, and external predictors. All rolling features should be trailing or otherwise explicitly past-only in a real-time forecast.
-
-The target horizon must also be explicit. A feature table for one-step forecasting is not automatically valid for forecasting 12 steps ahead.
-
-### Machine Learning Models for Time Series Forecasting
-
-Tree ensembles, boosting models, support-vector regression, and feed-forward neural networks can all be applied after the forecasting problem has been transformed into a supervised dataset.
-
-A random forest maps one supplied feature row to a prediction. It does not automatically generate the lagged values needed several steps into the future. A recursive strategy feeds earlier predictions into later feature rows; a direct strategy fits a separate target horizon; a multi-output strategy predicts several horizons together. These are distinct forecasting procedures even when they use the same underlying tree algorithm.
-
-```python
-from sklearn.ensemble import RandomForestRegressor
-
-# 'data' contains a time-ordered target column named 'value'.
-data['lag1'] = data['value'].shift(1)
-data['lag2'] = data['value'].shift(2)
-data = data.dropna()
-
-# Chronological split.
-train_size = int(len(data) * 0.8)
-train = data.iloc[:train_size]
-test = data.iloc[train_size:]
-
-X_train = train[['lag1', 'lag2']]
-y_train = train['value']
-X_test = test[['lag1', 'lag2']]
-
-rf_model = RandomForestRegressor(n_estimators=100)
-rf_model.fit(X_train, y_train)
-predictions = rf_model.predict(X_test)
+and this is [ARIMA(0,1,1)](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/arima_models.md) with $\theta=\alpha-1$. The derivation there also gives the uncertainty, which exponential smoothing alone does not mention. The standard error for $h$ steps ahead is $\sigma\sqrt{1+(h-1)\alpha^2}$. For the Nile, a 95% interval is about ±281 for the next year and ±352 for the tenth.
+
+## Holt-Winters by hand
+
+Our shop has growth and a season, so one level is not enough. We keep three things in mind: the level $\ell$, the slope $b$ per quarter, and one seasonal value $s$ for each of the four quarters. The forecast adds them up, and each of the three takes its share of the surprise:
+
+```math
+\begin{aligned}
+e_t &= x_t-(\ell_{t-1}+b_{t-1}+s_{t-4})\\
+\ell_t &= \ell_{t-1}+b_{t-1}+\alpha e_t\\
+b_t &= b_{t-1}+\alpha\beta e_t\\
+s_t &= s_{t-4}+\gamma e_t
+\end{aligned}
 ```
 
-The chronological split keeps training targets earlier than test targets. In this one-step example, a test row can use the previous realized observation once that value has actually arrived. Forecasting the entire test block from one initial origin would require a different feature construction or recursive strategy. Repeat the procedure over several origins when assessing how it would perform through time.
+This is the *additive Holt-Winters method*. Without the season it is called Holt's method. In many books the equations are written as weighted means, for example $b_t=\beta(\ell_t-\ell_{t-1})+(1-\beta)b_{t-1}$. That is the same: insert $\ell_t-\ell_{t-1}=b_{t-1}+\alpha e_t$.
 
-#### Gradient Boosting Machines (GBM, XGBoost, LightGBM, CatBoost)
+We need values to start with. The mean was 32 in year 1 and 38 in year 2, so the slope is $6/4=1.5$ per quarter. The mean 32 belongs to the middle of year 1. A line through it with this slope has the values 29.75, 31.25, 32.75, 34.25 in the four quarters. So we begin with the level 34.25, and the seasonal values are the distances from the line: $-8.75$, 3.75, 11.25, $-6.25$.
 
-Gradient boosting builds trees sequentially so that later trees reduce errors left by earlier ones. It can model nonlinear interactions in structured lag-feature datasets and often performs well when there are many informative covariates.
+Let $\alpha=0.4$, $\beta=0.25$ and $\gamma=0.3$. Then the level takes 0.4 of each surprise, the slope 0.1 and the season 0.3. The forecast for the spring of year 2 is $34.25+1.5-8.75=27.0$. The shop sold 25, a surprise of $-2$. So the level becomes $35.75-0.8=34.95$, the slope $1.5-0.2=1.3$, and the seasonal value of spring $-8.75-0.6=-9.35$. In this way it goes on:
 
-Boosted trees divide the feature space into fitted regions rather than extending a learned linear slope indefinitely. A strong trend that carries future values beyond the training range can therefore be difficult to extrapolate. Lag features, transformations, and a separate trend component may help, but they must be fitted inside the historical training boundary. Evaluate their contribution rather than attributing success or failure to the model family name alone.
+| Quarter | sold | forecast | surprise | level | slope | season |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| year 2, spring | 25 | 27.0 | −2.0 | 34.95 | 1.30 | −9.35 |
+| summer | 42 | 40.0 | 2.0 | 37.05 | 1.50 | 4.35 |
+| autumn | 54 | 49.8 | 4.2 | 40.23 | 1.92 | 12.51 |
+| winter | 31 | 35.9 | −4.9 | 40.19 | 1.43 | −7.72 |
+| year 3, spring | 29 | 32.3 | −3.3 | 40.31 | 1.10 | −10.33 |
+| summer | 47 | 45.8 | 1.2 | 41.91 | 1.23 | 4.72 |
+| autumn | 58 | 55.6 | 2.4 | 44.08 | 1.46 | 13.22 |
+| winter | 38 | 37.8 | 0.2 | 45.61 | 1.48 | −7.67 |
 
-```python
-import xgboost as xgb
+For year 4 we take the last level, add the slope once, twice, three and four times, and add the latest seasonal value of each quarter. For spring this is $45.61+1.48-10.33=36.8$, and then 53.3, 63.3 and 43.9.
 
-xgb_model = xgb.XGBRegressor(
-    n_estimators=100,
-    max_depth=3,
-    learning_rate=0.1,
-)
-xgb_model.fit(X_train, y_train)
-predictions = xgb_model.predict(X_test)
-```
-
-#### Support Vector Machines (SVM)
-
-Support Vector Regression (SVR) can learn nonlinear relationships through kernels such as the radial basis function. It is sensitive to feature scaling and can become computationally expensive as the training sample grows.
+![Sales, the forecasts made one quarter before with red lines to the actual values, the slowly rising level, and the forecast for year 4](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/forecasting_holt_winters.svg)
 
 ```python
-from sklearn.svm import SVR
+from statsmodels.tsa.exponential_smoothing.ets import ETSModel
 
-svr_model = SVR(kernel='rbf', C=100, gamma=0.1)
-svr_model.fit(X_train, y_train)
-predictions = svr_model.predict(X_test)
+model = ETSModel(shop[4:], trend="add", seasonal="add", seasonal_periods=4, initialization_method="known",
+                 initial_level=34.25, initial_trend=1.5, initial_seasonal=[-8.75, 3.75, 11.25, -6.25])
+print(model.smooth([0.4, 0.1, 0.3]).forecast(4).round(1).tolist())   # [36.8, 53.3, 63.3, 43.9]
 ```
 
-#### Artificial Neural Networks (ANN)
+The three numbers are the shares of the surprise, so the second one is $\alpha\beta$. Conventions differ, also for $\gamma$: where the seasonal value is updated with $x_t-\ell_t$, our 0.3 corresponds to $0.3/(1-\alpha)=0.5$. The older class `ExponentialSmoothing` gives 43.8 for the last quarter. In version 0.15 its forecast ignores the most recent update of one seasonal value.
 
-A feed-forward neural network can map lagged and external features to future targets. Its flexibility can capture nonlinear relationships, but it also increases data requirements and overfitting risk.
+In practice one does not choose the parameters by hand but lets the program minimize the squared surprises of the past, or maximize the likelihood of the equivalent model. Twelve values are far too few for that. [Lesson 23](https://github.com/djeada/Statistics-Notes/blob/main/course/23-exponential-smoothing-models/theory.md) does it in a spreadsheet, with a longer daily series.
 
-```python
-from sklearn.neural_network import MLPRegressor
+Two variants are worth knowing. If the season grows with the level, so that autumn is always 30% above it and not always 13 bicycles, use the *multiplicative* form, in which the seasonal value is a factor, or work with logarithms. And if you do not believe that growth goes on forever, use a *damped* slope. With $\varphi$ a little below 1, the steps ahead add $\varphi b,\varphi^2b,\varphi^3b,\dots$ instead of $b$ each time. The forecast then approaches a ceiling $\frac{\varphi}{1-\varphi}b$ above the present level.
 
-mlp_model = MLPRegressor(
-    hidden_layer_sizes=(100,),
-    activation='relu',
-    solver='adam',
-    max_iter=1000,
-)
-mlp_model.fit(X_train, y_train)
-predictions = mlp_model.predict(X_test)
-```
+## Eight real series
 
-### Advanced Neural Network Models for Time Series
+Now the competition. All methods get the first 60% of a series to estimate their parameters. Then they forecast from every later time, always with the values known by then. For the yearly series they look 5 years ahead, for the quarterly ones 8 quarters, for the monthly ones 12 months.
 
-A recurrent network updates an internal state as observations arrive. That state can represent information distributed across several earlier dates, reducing the need to supply every lag as a separate flat feature. Training must still decide how long sequences are, how the state is initialized or carried across batches, and which observations are available at prediction time. Sequential architecture does not itself prevent leakage or make a short dataset informative enough for a large model.
+Two methods join. An *autoregression* predicts the next change from the previous ones by least squares, with the number of lags chosen by the AIC (up to 12, or 25 for monthly data). A *random forest* gets the same lags and the same task, and answers with the average of many decision trees. The last column is the average of the forecasts of four methods: drift, damped Holt, autoregression and forest. For the two monthly series, drift and the smoothing methods include the season.
 
-#### Recurrent Neural Networks (RNNs)
+![Table of eight series and ten methods. The mean is hopeless for series with a trend. Each of the other methods is close to the best for some series and far from it for others; the average is near the best except for the Nile and the sunspots](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/forecasting_comparison.svg)
 
-A simple RNN passes a hidden state from one time step to the next. Standard RNNs can struggle with long dependencies because gradients may vanish or explode.
+Each number is the mean absolute error over all starting points and distances, divided by the average error of the rule "last season" (or "last value") one step ahead in the first 60% of the data. This makes series with different units comparable. [Forecast evaluation](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/forecast_evaluation.md) explains this scale. Dark means close to the best of the row.
 
-```python
-import tensorflow as tf
+No method wins everywhere. For the interest rate nothing beats the last value. For the Nile the best is SES, whose level can move while its forecast stays flat. Holt's method fails there, because it takes the fall in the first 60 years for a slope and extends it into the future. On the sunspots all smoothing methods fail. They know level, slope and season, but this [cycle has no fixed length](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/time_series_modeling.md), and only methods with lags can follow it.
 
-model = tf.keras.models.Sequential([
-    tf.keras.layers.SimpleRNN(
-        50,
-        activation='relu',
-        input_shape=(n_timesteps, n_features),
-    ),
-    tf.keras.layers.Dense(1),
-])
+So the answer to "which method is best?" is a question: what does your series carry over? Look at the plot, name what persists, take the method that carries exactly this, and test it against the simple rule.
 
-model.compile(optimizer='adam', loss='mse')
-model.fit(X_train, y_train, epochs=50, batch_size=32)
-```
+## Combining forecasts
 
-#### Long Short-Term Memory (LSTM)
+The last column has an attractive property. It is the best in only two rows, but in six of the eight it is within 15% of the best, and nobody had to know in advance which method that would be.
 
-LSTMs introduce gated memory cells that improve gradient flow over longer sequences. They can model nonlinear temporal patterns, but they require careful regularization, scaling, architecture selection, and chronological evaluation.
-
-```python
-import tensorflow as tf
-
-X_train_reshaped = X_train.values.reshape(
-    (X_train.shape[0], X_train.shape[1], 1)
-)
-X_test_reshaped = X_test.values.reshape(
-    (X_test.shape[0], X_test.shape[1], 1)
-)
-
-model = tf.keras.models.Sequential([
-    tf.keras.layers.LSTM(
-        50,
-        activation='relu',
-        input_shape=(X_train_reshaped.shape[1], X_train_reshaped.shape[2]),
-    ),
-    tf.keras.layers.Dense(1),
-])
-
-model.compile(optimizer='adam', loss='mse')
-model.fit(X_train_reshaped, y_train, epochs=100, batch_size=32)
-predictions = model.predict(X_test_reshaped)
-```
-
-#### Gated Recurrent Units (GRU)
-
-GRUs use a simpler gating structure than LSTMs and can provide similar performance with fewer parameters in some problems. Neither architecture is universally preferable; the comparison should be made on chronological validation data.
-
-```python
-import tensorflow as tf
-
-model = tf.keras.models.Sequential([
-    tf.keras.layers.GRU(
-        50,
-        activation='relu',
-        input_shape=(n_timesteps, n_features),
-    ),
-    tf.keras.layers.Dense(1),
-])
-
-model.compile(optimizer='adam', loss='mse')
-model.fit(X_train, y_train, epochs=50, batch_size=32)
-```
-
-### Hybrid Models
-
-A hybrid can first fit a linear dynamic model and then fit a nonlinear model to what remains. The second stage should learn residual structure that is reproducible beyond the training sample, not simply fit the noise left by the first stage. Train both stages within each forecast origin and compare the combined forecasts with each component separately. Otherwise any apparent improvement may come from extra fitting opportunities rather than a useful complementary mechanism.
-
-Each stage should be trained inside the same historical information boundary, and the hybrid should be compared with its simpler components on identical forecast origins.
-
-## Comparison of Various Models
-
-The table below summarizes common forecasting families. The descriptions are broad; implementations within each family differ substantially.
-
-### Model structure and use
-
-| Model family | What it models | Local or global use |
-|---|---|---|
-| **ARIMA** | Models a differenced univariate series with AR and MA terms. | Usually fit locally to one series, though parameters can be shared in larger frameworks. |
-| **Prophet** | Additive regression-style model with trend, seasonal Fourier terms, and optional events/holidays. | Commonly local, though repeated fitting across many series is possible. |
-| **LSTM** | Gated recurrent neural network for sequential inputs. | Can be local or global. |
-| **Holt-Winters Method** | Exponential smoothing with level, trend, and seasonal states. | Usually local. |
-| **SARIMA** | ARIMA with seasonal AR, MA, and differencing terms. | Usually local. |
-| **Exponential Smoothing / ETS** | State-space family with level, trend, seasonal, and error choices. | Usually local. |
-| **Random Forest** | Ensemble of decision trees applied to lag and external features. | Can be local or global. |
-| **XGBoost / GBM** | Sequential boosted trees applied to engineered features. | Can be local or global. |
-
-### Strengths and limitations
-
-| Model family | Strengths | Limitations |
-|---|---|---|
-| **ARIMA** | Interpretable linear dynamics; strong baseline for many short-memory series. | Requires careful transformation/order selection; structural breaks and nonlinearities can reduce performance. |
-| **Prophet** | Convenient handling of calendar effects and changing trend; interpretable components. | Assumptions may be too rigid for strongly autoregressive or irregular dynamics; still requires validation and tuning. |
-| **LSTM** | Flexible nonlinear sequence representation. | Data- and compute-intensive; many tuning choices; can overfit small datasets. |
-| **Holt-Winters Method** | Simple recursive updates; effective for stable trend and seasonal patterns. | Fixed seasonal structure and trend extrapolation can fail after regime changes. |
-| **SARIMA** | Explicit seasonal lag structure; interpretable linear model. | Order selection can be difficult; multiple seasonalities require extensions. |
-| **Exponential Smoothing / ETS** | Fast, interpretable, and strong for many structured univariate series. | Limited when important nonlinear/exogenous relationships are omitted. |
-| **Random Forest** | Nonlinear interactions; little distributional structure required. | Poor extrapolation; multi-step forecasting requires an explicit strategy; feature construction can leak future information. |
-| **XGBoost / GBM** | Strong predictive performance on structured covariate-rich data; regularization available. | Tuning and feature engineering matter; poor extrapolation beyond learned tree partitions. |
-
-Compare the families on the same forecasting task: target, forecast origins, horizons, available predictors, and evaluation scale. Accuracy and calibration measure predictive behavior, while complexity and interpretability determine whether the method is practical to fit, explain, maintain, and update.
-
-## Model Evaluation
-
-Forecast accuracy must be evaluated out of sample with temporal order preserved. Point-forecast metrics summarize different loss functions:
-
-| Metric | Formula | Interpretation |
-|---|---|---|
-| **MAE** | $\mathrm{MAE}=\frac{1}{n}\sum_{t=1}^{n}\lvert y_t-\hat y_t\rvert$ | Average absolute error in the response units. |
-| **MSE** | $\mathrm{MSE}=\frac{1}{n}\sum_{t=1}^{n}(y_t-\hat y_t)^2$ | Squared-error loss; gives large misses more influence. |
-| **RMSE** | $\mathrm{RMSE}=\sqrt{\frac{1}{n}\sum_{t=1}^{n}(y_t-\hat y_t)^2}$ | Square-root of MSE, returned to response units. |
-| **MAPE** | $\mathrm{MAPE}=\frac{100}{n}\sum_{t=1}^{n}\left\lvert\frac{y_t-\hat y_t}{y_t}\right\rvert$ | Percentage error; undefined at zero and unstable near zero. |
-| **sMAPE** | $\mathrm{sMAPE}=\frac{100}{n}\sum_{t=1}^{n}\frac{\lvert y_t-\hat y_t\rvert}{(\lvert y_t\rvert+\lvert\hat y_t\rvert)/2}$ | Symmetric scaling, but still problematic when both actual and forecast are near zero. |
-
-AIC and BIC are not forecast-error metrics. They compare likelihood-based candidate models fitted to the same response data:
+This is partly arithmetic. For two forecasts with the errors $e_1$ and $e_2$, the average has the error $\frac12(e_1+e_2)$, and
 
 $$
-\mathrm{AIC}=2k-2\log L,
+\left|\frac{e_1+e_2}2\right|\le\frac{|e_1|+|e_2|}2 .
 $$
 
-$$
-\mathrm{BIC}=k\log n-2\log L.
-$$
+So the average is never worse than its members are *on average*. It is truly better whenever one forecast is too high and the other too low. For the GDP the four members have the errors 1.18, 1.36, 1.14 and 1.19, and their average has 1.08, less than each of them.
 
-Residual tests such as Ljung-Box are diagnostics rather than accuracy scores. They assess whether a fitted model has left linear autocorrelation unexplained.
+How much one can gain depends on how similar the errors are. If both have the variance $\sigma^2$ and the correlation $\rho$, the average has the variance $\frac{1+\rho}2\sigma^2$. At $\rho=0.5$ the standard deviation falls by 13%, at $\rho=0.9$ by only 3%. So combine methods that are different, not five versions of the same one. And the inequality does not promise more than it says. On the sunspots two of the four members know nothing of the cycle, and the average (2.00) is far behind the autoregression (1.12).
 
-![Forecast errors by horizon](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/forecasting/05_error_by_horizon.png)
+Should better members get more weight? In theory yes. In practice the weights have to be estimated from few and correlated errors, and equal weights are often just as good. Anyone who wants to tune them must do it on data that are not used for the final test.
 
-The horizon plot shows why a single average metric can be misleading. A method that is strongest one step ahead may lose its advantage at longer horizons, so evaluation should match the operational forecast horizon.
+## When machine learning pays
 
-## Forecast targets, transformations, and uncertainty
+A random forest, boosted trees and neural networks do not know what time is. For them one builds a table. Each row holds what was known at some moment, such as the last values, the month, the price, tomorrow's holiday, and next to it the value to predict. For several steps ahead there are two ways. Either the model is applied step by step and gets its own forecasts as input, as in our comparison, or one trains a separate model for each distance.
 
-A forecast is a conditional statement. Under squared-error loss,
+The most important thing to understand about trees is on the left.
 
-$$
-\hat y_{T+h\mid T}=E(y_{T+h}\mid\mathcal F_T).
-$$
+![Left: a forest trained on CO2 levels until 1987 predicts a flat line at 349 ppm in 1995, far below the data, while a forest trained on changes follows them. Right: with 15 simulated training days linear regression is slightly better, from 60 days on the forest is ahead and approaches the noise limit](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/forecasting_machine.svg)
 
-The conditioning set $\mathcal F_T$ is as important as the model family. A forecast that uses a realized future predictor answers a different question from one that uses only information available in deployment.
+A tree predicts averages of training values. It can never go beyond the largest value it has seen. Trained on CO₂ levels, the forest is left behind by the rising series, and its score is 8.50 instead of 0.37. When it is given the changes instead, which stay in their old range, it does as well as the best. The algorithm is the same. The work of the forecaster made the difference.
 
-### Baselines first
+Even so, it did not beat a simple autoregression by more than 8% on any of our eight series, and lost to it on others. That is typical for single, short series. In the M4 competition of 2018, with 100,000 series, the six pure machine learning methods did poorly: none was better than a simple combination of three smoothing methods, and most of the best entries were [combinations of statistical methods](https://pure.unic.ac.cy/en/publications/the-m4-competition-results-findings-conclusion-and-way-forward/).
 
-For a level series, the naive forecast is
+The picture turns when there is something to learn that the simple methods cannot express. On the right the demand for ice cream is simulated: heat counts only above 20 degrees, and twice as much on weekends. A linear regression on temperature and weekend cannot bend, and it stays at an error of about 17 however long it is trained. The forest finds the bend and the interaction from the data. With 15 days it is slightly worse, with 60 it is better, and with four years its error is 11, when 10 is unavoidable noise. (Whoever suspects the threshold can put it into the regression and needs no forest.)
 
-$$
-\hat y_{T+h\mid T}=y_T.
-$$
+So machine learning pays with many rows, with variables that say more about tomorrow than the past values do, with effects that bend and interact, and with thousands of related series that can be learned together. The M5 competition was of this kind, [42,840 related sales series of Walmart](https://econpapers.repec.org/RePEc:eee:intfor:v:38:y:2022:i:4:p:1346-1364) with prices and calendar, and its winner used boosted trees. Neural networks with a memory for sequences (LSTM, GRU) need still more data. For one series of a few hundred values, all of them are the wrong end to begin with.
 
-For seasonal period $s$, the seasonal-naive rule reuses the latest observation from the same season. A drift forecast extrapolates the historical average change. Report at least one appropriate baseline before presenting ARIMA, state-space, or machine-learning results.
+One condition is easily overlooked. If the model uses temperature, then tomorrow's temperature must be known today, or it must itself be forecast, with its own error. More on this in [dynamic regression](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/dynamic_regression.md).
 
-### Simple exponential smoothing
+## Which number is the forecast
 
-For a roughly level series,
+The future value has a distribution, and a forecast picks one number from it. If errors are punished by their square, the best choice is the mean of the distribution, if by their size, the median. If too few bicycles cost three times as much as too many, it is the 75% quantile. For a symmetric distribution mean and median agree. Otherwise you have to say which one you report.
 
-$$
-\ell_t=\alpha y_t+(1-\alpha)\ell_{t-1},
-\qquad
-\hat y_{t+h\mid t}=\ell_t.
-$$
+This matters most after a logarithm. Suppose a model for $\log x$ gives the forecast 4.6 with a standard error of 0.3. Then $e^{4.6}=99.5$ is the *median* of $x$, because the exponential function keeps the order. The mean is $e^{4.6+0.3^2/2}=104.1$, since the function stretches the upper half more than the lower one. Someone who adds up twelve such monthly medians to a yearly total comes out too low by about 4%. The limits of an interval can simply be transformed, as they are quantiles.
 
-If $\ell_{t-1}=100$, $y_t=110$, and $\alpha=0.3$,
+## Questions
 
-$$
-\ell_t=0.3(110)+0.7(100)=103.
-$$
+**1.** A series has autocorrelation 0.3 between neighbors. Compare the expected squared errors of the mean, of the last value and of the best mixture for the next step.
 
-Under the level-only model, the forecast is 103 for every future horizon. Increasing $\alpha$ makes the level respond faster to recent observations but can also make it more sensitive to noise.
+<details>
+<summary>Answer</summary>
 
-### Holt trend and seasonal extensions
+In units of the variance: 1 for the mean, $2(1-0.3)=1.4$ for the last value, and $1-0.3^2=0.91$ for $\mu+0.3(x_T-\mu)$. The last value is clearly worse than the mean here, and the best mixture gains only 5% in RMSE. Weak dependence is hardly worth a model.
 
-Holt's linear trend keeps a level and slope:
+</details>
 
-$$
-\ell_t=\alpha y_t+(1-\alpha)(\ell_{t-1}+b_{t-1}),
-$$
+**2.** For SES with $\alpha=0.05$ and 30 values, somebody starts with $\ell_1=x_1$. Why is this a problem?
 
-$$
-b_t=\beta(\ell_t-\ell_{t-1})+(1-\beta)b_{t-1},
-$$
+<details>
+<summary>Answer</summary>
 
-with
+After 29 updates the first value still has the weight $0.95^{29}=0.23$, more than four times the weight 0.05 of the latest one. One accidental number decides a quarter of the forecast. With a small $\alpha$ and few data, start with the mean of several values, or let the program estimate the starting level together with $\alpha$.
 
-$$
-\hat y_{t+h\mid t}=\ell_t+hb_t.
-$$
+</details>
 
-Holt-Winters adds a seasonal state. The additive version keeps seasonal amplitude in the response units; the multiplicative version lets it scale with the level.
+**3.** The shop asks for a forecast five years ahead. What do Holt-Winters and its damped form with $\varphi=0.9$ say about the level?
 
-### AR forecast example
+<details>
+<summary>Answer</summary>
 
-For
+The level is 45.61 now and the slope 1.48 per quarter. In 20 quarters the undamped method adds $20\cdot1.48=29.6$ and arrives at 75. The damped one adds $1.48\cdot\frac{0.9(1-0.9^{20})}{1-0.9}=11.7$ and arrives at 57, and it can never add more than $9\cdot1.48=13.3$. The data of three years cannot decide between the two. The choice is an assumption about the business, and it should be stated as one.
 
-$$
-y_t=0.8y_{t-1}+\varepsilon_t,
-\qquad y_T=5,
-$$
+</details>
 
-the one-step and five-step forecasts are
+**4.** Sales are 40 per month and 48 in December. The business doubles. What does an additive season predict for December, what a multiplicative one?
 
-$$
-\hat y_{T+1|T}=4,
-\qquad
-\hat y_{T+5|T}=0.8^5(5)=1.6384.
-$$
+<details>
+<summary>Answer</summary>
 
-With innovation variance 1, the two-step forecast-error variance is
+The additive value is $+8$, so $80+8=88$. The factor is 1.2, so $80\cdot1.2=96$. For sales, 96 is usually closer to the truth, because the season is a matter of the customers, and their number has doubled. An additive method would notice this slowly, one December at a time.
 
-$$
-1+0.8^2=1.64.
-$$
+</details>
 
-An approximate 95% Gaussian interval around the two-step mean $3.2$ is
-
-$$
-3.2\pm1.96\sqrt{1.64}.
-$$
-
-The point forecast shrinks toward the mean while uncertainty increases.
-
-### Forecast transformations
-
-If a model forecasts $\log y_t$, then
-
-$$
-\exp(E[\log y_t\mid\mathcal F_T])
-$$
-
-is generally not the conditional mean of $y_t$. Jensen's inequality gives
-
-$$
-E[\exp(Z)]\ne\exp(E[Z]).
-$$
-
-For a conditional normal distribution on the log scale with mean $m$ and variance $v$, the original-scale median is $e^m$, while the mean is $e^{m+v/2}$. The difference grows with uncertainty because exponentiation stretches the upper tail more than the lower tail. Transform interval endpoints consistently, and state which point target is being reported; exponentiating a log-scale mean does not automatically give an original-scale mean forecast.
-
-### Forecast combination
-
-Two forecasts can be combined as
-
-$$
-\hat y=w\hat y^{(1)}+(1-w)\hat y^{(2)}.
-$$
-
-Combining helps when the errors are complementary: one forecast can offset misses made by the other. If both make almost identical errors, averaging them adds little. The weight therefore belongs to model development and must be chosen from training or validation origins. Evaluating many weights on the final test period turns that period into tuning data and invalidates its role as an independent assessment.
-
-### Forecast uncertainty
-
-Forecast uncertainty can come from future shocks, parameter estimation, future predictor values, transformation bias, model uncertainty, and regime changes. Classical model intervals may include only a subset of these sources.
-
-![Forecast paths and expanding prediction intervals](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/student/14_forecasting_intervals.png)
-
-The widening intervals reinforce the distinction between point prediction and uncertainty. Evaluate empirical coverage and width on temporal backtests, and state which uncertainty sources the interval construction includes.
-
-### Communication
-
-A useful forecast report includes:
-
-1. forecast origin and timestamp;
-2. horizon and units;
-3. point forecast and target functional;
-4. interval level and construction;
-5. baseline comparison;
-6. recent error history;
-7. known future events or predictor assumptions;
-8. limitations and update schedule.
-
-## Formula reference
-
-| Forecast / method | General formula | Notes / special case |
-|---|---|---|
-| Conditional-mean forecast | $\hat y_{t+h\mid t}=E(y_{t+h}\mid\mathcal F_t)$ | Optimal under squared-error loss. |
-| Forecast error | $e_{t,h}=y_{t+h}-\hat y_{t+h\mid t}$ | Future shocks make this random at the forecast origin. |
-| Naive forecast | $\hat y_{t+h\mid t}=y_t$ | Optimal conditional mean for a zero-drift random walk. |
-| Seasonal naive | $\hat y_{t+h\mid t}=y_{t+h-s\lceil h/s\rceil}$ | Repeats the latest observation from the corresponding season. |
-| Drift forecast | $\hat y_{t+h\mid t}=y_t+h(y_t-y_1)/(t-1)$ | Extrapolates the average historical change. |
-| Historical-mean forecast | $\hat y_{t+h\mid t}=t^{-1}\sum_{j=1}^{t}y_j$ | Natural baseline for a stable level with little persistence. |
-| SES level update | $\ell_t=\alpha y_t+(1-\alpha)\ell_{t-1}$ | $0<\alpha\le1$. |
-| SES forecast | $\hat y_{t+h\mid t}=\ell_t$ | Same point forecast at every horizon in the level-only model. |
-| Holt level | $\ell_t=\alpha y_t+(1-\alpha)(\ell_{t-1}+b_{t-1})$ | Adds a local trend state. |
-| Holt trend | $b_t=\beta(\ell_t-\ell_{t-1})+(1-\beta)b_{t-1}$ | $0<\beta\le1$. |
-| Holt forecast | $\hat y_{t+h\mid t}=\ell_t+hb_t$ | Damped-trend variants shrink the long-run trend contribution. |
-| Holt-Winters additive forecast | $\hat y_{t+h\mid t}=\ell_t+hb_t+s_{t+h-L\lceil h/L\rceil}$ | Seasonal effects are additive and measured in response units. |
-| Holt-Winters multiplicative forecast | $\hat y_{t+h\mid t}=(\ell_t+hb_t)s_{t+h-L\lceil h/L\rceil}$ | Seasonal amplitude scales with the level. |
-| AR(1) $h$-step forecast | $\hat X_{t+h\mid t}=\mu+\phi^h(X_t-\mu)$ | Mean reversion for $\lvert\phi\rvert<1$. |
-| AR(1) forecast-error variance | $\sigma_h^2=\sigma_\varepsilon^2\sum_{j=0}^{h-1}\phi^{2j}$ | Equals $\sigma_\varepsilon^2(1-\phi^{2h})/(1-\phi^2)$ when $\lvert\phi\rvert\ne1$. |
-| Random-walk forecast variance | $\mathrm{Var}(e_{t,h})=h\sigma_\varepsilon^2$ | Uncertainty grows without bound with horizon. |
-| Linear stationary predictor | $\hat X_{n+h}=\mu+a^\top(X_n-\mu,\ldots,X_1-\mu)^\top$ | Coefficients solve $\Gamma_na=\gamma_n(h)$. |
-| Gaussian prediction interval | $\hat y_{t+h\mid t}\pm z_{1-\alpha/2}\sigma_h$ | Requires an estimated or model-implied forecast-error standard deviation. |
-| Forecast combination | $\hat y=w\hat y^{(1)}+(1-w)\hat y^{(2)}$ | Choose weights using training/validation origins, not the final test period. |
-| Lognormal mean correction | $E(Y\mid\mathcal F)=\exp(\mu_Z+\tfrac12\sigma_Z^2)$ for $Z=\log Y$ Gaussian | Plain exponentiation of the log mean gives the median, not the mean. |
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/time_series/forecasting_and_evaluation.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/forecasting.ipynb).

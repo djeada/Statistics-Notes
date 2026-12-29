@@ -1,305 +1,206 @@
 # Logistic Regression
 
-Logistic regression is a statistical method used for modeling the probability of a binary outcome based on one or more predictor variables. It is widely used in various fields such as medicine, social sciences, and machine learning for classification problems where the dependent variable is dichotomous (e.g., success/failure, yes/no, positive/negative).
+Ten students have written an examination. We know how many hours each has studied and whether they passed (the data are made up):
 
-## The Logistic Regression Model
+| Hours $x$ | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| Passed $y$ | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 1 | 1 | 1 |
 
-### Binary Outcomes
+More hours help, but they guarantee nothing. One student passed after four hours and one failed after seven. So the sensible question is not *whether* somebody with seven hours passes, but with what *probability*.
 
-In logistic regression, the dependent variable $y$ takes on binary values:
+One could treat 0 and 1 as numbers and fit a [straight line](https://github.com/djeada/Statistics-Notes/blob/main/notes/regression/simple_linear_regression.md). It is $-0.13+0.115x$.
 
-$$
-y_i = \begin{cases}
-1 & \text{if event occurs (e.g., success)} \\
-0 & \text{if event does not occur (e.g., failure)}
-\end{cases}
-$$
+![The ten outcomes at 0 and 1 with a straight line that leaves the range from 0 to 1 and an S-shaped logistic curve that stays inside](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/regression/logistic_regression_fit.svg)
 
-### Logistic Function (Sigmoid Function)
+For one hour the line predicts a probability of $-0.02$, and for ten hours $1.02$. Probabilities do not work like that. The tenth hour cannot bring as much as the sixth if one already passes almost certainly. *Logistic regression* bends the line so that it approaches 0 and 1 without ever reaching them. (Between about 0.2 and 0.8 the two hardly differ, and there a straight line is an honest and simple alternative.)
 
-The logistic function models the probability that $y = 1$ given the predictor variables $x_1, x_2, \dots, x_p$:
+## Odds
 
-$$
-p(x) = P(y = 1 \mid x) = \frac{1}{1 + e^{-(\beta_0 + \beta_1 x_1 + \beta_2 x_2 + \dots + \beta_p x_p)}}
-$$
-
-This function maps any real-valued number into a value between 0 and 1, making it suitable for probability estimation.
-
-### Odds and Logit Function
-
-The **odds** of an event occurring is the ratio of the probability that the event occurs to the probability that it does not occur.
+We need a scale for probabilities that has no ends. The first step are the *odds*, the probability that something happens divided by the probability that it does not:
 
 $$
-\text{Odds}(x) = \frac{p(x)}{1 - p(x)}
+\text{odds}=\frac p{1-p} .
 $$
 
-The natural logarithm of the odds is called the **logit function**.
+With $p=0.8$ the odds are $0.8/0.2=4$, or "4 to 1". Odds run from 0 to infinity. Their logarithm runs from minus infinity to infinity and treats success and failure alike:
+
+| $p$ | 0.1 | 0.2 | 0.5 | 0.8 | 0.9 |
+|---|--:|--:|--:|--:|--:|
+| odds | 0.11 | 0.25 | 1 | 4 | 9 |
+| log-odds | −2.20 | −1.39 | 0 | 1.39 | 2.20 |
+
+On this scale a straight line can do no harm. This is the model:
 
 $$
-\text{logit}(p(x)) = \ln \left( \frac{p(x)}{1 - p(x)} \right) = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \dots + \beta_p x_p
+\ln\frac{p(x)}{1-p(x)}=\beta_0+\beta_1x .
 $$
 
-The logit function establishes a linear relationship between the predictor variables and the log-odds of the outcome.
-
-### Interpretation of Coefficients
-
-- The **intercept ($\beta_0$)** represents the log-odds of the outcome when all predictor variables are zero.
-- The **coefficients ($\beta_j$)** indicate the change in the log-odds of the outcome for a one-unit increase in $x_j$, while keeping all other variables constant.
-
-Exponentiating the coefficients provides the **odds ratios**:
+The log-odds are also called the *logit* of $p$. Solve for $p$, and the S-shaped *logistic function* appears:
 
 $$
-\text{Odds Ratio for } x_j = e^{\beta_j}
+p(x)=\frac{e^{\beta_0+\beta_1x}}{1+e^{\beta_0+\beta_1x}}=\frac1{1+e^{-(\beta_0+\beta_1x)}} .
 $$
 
-An odds ratio greater than 1 indicates that as $x_j$ increases, the odds of the outcome occurring increase.
+## Which curve fits best?
 
-If a baseline probability is $p$, multiplying its odds by $a=e^{\beta_j}$ gives the new probability $ap/(1-p+ap)$. For an odds ratio of two, a baseline probability of $0.1$ becomes about $0.182$, while $0.5$ becomes about $0.667$. The same odds ratio therefore gives different probability changes. Locally, for an additive predictor, $\partial p/\partial x_j=\beta_jp(1-p)$, so the probability curve is most responsive near its middle.
+Least squares is not the natural measure here. The outcomes are zeros and ones, and their variance $p(1-p)$ is not the same everywhere. Instead we ask for each curve: how probable does it make what actually happened? The curve for which this *likelihood* is largest wins. (The idea of maximum likelihood is introduced in [point estimation](https://github.com/djeada/Statistics-Notes/blob/main/notes/estimation/point_estimation.md).)
 
-## Estimation of Coefficients
-
-Unlike linear regression, logistic regression does not have a closed-form solution for estimating the coefficients. Instead, coefficients are estimated using **Maximum Likelihood Estimation (MLE)**.
-
-### Likelihood Function
-
-Given $n$ independent observations, the likelihood function $L(\boldsymbol{\beta})$ is the product of the probabilities of observing the data:
+Let $p_i$ be the probability that the curve gives to student $i$. If the student passed, the curve has predicted this with probability $p_i$, otherwise with $1-p_i$. Both cases fit into one expression, $p_i^{y_i}(1-p_i)^{1-y_i}$, because one of the exponents is always 0. If the students are independent, the probabilities are multiplied:
 
 $$
-L(\boldsymbol{\beta}) = \prod_{i=1}^{n} [p(x_i)]^{y_i} [1 - p(x_i)]^{1 - y_i}
+L(\beta_0,\beta_1)=\prod_{i=1}^np_i^{y_i}(1-p_i)^{1-y_i} .
 $$
 
-### Log-Likelihood Function
-
-Taking the natural logarithm simplifies the product into a sum:
+The logarithm turns the product into a sum and has its maximum at the same place. It also simplifies nicely. Write $\eta_i=\beta_0+\beta_1x_i$ for the log-odds of student $i$. Since $\ln p_i-\ln(1-p_i)=\eta_i$ and $1-p_i=1/(1+e^{\eta_i})$,
 
 $$
-\ell(\boldsymbol{\beta}) = \ln L(\boldsymbol{\beta}) = \sum_{i=1}^{n} \left[ y_i \ln p(x_i) + (1 - y_i) \ln (1 - p(x_i)) \right]
+\ell=\sum_i\bigl[y_i\ln p_i+(1-y_i)\ln(1-p_i)\bigr]=\sum_i\bigl[y_i\eta_i-\ln(1+e^{\eta_i})\bigr] .
 $$
 
-### Maximizing the Log-Likelihood
-
-Writing $\eta_i=\mathbf x_i^\top\boldsymbol\beta$, each contribution is $y_i\eta_i-\log(1+e^{\eta_i})$. Its derivative with respect to $\eta_i$ is $y_i-p_i$, and its second derivative is $-p_i(1-p_i)$. Summing over observations yields the gradient and Hessian used below. The nonpositive curvature explains why a full-rank, nonseparated logistic model has a concave optimization problem. Stable implementations evaluate $\log(1+e^{\eta_i})$ without directly exponentiating a very large $\eta_i$.
-
-The goal is to find the coefficients $\boldsymbol{\beta}$ that maximize $\ell(\boldsymbol{\beta})$. This is typically done using iterative numerical methods such as:
-
-- Newton-Raphson method
-- Fisher Scoring
-- Gradient ascent on the log-likelihood, or gradient descent on the negative log-likelihood
-
-### Newton-Raphson Method
-
-An iterative method that updates the coefficient estimates using:
+The derivative of $\ln(1+e^\eta)$ is $e^\eta/(1+e^\eta)$, which is $p$ again. So each student contributes $y_i-p_i$ to the derivative with respect to $\eta_i$, and the chain rule gives the conditions for a maximum:
 
 $$
-\boldsymbol{\beta}^{(k+1)} = \boldsymbol{\beta}^{(k)} - [\mathbf{H}(\boldsymbol{\beta}^{(k)})]^{-1} \mathbf{g}(\boldsymbol{\beta}^{(k)})
+\frac{\partial\ell}{\partial\beta_0}=\sum_i(y_i-p_i)=0,\qquad\frac{\partial\ell}{\partial\beta_1}=\sum_ix_i(y_i-p_i)=0 .
 $$
 
-Where:
+They look like those of least squares: the residuals add up to zero, also when weighted with $x$. The first says that the fitted probabilities add up to the number of students who passed. But $p_i$ is a curved function of the coefficients, and there is no formula for the solution. One has to approach it step by step.
 
-- $\mathbf{g}(\boldsymbol{\beta})$ is the gradient (first derivative) of the log-likelihood function.
-- $\mathbf{H}(\boldsymbol{\beta})$ is the Hessian matrix (second derivative) of the log-likelihood function.
+Fortunately there is only one hill to climb. The second derivative of each term with respect to $\eta_i$ is $-p_i(1-p_i)$, never positive. The log-likelihood curves downwards everywhere and has no side peaks.
 
-## Assumptions of Logistic Regression
+## The ten students by hand
 
-1. The **binary outcome** indicates that the dependent variable has two possible values.
-2. **Independent observations** ensure that each data point is independent of the others.
-3. **Linearity in log-odds** means that the logit of the outcome is a linear function of the predictor variables.
-4. **No perfect (and little severe) multicollinearity** among the predictors; otherwise coefficients are unstable.
-5. **No complete or quasi-complete separation:** if a hyperplane separates the classes strictly, or separates them weakly with some observations on the boundary, one or more unpenalized coefficients can diverge. Full design rank is also needed for coefficient identification. Finite regularized estimates answer a penalized estimation problem and should not be confused with an existing ordinary MLE.
-6. A **large sample size** is preferred, as maximum likelihood estimation (MLE) performs better with more data.
+Our data are symmetric. Exchange hours $x$ for $11-x$ and passing for failing, and the same table results. The best curve must share this symmetry, so it passes through $p=0.5$ at $x=5.5$, and $\eta_i=b(x_i-5.5)$. Only the slope $b$ is left to be found.
 
-## Example
-
-### Problem Statement
-
-We aim to predict whether a student will pass a test ($y = 1$) or fail ($y = 0$) based on:
-
-- $x_1$: Number of hours studied
-- $x_2$: Number of practice exams taken
-
-### Data
-
-| Student ($i$) | Hours Studied ($x_{1i}$) | Practice Exams ($x_{2i}$) | Pass ($y_i$) |
-|---|---|---|---|
-| 1  | 1  | 0 | 0 |
-| 2  | 2  | 1 | 0 |
-| 3  | 3  | 2 | 0 |
-| 4  | 4  | 3 | 1 |
-| 5  | 5  | 0 | 0 |
-| 6  | 6  | 2 | 1 |
-| 7  | 7  | 3 | 0 |
-| 8  | 8  | 1 | 1 |
-| 9  | 9  | 4 | 1 |
-| 10 | 10 | 2 | 1 |
-
-The outcomes are not perfectly ordered by hours studied: student 4 passes with four hours while student 7 fails with seven. That alone does not rule out separation by both predictors together. In this particular design, a converged fit has a finite coefficient vector and positive-definite observed information, with no separating direction. A separation check must consider the full design matrix. Complete or quasi-complete separation can otherwise drive coefficients to infinity while the likelihood approaches its supremum, producing huge estimates or convergence warnings.
-
-### Step-by-Step Estimation
-
-#### 1. Initial Setup
-
-We need to estimate $\beta_0$, $\beta_1$, and $\beta_2$ in the logistic regression model:
+*Newton's method* starts at some value, replaces $\ell$ by the parabola with the same slope and curvature there, and jumps to the top of the parabola. Start with $b=0$, where every $p_i=0.5$. The derivative is
 
 $$
-p(x) = \frac{1}{1 + e^{-(\beta_0 + \beta_1 x_1 + \beta_2 x_2)}}
+\sum_i(x_i-5.5)(y_i-0.5)=(4+6+8+9+10)-5\cdot5.5=9.5 ,
 $$
 
-#### 2. Construct the Design Matrix and Response Vector
-
-Let $\mathbf{X}$ be the $10 \times 3$ design matrix whose first column is the intercept, and $\mathbf{y}$ the response vector:
+because the deviations $x_i-5.5$ add up to zero and only those who passed remain. The curvature is $-\sum_i(x_i-5.5)^2p_i(1-p_i)=-82.5\cdot0.25=-20.6$. The jump leads to $b=9.5/20.6=0.461$. The next steps, each with new probabilities, give 0.628, 0.674, 0.677 and 0.677. The intercept is $-5.5\cdot0.6767=-3.722$:
 
 $$
-\mathbf{X} = \begin{bmatrix}
-1 & 1 & 0 \\
-1 & 2 & 1 \\
-1 & 3 & 2 \\
-1 & 4 & 3 \\
-1 & 5 & 0 \\
-1 & 6 & 2 \\
-1 & 7 & 3 \\
-1 & 8 & 1 \\
-1 & 9 & 4 \\
-1 & 10 & 2
-\end{bmatrix}, \qquad
-\mathbf{y} = (0,0,0,1,0,1,0,1,1,1)^\top
+\ln\frac{\hat p}{1-\hat p}=-3.722+0.677x .
 $$
 
-#### 3. Initialize Coefficients
+```python
+import numpy as np
+import statsmodels.api as sm
 
-Start with $\boldsymbol{\beta}^{(0)} = (0, 0, 0)^\top$. Then every $p_i^{(0)} = 1/2$.
+hours = np.arange(1, 11)
+passed = np.array([0, 0, 0, 1, 0, 1, 0, 1, 1, 1])
+fit = sm.Logit(passed, sm.add_constant(hours)).fit(disp=False)
+print("coefficients:   ", fit.params.round(3))
+print("standard errors:", fit.bse.round(3))
+print("log-likelihood: ", round(fit.llf, 3), " without hours:", round(fit.llnull, 3))
+```
 
-#### 4. One Newton-Raphson Step by Hand
+```text
+coefficients:    [-3.722  0.677]
+standard errors: [2.348 0.398]
+log-likelihood:  -4.335  without hours: -6.931
+```
 
-The gradient and Hessian of the log-likelihood are
+(Be careful with scikit-learn: its `LogisticRegression` adds a penalty by default, which makes the slope smaller.)
 
-$$
-\mathbf{g}(\boldsymbol{\beta}) = \mathbf{X}^\top(\mathbf{y} - \mathbf{p}), \qquad
-\mathbf{H}(\boldsymbol{\beta}) = -\mathbf{X}^\top \mathbf{W} \mathbf{X}, \quad \mathbf{W} = \mathrm{diag}\big(p_i(1-p_i)\big).
-$$
+For seven hours the log-odds are $-3.722+7\cdot0.6767=1.015$ and the probability is $1/(1+e^{-1.015})=0.73$. The student with seven hours failed nevertheless. That does not refute the model. It expects such a student to fail in about one of four cases.
 
-At $\boldsymbol{\beta}^{(0)}$, $\mathbf{y}-\mathbf{p} = \pm 0.5$ and $\mathbf{W} = 0.25\,\mathbf{I}$, so
+## Reading the slope: odds ratios
 
-$$
-\mathbf{g} = \begin{bmatrix} 0 \\ 9.5 \\ 3 \end{bmatrix}, \qquad
-\mathbf{H} = -0.25 \begin{bmatrix} 10 & 55 & 18 \\ 55 & 385 & 117 \\ 18 & 117 & 48 \end{bmatrix}.
-$$
+One hour more adds 0.677 to the log-odds. So it *multiplies the odds* by $e^{0.677}=1.97$. This factor is the *odds ratio*. In our example each hour roughly doubles the odds of passing, whether it is the second or the tenth. That is what the straight line for the log-odds means.
 
-The update $\boldsymbol{\beta}^{(1)} = -\mathbf{H}^{-1}\mathbf{g}$ gives $\boldsymbol{\beta}^{(1)} \approx (-2.724,\ 0.391,\ 0.318)^\top$. Repeating the step, the iterates are $(-3.961, 0.549, 0.515)$, $(-4.463, 0.610, 0.601)$, $(-4.529, 0.618, 0.613)$, and $(-4.530, 0.618, 0.613)$; the estimates have converged after about five iterations.
-
-#### 5. Estimated Coefficients
-
-$$
-\hat{\beta}_0 = -4.530, \quad \hat{\beta}_1 = 0.618, \quad \hat{\beta}_2 = 0.613
-$$
-
-with standard errors approximately $2.90,\ 0.42,\ 0.84$. First calculate the estimated covariance matrix $\widehat{\mathrm{Var}}(\hat{\boldsymbol\beta})=(\mathbf X^\top\mathbf W\mathbf X)^{-1}$ at the solution, then take square roots of its diagonal entries. These are asymptotic likelihood standard errors, which can be unreliable in a dataset this small. With only 10 observations neither slope is individually significant (Wald $z \approx 1.47$ and $0.73$); the example is meant to show the mechanics, not a strong effect. The maximized log-likelihood is $\ell(\hat{\boldsymbol\beta}) \approx -4.034$, compared with $10 \ln 0.5 \approx -6.931$ for the intercept-only model.
-
-#### 6. Logistic Regression Equation
+It does not double the probability. The effect on the probability depends on where one stands. If the odds are multiplied by $a$, the probability $p$ becomes
 
 $$
-\hat p(x) = \frac{1}{1 + e^{-(-4.530 + 0.618 x_1 + 0.613 x_2)}}
+\frac{ap}{1-p+ap} .
 $$
 
-### Interpretation of Coefficients
+![Probability before and after the odds are doubled: 0.1 becomes 0.18, 0.5 becomes 0.67, 0.9 becomes 0.95](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/regression/logistic_regression_odds.svg)
 
-**Intercept ($\hat\beta_0 = -4.530$)**: The log-odds of passing when $x_1 = 0$ and $x_2 = 0$ (an extrapolation, since no student studied 0 hours).
+From 0.1 it rises by 8 points, from 0.5 by 17 and from 0.9 by 5. In the example the sixth hour raises the probability from 0.42 to 0.58, but the tenth only from 0.91 to 0.95. The curve is steepest in the middle, where its slope is $\beta_1p(1-p)=\beta_1/4$. This gives a quick rule: *divide the coefficient by 4* to get the largest change in probability per unit, here $0.677/4=0.17$.
 
-**Coefficient for Hours Studied ($\hat\beta_1 = 0.618$)**: For each additional hour studied, the log-odds of passing increase by 0.618, holding $x_2$ constant.
+Newspapers like to turn an odds ratio of 2 into "twice as likely". For rare events this is nearly right: 0.010 becomes 0.0198. For frequent ones it is wrong. From 0.5 to 0.67 is a factor of 1.33.
 
-$$
-e^{0.618} \approx 1.86
-$$
+## How sure are we?
 
-The odds of passing are multiplied by about 1.86 for each additional hour studied.
+The curvature of the log-likelihood shows how sharply the data determine the slope. A pointed hill excludes the neighbouring values, a flat one does not. The inverse of the curvature at the top is the estimated variance of $b$. Here the curvature is 6.32, so the estimated standard error is $1/\sqrt{6.32}=0.398$. In general one inverts the matrix $X^TWX$, where $X$ is the design matrix as in [multiple regression](https://github.com/djeada/Statistics-Notes/blob/main/notes/regression/multiple_regression.md) and $W$ is diagonal with the entries $p_i(1-p_i)$.
 
-**Coefficient for Practice Exams ($\hat\beta_2 = 0.613$)**: For each additional practice exam, the log-odds of passing increase by 0.613, holding $x_1$ constant.
+Programs use it for the *Wald test*, $z=0.677/0.398=1.70$ with the p-value 0.089, and the interval $0.677\pm1.960\cdot0.398$ from $-0.10$ to $1.46$.
 
-$$
-e^{0.613} \approx 1.85
-$$
+A second way compares the likelihoods themselves. Without any influence of the hours, every student has the probability 0.5 and $\ell=10\ln0.5=-6.931$. The best curve reaches $-4.335$. Twice the difference, $5.19$, follows approximately a [chi-square distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/chi_square_distribution.md) with one degree of freedom if the slope is really 0. This *likelihood-ratio test* gives the p-value 0.023.
 
-The odds of passing are multiplied by about 1.85 for each additional practice exam.
+![Left: log-likelihood of the ten students against the slope, with its maximum at 0.677 and a lopsided 95 percent interval; right: for separated data the log-likelihood rises for ever](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/regression/logistic_regression_likelihood.svg)
 
-Note that an odds ratio is a multiplicative change in the odds, not in the probability; the change in probability depends on where on the curve the student sits.
+Why do the two disagree? The left panel shows it. The hill is lopsided and falls more steeply towards 0 than towards large slopes. The Wald test replaces it by a symmetric parabola. The likelihood interval contains all slopes whose log-likelihood is at most $3.84/2=1.92$ below the top. It runs from 0.08 to 1.81, or from 1.08 to 6.1 for the odds ratio. In large samples both methods agree. In small ones trust the likelihood ratio more, but not too much, since the chi-square distribution is also only an approximation. In any case ten students tell little: an hour may multiply the odds by 1.1 or by 6.
 
-### Predicting Probabilities
+## More than one predictor
 
-#### A Student Who Studied 5 Hours and Took 2 Practice Exams
+The students had also taken practice exams, in the same order 0, 1, 2, 3, 0, 2, 3, 1, 4 and 2. As in linear regression we simply add a term,
 
 $$
-\hat p = \frac{1}{1 + e^{-(-4.530 + 0.618 \times 5 + 0.613 \times 2)}} = \frac{1}{1 + e^{-(-0.214)}} = \frac{1}{1 + e^{0.214}} \approx 0.447
+\ln\frac{\hat p}{1-\hat p}=-4.530+0.618x_1+0.613x_2 .
 $$
 
-The estimated probability of passing is about 44.7%.
+![Hours and practice exams of the ten students with the lines on which the predicted probability is 0.1, 0.3, 0.5, 0.7 and 0.9](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/regression/logistic_regression_two_predictors.svg)
 
-#### A Student Who Studied 7 Hours and Took 3 Practice Exams
+Among students with the same number of practice exams, an hour multiplies the odds by $e^{0.618}=1.86$. Among students with the same number of hours, a practice exam multiplies them by $e^{0.613}=1.85$. For 5 hours and 2 exams the model gives the log-odds $-4.530+3.090+1.226=-0.214$ and the probability 0.45.
 
-$$
-\hat p = \frac{1}{1 + e^{-(-4.530 + 0.618 \times 7 + 0.613 \times 3)}} = \frac{1}{1 + e^{-1.635}} \approx 0.837
-$$
+Is the second predictor needed? The log-likelihood rises from $-4.335$ to $-4.034$. Twice the difference is 0.60 and the p-value 0.44. The data do not show that practice exams help beyond the hours. They do not show the opposite either, for the standard error of 0.84 leaves room for large effects.
 
-The estimated probability of passing is about 83.7%.
+All that was said about [confounding and collinearity](https://github.com/djeada/Statistics-Notes/blob/main/notes/regression/multiple_regression.md) applies here, too. But one thing is new. In linear regression a coefficient stays the same if one adds a predictor that is uncorrelated with the others. In logistic regression it generally moves away from zero (question 2). Odds ratios from studies with different sets of predictors are therefore not directly comparable.
 
-Student 7 has this predictor combination and actually failed. That is compatible with a probability model: a predicted chance of 83.7% still assigns about 16.3% to failure. Logistic regression does not claim that every observation lies on its most probable class. Assessing its probabilities requires calibration or probability losses as well as a threshold-based confusion matrix.
+## When it fails
 
-A plot of the fitted probability surface and the 0.5 decision boundary is produced by [logistic_regression.py](https://github.com/djeada/Statistics-Notes/blob/main/scripts/regression/logistic_regression.py).
+*Separation.* Suppose that everybody with more than five hours had passed and everybody else had failed. One would expect a perfect fit, but there is none. The steeper the curve, the better it describes the data, and the log-likelihood approaches 0 without reaching it (right panel above). The estimate is infinite. A program stops at some large slope with a giant standard error, sometimes with a warning. This is common in small samples with several predictors, where a combination of them may separate the groups although no single one does. A penalty on large coefficients, as in [validation and model selection](https://github.com/djeada/Statistics-Notes/blob/main/notes/resampling_and_model_assessment/validation_and_model_selection.md), or an exact method then gives a finite answer. It answers a slightly different question.
 
-### Model Evaluation
+*The log-odds are not a straight line.* If too much studying the night before does harm, one needs $x^2$ or another shape. A plot of zeros and ones hardly shows this. Form groups with similar $x$ and compare the observed share in each with the prediction.
 
-#### Confusion Matrix
+*Dependent observations.* Ten attempts of one student are not ten students.
 
-Using a threshold of 0.5 to classify predictions (training data, so these numbers are optimistic):
+*The proportion of ones was chosen.* Studies of a rare disease often take, say, 100 ill and 100 healthy people. Then the odds of being ill are inflated by a constant factor, the ratio of the two sampling rates. The logarithm of the factor is added to $\beta_0$, and the slopes stay as they are. That the odds ratio survives this sort of sampling is one reason why medicine uses it so often. The predicted probabilities do not survive it (question 4).
 
-| Student ($i$) | $y_i$ | Predicted $\hat p_i$ | Predicted Class ($\hat{y}_i$) |
-|---|---|---|---|
-| 1  | 0 | 0.020 | 0 |
-| 2  | 0 | 0.064 | 0 |
-| 3  | 0 | 0.190 | 0 |
-| 4  | 1 | 0.445 | 0 |
-| 5  | 0 | 0.192 | 0 |
-| 6  | 1 | 0.600 | 1 |
-| 7  | 0 | 0.837 | 1 |
-| 8  | 1 | 0.736 | 1 |
-| 9  | 1 | 0.970 | 1 |
-| 10 | 1 | 0.947 | 1 |
+## From probabilities to decisions
 
-- **True Positives (TP)**: 4 (Students 6, 8, 9, 10)
-- **True Negatives (TN)**: 4 (Students 1, 2, 3, 5)
-- **False Negatives (FN)**: 1 (Student 4)
-- **False Positives (FP)**: 1 (Student 7)
+The model gives a probability. To turn it into "pass" or "fail" one must choose a threshold, and 0.5 is only a habit. If overlooking a case is worse than a false alarm, the threshold should be lower. How to judge the resulting decisions with precision, recall and the ROC curve, and how to check if the probabilities themselves are right, is explained in the note on [metrics](https://github.com/djeada/Statistics-Notes/blob/main/notes/resampling_and_model_assessment/metrics.md).
 
-#### Accuracy
+For more than two outcomes there are two extensions. *Multinomial* regression handles categories without order, such as car, train and bicycle. It chooses one as the reference and fits separate coefficients for the log-odds of each other category against it. *Ordinal* regression handles ordered ones, such as poor, fair and good. It models the odds of being at or below each level, with one common slope and a separate intercept for each step.
 
-$$
-\text{Accuracy} = \frac{\text{TP} + \text{TN}}{\text{Total}} = \frac{4 + 4}{10} = 0.8
-$$
+## Questions
 
-#### Precision
+**1.** A newspaper writes that a course makes students "three times as likely" to pass, because the odds ratio is 3. Without the course 40 percent pass. What is the right statement?
 
-$$
-\text{Precision} = \frac{\text{TP}}{\text{TP} + \text{FP}} = \frac{4}{4 + 1} = 0.8
-$$
+<details>
+<summary>Answer</summary>
 
-#### Recall (Sensitivity)
+The odds rise from $0.4/0.6=0.667$ to 2, so the probability becomes $2/3$. That is 1.67 times as likely, not three times, and an increase of 27 percentage points. With a base rate of 40 percent, three times as likely is not even possible.
 
-$$
-\text{Recall} = \frac{\text{TP}}{\text{TP} + \text{FN}} = \frac{4}{4 + 1} = 0.8
-$$
+</details>
 
-#### F1 Score
+**2.** In beginners, training raises the success rate from 0.10 to 0.25, in advanced players from 0.75 to 0.90. Each group makes up half of those with and half of those without training. Calculate the odds ratios for each group and for all together.
 
-$$
-\text{F1} = 2 \times \frac{\text{Precision} \times \text{Recall}}{\text{Precision} + \text{Recall}} = 2 \times \frac{0.8 \times 0.8}{0.8 + 0.8} = 0.8
-$$
+<details>
+<summary>Answer</summary>
 
-### Receiver Operating Characteristic (ROC) Curve
+Beginners: the odds rise from $1/9$ to $1/3$. Advanced: from 3 to 9. The odds ratio is 3 in both. Together the rate rises from $0.425$ to $0.575$, and the odds ratio is $(0.575/0.425)^2=1.83$. There is no confounding, since the level is unrelated to training. An average of S-curves is flatter than each of them. So 3 and 1.83 are both right, one for a player of known level and one for the whole population.
 
-- Plotting True Positive Rate (Recall) vs. False Positive Rate at various thresholds.
-- Calculate Area Under the ROC Curve (AUC) to assess model performance. AUC equals the probability that a randomly chosen positive case receives a higher predicted probability than a randomly chosen negative case; 0.5 is chance and 1 is perfect ranking. For the example above, AUC $= 22/25 = 0.88$ (22 of the 25 pass/fail pairs are ranked correctly).
+</details>
 
-### Extensions to Multiple Classes
+**3.** The output of a program shows a slope of 38 with a standard error of 5900 and a p-value of 0.99. A colleague deletes the predictor because it is "not significant". Is that wise?
 
-The logistic regression framework described above handles binary outcomes. When the dependent variable has more than two categories, two common extensions are used:
+<details>
+<summary>Answer</summary>
 
-- **Multinomial logistic regression** generalizes binary logistic regression to $K > 2$ unordered classes. It models the log-odds of each class relative to a reference category, estimating a separate set of coefficients for each class.
-- **Ordinal logistic regression** is appropriate when the outcome categories have a natural ordering (e.g., low, medium, high). It models cumulative log-odds using a single set of slope coefficients shared across all thresholds, with separate intercept terms for each cumulative split.
+Such numbers are the signature of separation. The predictor may be the best of all, since it divides the outcomes perfectly. The likelihood has no maximum, the parabola of the Wald test is meaningless, and so is the p-value. A plot of the outcome against the predictor will show it. The likelihood-ratio test still works: compare the log-likelihood, here nearly 0, with that of the model without the predictor.
+
+</details>
+
+**4.** A study with 100 ill and 100 healthy people estimates a probability of 0.5 for a certain patient. In the population one person in 1000 is ill. What is the patient's probability?
+
+<details>
+<summary>Answer</summary>
+
+In the population there are 999 healthy people for each ill one, in the study one. The study has inflated the odds by the factor 999. The patient's odds are not 1 but $1/999$, which gives the probability 0.001. In the model this means subtracting $\ln999=6.9$ from the intercept. The slopes and odds ratios need no correction.
+
+</details>
+
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/regression/logistic_regression.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/regression/logistic_regression.ipynb).

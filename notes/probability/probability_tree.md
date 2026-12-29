@@ -1,313 +1,165 @@
 # Probability Trees
 
-A probability tree represents an experiment through successive cases. Each branch probability is conditional on the history at its starting node. Multiplying along a path gives a joint probability, and adding complete, disjoint paths gives an event probability. The tree therefore records both which outcomes are possible and which information each probability conditions on.
+A bag holds six red and four green marbles. You take out two without looking. Would you bet that they have different colors?
 
-## Structure of Probability Trees
+The difficulty is that the second draw depends on the first. If a red marble has gone, five of the remaining nine are red. If a green one has gone, six are. A drawing keeps these cases apart.
 
-A probability tree starts with a root node that branches out into possible outcomes of the first event. Each of these outcomes becomes a node that branches into further outcomes, continuing for as many events as are being considered. The branches are labeled with probabilities, and the path to each outcome shows the sequence of events leading to that outcome.
+![A tree. The first marble is red with probability 6/10 or green with 4/10. After red the second is red with 5/9 or green with 4/9, after green red with 6/9 or green with 3/9. The four paths have probabilities 30, 24, 24 and 12 out of 90](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/probability/probability_tree_marbles.svg)
 
-## Rules for Probability Trees
+The tree starts at the left with nothing drawn. At each *node* the branches show what can happen next, with its probability. Every complete path from the left to the right is one possible course of events. Two of the four paths lead to different colors, and together they have the probability $48/90=8/15\approx0.533$. The bet is slightly in your favor.
 
-1. The sum of the probabilities of all branches from a single node must equal 1, as they represent all possible outcomes of that event.
-2. The probability of an event or sequence of events represented by a path is found by multiplying the probabilities along the path.
-3. The probability of an event that can occur in multiple ways is the sum of the probabilities of all paths leading to that event.
+## The three rules
 
-For three stages, the path rule is the chain rule $P(A\cap B\cap C)=P(A)P(B\mid A)P(C\mid A\cap B)$, when these conditionals are defined. Multiplication does not require independence. Independence only permits replacing the conditional branch probabilities with the same unconditional probabilities at every relevant node. Add terminal paths, rather than a parent and one of its descendants, because those would overlap.
+**The branches that leave a node add up to 1.** They are all that can happen there: $\frac6{10}+\frac4{10}=1$, and $\frac59+\frac49=1$.
 
-## Example: Drawing Cards
+**Along a path, multiply.** Red first and green second has the probability $\frac6{10}\cdot\frac49=\frac{24}{90}$. To see why, imagine that the experiment is repeated 90 times. In about 54 cases, six tenths of 90, the first marble is red. In four ninths of these 54, which is 24, the second one is green.
 
-Consider a simplified example where we draw one card from a standard deck of 52 cards, and we're interested in the event of drawing a heart or not drawing a heart. The event space for this problem can be represented using a probability tree, which helps visualize the possible outcomes and their associated probabilities.
+**Between complete paths, add.** The paths exclude each other, so "different colors" has $\frac{24}{90}+\frac{24}{90}$.
 
-| First-draw case | Number of cards | Branch probability |
-|---|---|---|
-| Heart | 13 | $13/52=1/4$ |
-| Not Heart | 39 | $39/52=3/4$ |
-
-Both branches leave the same initial state and exhaust the possibilities. This table records the one-stage tree without requiring a separate drawing.
-
-Here is a step-by-step explanation of the tree:
-
-- The initial node represents the state before any card is drawn.
-- From the initial node, there are two possible outcomes: drawing a heart or not drawing a heart.
-- The probability of drawing a heart is determined by the number of hearts in the deck (13) divided by the total number of cards (52). Thus, the probability of drawing a heart is:
+The second rule is nothing but the [multiplication rule](https://github.com/djeada/Statistics-Notes/blob/main/notes/probability/conditional_probability.md). A number on a branch is a conditional probability, given everything that lies to the left of it. For three stages the product along a path is
 
 $$
-P(\text{Heart}) = \frac{13}{52} = \frac{1}{4}
+P(A\cap B\cap C)=P(A)\thinspace P(B\mid A)\thinspace P(C\mid A\cap B),
 $$
 
-- The probability of not drawing a heart is simply the complement of the probability of drawing a heart. Since there are 39 cards that are not hearts in a standard deck of 52 cards, the probability of not drawing a heart is:
+which is always true. The stages do not have to be independent. If they are, this shows in the tree: the same numbers appear at all nodes of a stage. Toss a coin and then throw a die, and there are six branches with $1/6$ both after heads and after tails. All twelve paths have $\frac12\cdot\frac16=\frac1{12}$, and the tree tells us nothing that a table would not.
 
-$$
-P(\text{Not Heart}) = \frac{39}{52} = \frac{3}{4}
-$$
+There is a check that costs nothing. All paths together must give 1, here $30+24+24+12=90$ out of 90.
 
-This structure is consistent with the principle that the total probability of all possible outcomes must sum to 1, i.e.:
+## Reading the tree
 
-$$
-P(\text{Heart}) + P(\text{Not Heart}) = 1
-$$
+The four numbers on the right answer every question about the two draws. We only have to collect the right paths.
 
-$$
-\frac{1}{4} + \frac{3}{4} = 1
-$$
+*Is the second marble green?* That holds for RG and GG, with probability $\frac{24+12}{90}=\frac{36}{90}=0.4$. This is the [law of total probability](https://github.com/djeada/Statistics-Notes/blob/main/notes/probability/total_probability.md), and the result is the same as for the first marble.
 
-Thus, the probability tree correctly reflects the outcomes and their associated probabilities.
+*The second marble is green. What was the first?* Now only RG and GG are left, with weights 24 and 12. The first was red with probability $\frac{24}{24+12}=\frac23$. This is Bayes' theorem. We went backward through the tree without needing a formula.
 
-## Example: Tossing a Coin and Rolling a Die
+A program can grow the same tree. It walks down each branch and carries the product along:
 
-In this example, we examine two independent events: first, tossing a coin, and then rolling a die. The probability tree for this scenario helps to visualize the sequential outcomes and probabilities at each stage of the experiment.
+```python
+from fractions import Fraction
 
-| Coin branch | Possible die branches | Conditional probability per die face | Joint probability per path |
-|---|---|---|---|
-| Head, probability $1/2$ | $1,2,3,4,5,6$ | $1/6$ given Head | $1/12$ |
-| Tail, probability $1/2$ | $1,2,3,4,5,6$ | $1/6$ given Tail | $1/12$ |
 
-Each row represents six distinct terminal paths. The die probabilities are identical after either coin outcome because the model assumes independence.
+def paths(red, green, draws, path="", p=Fraction(1)):
+    if draws == 0:
+        yield path, p
+        return
+    total = red + green
+    if red:
+        yield from paths(red - 1, green, draws - 1, path + "R", p * Fraction(red, total))
+    if green:
+        yield from paths(red, green - 1, draws - 1, path + "G", p * Fraction(green, total))
 
-### Interpreting the Probability Tree
 
-I. **Initial Node (Coin Toss)**: The experiment begins with a coin toss. The initial node represents the state before any action is taken.
-
-II. **First Level Branches (Coin Toss)**:  
-
-- The first branching represents the two possible outcomes of tossing a fair coin: "Head" and "Tail."  
-- The probability of getting a "Head" is:
-
-$$
-P(\text{Head}) = \frac{1}{2}
-$$
-
-Similarly, the probability of getting a "Tail" is:
-
-$$
-P(\text{Tail}) = \frac{1}{2}
-$$
-
-These probabilities reflect the equal likelihood of both outcomes for a fair coin.
-
-III. **Second Level Branches (Die Roll)**:  
-
-- After the coin toss, we roll a fair six-sided die.  
-- Each outcome of the die roll (the numbers 1 through 6) is represented by the second level of branches.  
-- The probability of rolling any specific number on the die (e.g., rolling a 1, 2, or 6) is:
-
-$$
-P(\text{Die Roll}) = \frac{1}{6}
-$$
-
-since each face of the die is equally likely to appear.
-
-### Calculating Probabilities of Combined Events
-
-The probability of any combined outcome (e.g., tossing a "Head" followed by rolling a "4") is calculated by multiplying the probabilities of the individual events along the relevant path in the tree. For example:
-
-$$
-P(\text{Head and 4}) = P(\text{Head}) \times P(4) = \frac{1}{2} \times \frac{1}{6} = \frac{1}{12}
-$$
-
-Similarly, the probability of getting a "Tail" followed by rolling a "2" would be:
-
-$$
-P(\text{Tail and 2}) = P(\text{Tail}) \times P(2) = \frac{1}{2} \times \frac{1}{6} = \frac{1}{12}
-$$
-
-### General Form
-
-The total probability for any combined event is always the product of the individual probabilities along its branch. Since the events are independent, the combined probability of any outcome from the coin toss followed by a die roll is given by:
-
-$$
-P(\text{Combined Event}) = P(\text{Coin Outcome}) \times P(\text{Die Outcome})
-$$
-
-The probability tree can be used to calculate all possible combinations of outcomes, and since there are 12 possible combinations (2 coin outcomes × 6 die outcomes), the total probabilities sum to 1. This ensures that the model accounts for all potential outcomes:
-
-$$
-\sum P(\text{Outcome}) = 1
-$$
-
-## Example: Rolling Two Dice
-
-In this example, we explore the scenario of rolling two six-sided dice simultaneously. A probability tree provides a clear visualization of all possible outcomes and their associated probabilities.
-
-| First die branch | Second die branches after that result | Probability of each complete path |
-|---|---|---|
-| 1, probability $1/6$ | $1,2,3,4,5,6$, each $1/6$ | $1/36$ |
-| 2, probability $1/6$ | $1,2,3,4,5,6$, each $1/6$ | $1/36$ |
-| 3, probability $1/6$ | $1,2,3,4,5,6$, each $1/6$ | $1/36$ |
-| 4, probability $1/6$ | $1,2,3,4,5,6$, each $1/6$ | $1/36$ |
-| 5, probability $1/6$ | $1,2,3,4,5,6$, each $1/6$ | $1/36$ |
-| 6, probability $1/6$ | $1,2,3,4,5,6$, each $1/6$ | $1/36$ |
-
-The six rows each contain six terminal cases, giving all 36 ordered outcomes. A tree is a factorization of their joint probabilities; drawing its branches in a sequence does not require the physical dice to be rolled at different times.
-
-### Interpreting the Probability Tree
-
-I. **Initial Node (Before Rolling Dice)**: The initial node represents the state before any dice are rolled.
-
-II. **First Level Branches (First Die Roll)**:  
-
-- Each branch from the initial node corresponds to one of the six possible outcomes from rolling the first die, which are the numbers 1 through 6.
-- Since the die is fair, the probability of any outcome on the first die is:
-
-$$
-P(\text{First Die Outcome}) = \frac{1}{6}
-$$
-
-III. **Second Level Branches (Second Die Roll)**:  
-
-- After rolling the first die, for each outcome, there are six branches representing the possible outcomes of rolling the second die.
-- Each outcome on the second die (also numbered 1 through 6) has an equal probability of occurring, independent of the first die's outcome:
-
-$$
-P(\text{Second Die Outcome}) = \frac{1}{6}
-$$
-
-### Calculating Probabilities of Combined Events
-
-To compute the probability of rolling a specific combination (e.g., rolling a "3" on the first die and a "5" on the second), we multiply the probabilities along the path that represents the combined event. For example:
-
-$$
-P(3 \text{ on first die and } 5 \text{ on second die}) = P(3) \times P(5) = \frac{1}{6} \times \frac{1}{6} = \frac{1}{36}
-$$
-
-Since the outcomes of the two dice are independent, the probability of any specific combination is always the product of the probabilities of the individual outcomes.
-
-### Total Number of Outcomes
-
-There are 36 possible combinations of outcomes (6 outcomes from the first die × 6 outcomes from the second die). Each combination has an equal probability of occurring:
-
-$$
-P(\text{Any Specific Combination}) = \frac{1}{36}
-$$
-
-### General Form
-
-The probability of rolling any specific pair of numbers (e.g., a "2" on the first die and a "6" on the second) is calculated using the formula:
-
-$$
-P(\text{First Die Outcome and Second Die Outcome}) = P(\text{First Die Outcome}) \times P(\text{Second Die Outcome}) = \frac{1}{6} \times \frac{1}{6} = \frac{1}{36}
-$$
-
-Thus, the total probability of all possible outcomes from rolling two dice must sum to 1:
-
-$$
-\sum P(\text{Outcome}) = 1
-$$
-
-This ensures that the probability model is complete and accounts for every possible pair of outcomes from rolling two dice.
-
-## Example: Drawing Marbles from a Bag
-
-Consider a scenario where a bag contains 6 red marbles (R) and 4 green marbles (G). Two marbles are drawn one after the other without replacement. We aim to calculate the probabilities of the following outcomes:
-
-1. **P(R then G)**: Drawing a red marble followed by a green marble.
-2. **P(G then R)**: Drawing a green marble followed by a red marble.
-3. **P(both R)**: Drawing two red marbles.
-4. **P(both G)**: Drawing two green marbles.
-
-The following probability tree illustrates the outcomes and the conditional probabilities:
-
-```mermaid
-flowchart TD
-    S["Before either draw"] -->|"R: 6/10"| R["First is red"]
-    S -->|"G: 4/10"| G["First is green"]
-    R -->|"R: 5/9"| RR["Two red"]
-    R -->|"G: 4/9"| RG["Red then green"]
-    G -->|"R: 6/9"| GR["Green then red"]
-    G -->|"G: 3/9"| GG["Two green"]
+tree = dict(paths(6, 4, 2))
+print({path: str(p) for path, p in tree.items()})
+print(tree["RG"] + tree["GR"], sum(tree.values()))
 ```
 
-The second-stage probabilities change with the first draw. Every terminal node represents a disjoint ordered color sequence, so its path probability can be added to the others.
+```text
+{'RR': '1/3', 'RG': '4/15', 'GR': '4/15', 'GG': '2/15'}
+8/15 1
+```
 
-### Calculations
+Most mistakes with trees are one of these three.
 
-I. **P(R then G)** (Red marble followed by a Green marble):  
+- The probability of the whole path is written on the last branch. On the branch from "red" to "green" belongs $4/9$, not $24/90$. The first rule reveals it, because the branches of the node no longer add up to 1.
+- The second stage gets the numbers of the first, $\frac4{10}$ instead of $\frac49$. That is a different experiment, in which the first marble is put back.
+- A node and one of its descendants are added, for example "first red" with $\frac{54}{90}$ and "red then green" with $\frac{24}{90}$. The second is part of the first. Only ends of paths may be added.
 
-The probability of drawing a red marble first is:
+## Branches of different length
 
-$$
-P(\text{R first}) = \frac{6}{10}
-$$
+In tables of equally likely outcomes, all outcomes have the same form. A tree is more flexible, because what comes next may depend on what has happened. It may even be that nothing comes next.
 
-Given that a red marble is drawn first, the probability of drawing a green marble second is:
+Two players play a match. Whoever wins two sets first has won, so a third set is played only if it stands one to one. Player A wins each set with probability $0.6$, independently of the others. How likely is it that A wins the match?
 
-$$
-P(\text{G second} \mid \text{R first}) = \frac{4}{9}
-$$
+![A tree with six paths. AA and BB end after two sets with 0.36 and 0.16; ABA and BAA have 0.144 each, ABB and BAB have 0.096 each](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/probability/probability_tree_match.svg)
 
-Therefore, the probability of drawing a red marble followed by a green marble is:
-
-$$
-P(\text{R then G}) = P(\text{R first}) \times P(\text{G second} \mid \text{R first}) = \frac{6}{10} \times \frac{4}{9} = \frac{24}{90} \approx 0.267
-$$
-
-II. **P(G then R)** (Green marble followed by a Red marble):  
-
-The probability of drawing a green marble first is:
+Three paths belong to A:
 
 $$
-P(\text{G first}) = \frac{4}{10}
+P(A\text{ wins})=0.6\cdot0.6+0.6\cdot0.4\cdot0.6+0.4\cdot0.6\cdot0.6=0.360+0.144+0.144=0.648 .
 $$
 
-Given that a green marble is drawn first, the probability of drawing a red marble second is:
+There are six paths, but they are not equally likely. Three out of six would be wrong. The longer format helps the better player a little, from $0.6$ for a single set to $0.648$ for the match. With three winning sets it would be $0.683$, with ten $0.814$.
+
+The tree also tells how long the match lasts. A third set is needed with probability $0.144+0.096+0.144+0.096=0.48$. The assumption behind all this is that nobody gets tired or discouraged. If the loser of a set plays worse in the next one, the tree still works. It just needs other numbers after a lost set.
+
+## The order is ours to choose
+
+A tree looks like a story in time, but it is only a way to split a probability into factors, and one can split in any order. Take the [test for a disease](https://github.com/djeada/Statistics-Notes/blob/main/notes/probability/bayes_theorem.md) that 2% of the people have. It is positive for 95% of the ill and for 5% of the healthy.
+
+![Two trees with the same four path probabilities. On the left the first stage is ill or healthy, on the right it is the test result, and the second-stage probabilities are different](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/probability/probability_tree_flipped.svg)
+
+The left tree is drawn from the numbers we are given. The right one asks for the test result first. Both have the same four paths with the same probabilities, only in a different order. To get the right tree from the left one, begin at the ends. Positive results have $0.019+0.049=0.068$, which goes on the first branch. The branch from "+" to "ill" must turn $0.068$ into $0.019$, so it carries $0.019/0.068=0.279$. Bayes' theorem is the recipe for turning a tree around.
+
+Which order is better? The one for which the numbers are known. Usually that is the order in which things cause each other.
+
+## When the tree gets too big
+
+Ten tosses of a coin give a tree with $2^{10}=1{,}024$ paths. Nobody draws that. Two tricks help.
+
+The first is to join nodes from which everything goes on in the same way. If only the number of heads matters, then after two tosses "heads, tails" and "tails, heads" can share one node. After ten tosses there are only 11 nodes instead of 1,024. Counting how many paths lead to each of them gives the [binomial distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/discrete/binomial_distribution.md).
+
+The second helps even when the tree is infinite. In tennis, at deuce, a player has to win two points in a row to win the game. After one point each it is deuce again. Suppose A wins each point with probability $0.6$. The tree never ends, but it returns to where it was.
+
+![Five boxes: deuce, advantage for A or B, and a win for A or B. From an advantage the arrows lead either to the win or back to deuce](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/probability/probability_tree_deuce.svg)
+
+Let $d$ be the probability that A wins, starting from deuce. Either A wins two points in a row, with probability $0.6\cdot0.6=0.36$. Or each wins one, with probability $0.6\cdot0.4+0.4\cdot0.6=0.48$, and then it is deuce again and the probability is once more $d$. So
 
 $$
-P(\text{R second} \mid \text{G first}) = \frac{6}{9}
+d=0.36+0.48\thinspace d,\qquad d=\frac{0.36}{0.52}\approx0.692 .
 $$
 
-Therefore, the probability of drawing a green marble followed by a red marble is:
+The endless game is no obstacle. After $k$ returns to deuce it still goes on with probability $0.48^k$, which tends to 0.
 
-$$
-P(\text{G then R}) = P(\text{G first}) \times P(\text{R second} \mid \text{G first}) = \frac{4}{10} \times \frac{6}{9} = \frac{24}{90} \approx 0.267
-$$
+What we have now is no longer a tree but a map of states with probabilities on the arrows. Such maps are called *Markov chains*. A tree is the right tool when there are few stages and the history matters. When only the present state matters, the map is.
 
-III. **P(both R)** (Both marbles are red):  
+## Questions
 
-The probability of drawing a red marble first is:
+**1.** Three marbles are taken from the bag with six red and four green ones. How probable are exactly two red marbles? Do all paths with two red ones have the same probability?
 
-$$
-P(\text{R first}) = \frac{6}{10}
-$$
+<details>
+<summary>Answer</summary>
 
-After drawing one red marble, there are 5 red marbles left out of 9, so the probability of drawing a second red marble is:
+The paths are RRG, RGR and GRR. Their products are $\frac{6\cdot5\cdot4}{10\cdot9\cdot8}$, $\frac{6\cdot4\cdot5}{10\cdot9\cdot8}$ and $\frac{4\cdot6\cdot5}{10\cdot9\cdot8}$. The factors change places, but each product is $\frac{120}{720}=\frac16$. Together that is $\frac12$. This is why one can also count combinations: $\binom62\binom41/\binom{10}3=60/120$.
 
-$$
-P(\text{R second} \mid \text{R first}) = \frac{5}{9}
-$$
+</details>
 
-Therefore, the probability of drawing two red marbles is:
+**2.** Player A has won the match of the text. How probable is it that A lost the first set?
 
-$$
-P(\text{both R}) = P(\text{R first}) \times P(\text{R second} \mid \text{R first}) = \frac{6}{10} \times \frac{5}{9} = \frac{30}{90} = 0.333
-$$
+<details>
+<summary>Answer</summary>
 
-IV. **P(both G)** (Both marbles are green):  
+Of the three winning paths only BAA begins with a lost set: $0.144/0.648=\frac29\approx0.222$. Before the match, the probability of losing the first set was $0.4$.
 
-The probability of drawing a green marble first is:
+</details>
 
-$$
-P(\text{G first}) = \frac{4}{10}
-$$
+**3.** A basketball player gets a free throw, and a second one only if the first is successful. She scores with probability $0.7$ each time. How many points does she make on average?
 
-After drawing one green marble, there are 3 green marbles left out of 9, so the probability of drawing a second green marble is:
+<details>
+<summary>Answer</summary>
 
-$$
-P(\text{G second} \mid \text{G first}) = \frac{3}{9}
-$$
+The tree has three ends: a miss (0 points, probability $0.3$), a hit and a miss (1 point, $0.7\cdot0.3=0.21$), and two hits (2 points, $0.49$). The average is $0.21+2\cdot0.49=1.19$. It is the most probable result that she makes both, but in three of ten cases she gets nothing.
 
-Therefore, the probability of drawing two green marbles is:
+</details>
 
-$$
-P(\text{both G}) = P(\text{G first}) \times P(\text{G second} \mid \text{G first}) = \frac{4}{10} \times \frac{3}{9} = \frac{12}{90} \approx 0.133
-$$
+**4.** How many points are played on average from deuce until the end of the game, if A wins each point with probability $0.6$?
 
-As a check, the four path probabilities cover every possible outcome of the two draws and sum to 1:
+<details>
+<summary>Answer</summary>
 
-$$
-\frac{24}{90} + \frac{24}{90} + \frac{30}{90} + \frac{12}{90} = \frac{90}{90} = 1.
-$$
+Let $m$ be the average. Two points are always played. With probability $0.48$ we are then back at deuce and need $m$ more on average. So $m=2+0.48\thinspace m$ and $m=2/0.52\approx3.85$.
 
+</details>
 
-## Combining paths and conditioning on an outcome
+**5.** In Monty Hall's game we pick door 1, and the host, who knows where the car is, opens one of the others with a goat. Draw the tree with the stages "car" and "opened door". Which path probabilities does it have?
 
-“One of each color” includes the disjoint paths RG and GR, so its probability is $24/90+24/90=8/15$. If the second marble is known to be green, the compatible paths are RG and GG, with total probability $24/90+12/90=0.4$. Within those paths, the chance that the first marble was red is $(24/90)/0.4=2/3$. Thus the same tree supports both total probability and Bayes-style reversal by retaining the appropriate paths and renormalizing their weights.
+<details>
+<summary>Answer</summary>
+
+The car is behind each door with probability $\frac13$. After "car behind 1" there are two branches with $\frac12$ each, so two paths with $\frac16$. After "car behind 2" the host must open 3, and after "car behind 3" he must open 2. These nodes have a single branch with the number 1, and their paths have $\frac13$ each. The sum is $\frac16+\frac16+\frac13+\frac13=1$. If door 3 is opened, the paths with $\frac16$ (car behind 1) and $\frac13$ (car behind 2) are left, so switching wins with probability $\frac23$. The common mistake is to treat the four paths as equally likely.
+
+</details>
+
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/probability/probability_tree.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/probability/probability_tree.ipynb).

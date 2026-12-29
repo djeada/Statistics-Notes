@@ -1,15 +1,14 @@
 """Principal axes of a correlated 2-D cloud from the covariance matrix."""
 
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
 
 
 def main() -> None:
     rng = np.random.default_rng(1)
     n = 300
     mean = np.array([1.5, -0.5])
-    cov = np.array([[3.0, 1.2],
-                    [1.2, 0.8]])  # correlated, unequal variances
+    cov = np.array([[3.0, 1.2], [1.2, 0.8]])  # correlated, unequal variances
     data = rng.multivariate_normal(mean, cov, size=n)
 
     # Sample mean and covariance matrix (divide by n - 1).
@@ -33,11 +32,20 @@ def main() -> None:
 
     for i in range(2):
         vec = axes_vectors[:, i]
-        ax.annotate("", xy=mu_hat + vec, xytext=mu_hat,
-                    arrowprops=dict(arrowstyle="->", linewidth=2),
-                    annotation_clip=False)
-        ax.text(*(mu_hat + vec * 1.1), f"$\\lambda_{i + 1} = {eigvals[i]:.2f}$",
-                ha="left", va="center", fontsize=10)
+        ax.annotate(
+            "",
+            xy=mu_hat + vec,
+            xytext=mu_hat,
+            arrowprops=dict(arrowstyle="->", linewidth=2),
+            annotation_clip=False,
+        )
+        ax.text(
+            *(mu_hat + vec * 1.1),
+            f"$\\lambda_{i + 1} = {eigvals[i]:.2f}$",
+            ha="left",
+            va="center",
+            fontsize=10,
+        )
 
     ax.set_aspect("equal")
     ax.set_xlabel("$x_1$")

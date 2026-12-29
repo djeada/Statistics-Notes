@@ -16,7 +16,7 @@ Equivalently, $Q_p = F^{-1}(p/100)$ where $F$ is the empirical distribution func
 - $P95$ is the value that 95 % of requests do not exceed; 1 in 20 requests is slower.
 - $P99$, $P99.9$ describe the **tail**: what your unluckiest users see.
 
-Do not confuse the two directions: $P95 = 230\,\text{ms}$ does **not** mean "95 % of requests exceed the SLO"; it means
+Do not confuse the two directions: $P95 = 230\thinspace \text{ms}$ does **not** mean "95 % of requests exceed the SLO"; it means
 5 % of requests take longer than 230 ms.
 
 ## Computing a sample percentile
@@ -24,13 +24,13 @@ Do not confuse the two directions: $P95 = 230\,\text{ms}$ does **not** mean "95 
 Sort the $n$ observations $x_{(1)} \le \dots \le x_{(n)}$. The common "linear interpolation" definition (used by
 Excel/Sheets `PERCENTILE`, `numpy.percentile`) places $x_{(k)}$ at position $(k-1)/(n-1)$ and interpolates:
 
-$$
+```math
 h = (n-1)\,p + 1,\qquad
 Q_p = x_{(\lfloor h \rfloor)} + (h - \lfloor h \rfloor)\,\bigl(x_{(\lfloor h \rfloor + 1)} - x_{(\lfloor h \rfloor)}\bigr).
-$$
+```
 
-Worked example with $n = 5$ values $\{12, 15, 20, 40, 200\}$ and $p = 0.9$: $h = 4 \cdot 0.9 + 1 = 4.6$, so
-$Q_{0.9} = x_{(4)} + 0.6\,(x_{(5)} - x_{(4)}) = 40 + 0.6 \cdot 160 = 136$. Other textbooks use slightly different
+Worked example with $n = 5$ values $\lbrace 12, 15, 20, 40, 200\rbrace$ and $p = 0.9$: $h = 4 \cdot 0.9 + 1 = 4.6$, so
+$Q_{0.9} = x_{(4)} + 0.6\thinspace (x_{(5)} - x_{(4)}) = 40 + 0.6 \cdot 160 = 136$. Other textbooks use slightly different
 interpolation rules, so small samples can give slightly different answers in different tools.
 
 ## Exceedance and SLOs
@@ -38,11 +38,11 @@ interpolation rules, so small samples can give slightly different answers in dif
 A **service-level objective** is a statement about a percentile or a proportion, for example "P95 latency below 250 ms"
 or equivalently "at most 5 % of requests slower than 250 ms". The **exceedance share** for a threshold $c$ is
 
-$$
+```math
 \hat{\pi}(c) = \frac{\#\{x_i > c\}}{n}.
-$$
+```
 
-Percentile and exceedance are two views of the same curve: $P95 \le c \iff \hat\pi(c) \le 5\%$.
+Percentile and exceedance are two views of the same curve: $P95 \le c \iff \hat\pi(c) \le 5$%.
 
 ## The tail needs enough data
 

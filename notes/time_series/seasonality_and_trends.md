@@ -1,458 +1,229 @@
 # Seasonality and Trends
 
-A series can rise over several years while repeatedly dipping at the same time each year. The rise and the repeating dip describe different structure. **Trend** summarizes persistent movement in level or slope; **seasonality** describes a pattern associated with a fixed known period. A cycle with an evolving or uncertain duration is not the same as a fixed seasonal pattern.
+An ice cream parlour took in 52 thousand euro in the third quarter and 24 thousand in the fourth. Should the owner be worried? Of course not, it is winter. But how good or bad is 24 for a winter quarter of a business that is growing? To answer that we have to take the number apart into what the growth contributes, what the season contributes, and what is left.
 
-Separating those structures helps explain an observation and determines how it might be forecast. A lower value than last month can be normal for the season even while the underlying trend rises. A repeating seasonal effect can also grow in absolute size as the overall level increases.
+These are the sales of three years in thousand euro. They are made up.
 
-There are two broad strategies. A decomposition estimates components such as trend and seasonality and studies the remainder. Differencing changes the modeled quantity so that specified components cancel algebraically. Forecasting models then decide how the components or transformed values evolve. A successful historical decomposition does not supply that extrapolation automatically; trend extension, seasonal updating, and residual dynamics still need to be specified.
+| | Q1 | Q2 | Q3 | Q4 |
+|---|--:|--:|--:|--:|
+| Year 1 | 22 | 38 | 52 | 24 |
+| Year 2 | 27 | 47 | 66 | 30 |
+| Year 3 | 35 | 58 | 79 | 37 |
 
-## Worked calculation: an additive seasonal effect
+The slow movement of the level is called the *trend*. A pattern with a fixed and known period, here four quarters, is the *season*. What neither of them explains is the *remainder*. This note takes the series apart by hand, then shows how it is done with real data, and ends with differencing, which removes trend and season without estimating them.
 
-Suppose a quarterly series is
+## The trend: average over exactly one year
 
-$$
-y_t=50+2t+s_t+\varepsilon_t,
-\qquad
-s_t=(-3,1,4,-2),
-$$
-
-with the seasonal pattern repeated every four observations. At $t=5$, the trend part is
-
-$$
-50+2(5)=60,
-$$
-
-and the first seasonal position contributes $-3$, so the deterministic value is 57 before the noise term.
-
-The seasonal indices satisfy
-
-$$
--3+1+4-2=0,
-$$
-
-The zero-sum normalization makes the seasonal effects deviations around the trend rather than an additional overall level. Without a normalization, adding a constant to every seasonal index and subtracting it from the trend would give the same fitted observations. When the size of seasonal swings grows with level, an additive effect in fixed units may be inappropriate; a multiplicative representation or log scale describes proportional effects instead.
-
-The seasonal-differencing figure below shows another way to remove a repeating component: compare each observation with the same position in the previous cycle.
-
-![Worked seasonal and ordinary differences](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/student/12_arima_and_seasonal_differencing.png)
-
-The figure distinguishes ordinary changes from seasonal changes. Ordinary differencing compares adjacent observations, while seasonal differencing compares observations separated by the seasonal period.
-
-## Separating trend, seasonality, and remainder
-
-**Seasonality** and **trend** describe systematic structure at different time scales. A trend is a persistent long-run movement in the level. Seasonality is a pattern tied to a fixed and known period, such as hour of day, day of week, or month of year. Cycles can also occur, but unlike seasonality their duration is not fixed.
-
-Random or irregular variation is what remains after the modeled systematic components have been removed. The goal is not to eliminate every fluctuation, but to represent the repeatable structure in a way that supports interpretation and forecasting.
-
-## Seasonality
-
-**Seasonality** is a pattern that repeats at a regular interval. Common mechanisms include weather, work schedules, school calendars, billing cycles, and institutional deadlines. Some holidays move between dates or months, so their effects may need explicit calendar predictors rather than a fixed observation lag. A series can also contain more than one period, such as daily and weekly structure in hourly demand.
-
-### Characteristics of Seasonality
-
-- **Periodicity:** the pattern repeats at a fixed interval, such as every 24 hours, 7 days, 12 months, or 4 quarters.
-- **Additive seasonality:** the seasonal effect is roughly constant in absolute size as the level changes.
-- **Multiplicative seasonality:** the seasonal effect changes approximately in proportion to the level.
-- **Stability:** a useful seasonal representation assumes that at least part of the pattern is repeatable, although its amplitude or shape may evolve.
-- **External drivers:** holidays, weather, trading calendars, and other recurring mechanisms can create seasonal structure that may be modeled directly rather than only through lag dependence.
-
-### Examples of Seasonal Patterns
-
-Electricity consumption can have daily peaks, retail activity can vary systematically by weekday, tourism can follow annual weather cycles, and administrative processes can generate recurring month- or quarter-end effects.
-
-![Repeating seasonal peaks and troughs around a changing level](https://github.com/user-attachments/assets/0b8772f9-2f2f-4bd8-b194-2002e99d810b)
-
-The relevant feature is repeated timing, not simply the presence of peaks. Compare the same position across successive cycles: are the high and low phases consistent, and does their size stay similar? A broad rise and fall with no fixed recurrence is better described as a cycle. Several mechanisms can coexist, such as weekday effects inside a changing annual pattern.
-
-### Decomposing Seasonality
-
-A decomposition separates a series into interpretable components. In an additive decomposition,
-
-$$
-X_t=T_t+S_t+R_t,
-$$
-
-where $T_t$ is the trend, $S_t$ is the seasonal component, and $R_t$ is the remainder.
-
-A multiplicative decomposition is often written conceptually as
-
-$$
-X_t=T_tS_tR_t.
-$$
-
-When all components are positive and the seasonal amplitude and residual variation grow with the level, taking logs turns a multiplicative identity into an additive one. This can make proportional seasonal effects easier to model, although the transformed remainder still needs to be checked:
-
-$$
-\log X_t=\log T_t+\log S_t+\log R_t.
-$$
-
-![Additive and multiplicative seasonality](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/arima_seasonality/02_additive_multiplicative_seasonality.png)
-
-The figure shows the practical distinction: additive seasonal swings remain similar in absolute size, while multiplicative swings widen as the level rises.
-
-#### Decomposition Methods
-
-**Moving-average method.** Averaging across a complete seasonal cycle can suppress a repeating seasonal pattern while retaining a slowly changing level. For an odd period, the window has a central observation and the same number of observations on either side. This keeps the estimate aligned with date $t$. For an odd period $d=2q+1$,
-
-$$
-\hat m_t=\frac{1}{d}\sum_{j=-q}^{q}X_{t+j}.
-$$
-
-An even-length window is centered between observations. Centering it on an observation requires averaging two adjacent window averages, which gives the half-weighted endpoints below. The weights still sum to 1 and cover the seasonal cycle symmetrically. For an even period $d=2q$,
-
-$$
-\hat m_t=
-\frac{0.5X_{t-q}+\sum_{j=-q+1}^{q-1}X_{t+j}+0.5X_{t+q}}{d}.
-$$
-
-These are linear filters of the form
-
-$$
-\hat m_t=\sum_j a_jX_{t-j}.
-$$
-
-A symmetric filter uses observations before and after the date being estimated. That is appropriate for estimating a historical trend, but the latest dates do not yet have the required future values. The resulting boundary gap is not a software nuisance to ignore: filling it requires a different filter or an extrapolation assumption. The weights also determine which oscillations are suppressed, linking the time-domain smoother to its frequency response.
-
-The Spencer 15-point moving average is one historical example of a symmetric smoother:
-
-$$
-\frac{1}{320}[-3,-6,-5,3,21,46,67,74,67,46,21,3,-5,-6,-3].
-$$
-
-It was designed to preserve low-order polynomial trends while smoothing higher-frequency variation.
-
-**Seasonal-trend decomposition using Loess (STL).** STL uses local regression to estimate smooth trend and seasonal components, allowing the seasonal shape to evolve according to smoothing choices. Standard STL is additive, so a positive series with proportional seasonal swings is often transformed first. Robust fitting reduces the influence of unusual observations on the estimated components, but does not make every outlier unimportant or supply a forecast for future components.
-
-**Additive versus multiplicative decomposition.** Choose the representation by examining how seasonal amplitude changes with the level and by considering the data-generating mechanism. A transformation can often make an otherwise multiplicative pattern easier to model additively.
-
-**Additional trend smoothing options.** Recursive exponential smoothers, polynomial regression, splines, and low-pass filters provide alternative trend estimates. They impose different assumptions about smoothness, boundary behavior, and real-time availability.
-
-**Spectral smoothing.** A low-pass filter suppresses high-frequency Fourier components and retains slower variation. With a discrete transform written schematically as
-
-$$
-X(\omega)=\sum_{t=0}^{n-1}X_te^{-i2\pi\omega t},
-$$
-
-one can attenuate or remove frequencies above a chosen cutoff and transform back to the time domain.
-
-![spectral smoothing](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/spectral_smoothing.png)
-
-The spectral-smoothing example shows that trend estimation can be viewed as a frequency-selection problem. The cutoff controls how much short-run variation is treated as noise rather than trend.
+The trend should not contain the season. The trick is to average over a whole year. Every such average contains one winter and one summer, so whatever the seasons add and take away cancels.
 
-### Practical Decomposition Workflow
+With four quarters there is a small difficulty. The average of Q1 to Q4 belongs to the middle of the year, between two quarters. We want a value for a quarter itself. So we take five quarters and give the two outer ones, which are the same season, half the weight. For the third quarter of year 1,
 
-When trend and seasonality are both present, a classical additive workflow is:
-
-1. estimate the trend with a smoother spanning the seasonal cycle;
-2. subtract the trend to expose seasonal effects;
-3. estimate seasonal indices by averaging detrended values within each season;
-4. normalize and remove the seasonal component;
-5. inspect the remainder and, if needed, refine the trend estimate.
-
-![simple decomposition](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/simple_decomposition.png)
-
-The decomposition figure shows the progression from the observed series to trend, seasonality, and remainder. A useful decomposition leaves the remainder without obvious trend or repeating seasonality that belongs in the estimated components. The remainder can still contain stationary serial dependence, changing variance, or outliers. Decomposition and residual modeling are separate steps, so a remainder is not assumed to be white noise simply because the trend and seasonal curves look reasonable.
-
-![Additive decomposition](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/arima_seasonality/03_additive_decomposition.png)
-
-The additive components must reconstruct each observation: estimated trend plus seasonal effect plus remainder equals the original value. That identity does not prove the separate components are uniquely identified by nature. A smoother change can move variation from trend into remainder while preserving the sum. Interpret the components through the estimation assumptions and check whether the remainder retains structure relevant to the intended analysis.
-
-#### Classical Estimation (Trend + Seasonal)
-
-Classical estimation first removes a slowly varying trend so that seasonal positions are compared at a similar baseline. Otherwise later high-level observations could make a season appear systematically larger simply because they occurred later in a rising series. Let $d$ be the seasonal period and $\hat m_t$ the centered trend estimate. The detrended values are
-
-$$
-Y_t=X_t-\hat m_t.
 $$
-
-For seasonal position $k$, average the available detrended observations:
-
-$$
-w_k=\text{average of }\{Y_{k+jd}\},
-\qquad k=1,\ldots,d.
-$$
-
-Normalize the seasonal indices so they sum to zero:
-
+\frac{\frac12\cdot22+38+52+24+\frac12\cdot27}{4}=\frac{138.5}{4}=34.6 .
 $$
-\hat s_k=w_k-\frac{1}{d}\sum_{i=1}^{d}w_i.
-$$
-
-For multiplicative decomposition, divide by the trend instead of subtracting it. Average the resulting ratios within each season and normalize the factors to mean 1. A factor of 1.10 means 10% above the trend, so it contributes 10 units at a trend of 100 and 20 units at a trend of 200. This interpretation depends on a meaningful positive baseline.
-
-![trend smoothing filters](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/trend_smoothing_filters.png)
 
-The filter comparison demonstrates that trend estimates depend on the smoothing rule. A smoother that reacts quickly preserves more local movement, while a broader filter produces a smoother trend but can blur turning points and worsen boundary effects.
+For the next quarters the window moves on by one step, and the trend is
 
-### Differencing as an Alternative
+```text
+year 1 Q3  year 1 Q4  year 2 Q1  Q2     Q3     Q4     year 3 Q1  Q2
+34.6       36.4       39.3       41.8   43.5   45.9   48.9       51.4
+```
 
-Differencing cancels a specified pattern without estimating its separate component values. If $S_t=S_{t-s}$, then subtracting $X_{t-s}$ removes that exactly repeated seasonal term. The remainder of the subtraction still contains changes in trend and in residual variation. A seasonally differenced value therefore answers “how much changed from the same season last cycle?” rather than “what is the seasonally adjusted level?”
+It rises in every quarter, also from the 52 to the 24. This is a *centred moving average*. For an odd period such as the seven days of a week, plain equal weights are enough. For twelve months one uses 13 values, with half weights at both ends.
 
-An ordinary first difference is
+The length of the window is not a matter of taste. If we average over three quarters, the summers are not balanced, and the "trend" becomes 37.3, 38.0, 34.3, 32.7, 46.7, 47.7, … It goes up and down by itself. A window must cover one full period, or a multiple of it.
 
-$$
-\nabla X_t=X_t-X_{t-1}=(1-B)X_t.
-$$
+Averaging also reduces noise. The variance of independent errors is multiplied by the sum of the squared weights, here $(1+1+1+\frac14+\frac14)/16\approx0.22$. A longer window is smoother, but it cuts off peaks and rounds off turning points.
 
-A seasonal difference with period $s$ is
+And there is a price at the edges. Two quarters at each end have no complete window, so there is no trend for the two quarters that interest the owner most. An average of the *last* four quarters would exist, but it describes the situation one and a half quarters ago. (By the way, a moving average as a smoother has little to do with the [moving average model](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/moving_average_models.md), in which unseen noise terms are averaged.)
 
-$$
-\nabla_sX_t=X_t-X_{t-s}=(1-B^s)X_t.
-$$
+## The season: compare like with like
 
-Combined differencing is
+Subtract the trend from the sales. For the eight quarters in the middle this leaves
 
-$$
-(1-B)(1-B^s)X_t.
-$$
+```text
+         Q1      Q2      Q3      Q4
+year 1                  17.4   -12.4
+year 2  -12.3    5.3    22.5   -15.9
+year 3  -13.9    6.6
+```
 
-For a deterministic polynomial trend of degree $k$, applying $k$ ordinary differences reduces it to a constant; one more difference removes that constant. In stochastic time-series modeling, however, differencing order should be chosen according to the integration structure and diagnostics rather than by mechanically increasing the order until the plot looks flat.
+Averaging the two values of each season gives −13.1, 5.9, 19.9 and −14.1. The effects of a season should add up to zero over the year, because otherwise a part of the level would be hidden in them. These add up to −1.3, so we subtract a quarter of that from each and obtain the *seasonal effects* −12.7, 6.3, 20.3 and −13.8.
 
-Higher-order differences are defined recursively:
+What is the remainder? For the third quarter of year 1 it is $52-34.6-20.3=-2.9$, and one year later $66-43.5-20.3=2.2$. In the first year the summer was weaker than the model says, in the second stronger. In the fourth quarters it is the other way round, 1.4 and −2.1. This is not chance. The seasonal swing grows, and our model has assumed that it stays the same.
 
-$$
-\nabla^kX_t=\nabla(\nabla^{k-1}X_t),
-\qquad
-\nabla^0X_t=X_t.
-$$
+## Added or multiplied?
 
-For an additive decomposition
+If an ice cream parlour doubles its business, the summer peak doubles as well. Then it is more natural to say that summer brings "51% more than usual" and not "20 thousand more". The two ways to put the parts together are
 
 $$
-X_t=m_t+S_t+Y_t
+x_t=T_t+S_t+R_t\qquad\text{or}\qquad x_t=T_t\cdot S_t\cdot R_t .
 $$
 
-with exactly repeating seasonal component $S_t=S_{t-s}$,
+The first is called *additive*, the second *multiplicative*. For the second we divide by the trend instead of subtracting it. The ratios of the third quarters are $52/34.6=1.50$ and $66/43.5=1.52$, nearly the same. Average them for each season and rescale them so that their mean is 1:
 
 $$
-\nabla_sX_t=(m_t-m_{t-s})+(Y_t-Y_{t-s}).
+S=0.70,\quad1.13,\quad1.51,\quad0.66 .
 $$
-
-The seasonal component cancels, while trend changes and differenced remainder remain.
 
-![seasonal differencing](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/seasonal_differencing.png)
+![Remainders for eight quarters. With an added season they reach nearly 3 thousand euro and follow a pattern. With a multiplied season they stay below 0.7](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/seasonality_and_trends_remainders.svg)
 
-The figure shows the before-and-after effect of seasonal differencing. Repeated seasonal level shifts are reduced, but the transformation can leave ordinary trend or induce additional short-run dependence.
+The typical size of the remainder (the root of the mean square) falls from 1.67 to 0.35 thousand euro. With the same number of seasonal values the multiplicative form describes the sales almost five times better. The plot shows it even without a calculation: if the swings grow with the level, multiply.
 
-![Seasonal differencing](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/arima_seasonality/01_differencing_orders.png)
+Logarithms turn one form into the other, since $\log(TSR)=\log T+\log S+\log R$. So one can take the logarithm of the series and then use any additive method. (The Box-Cox transformation $(x^\lambda-1)/\lambda$ contains the logarithm as the case $\lambda\to0$ and offers steps in between.) All of this requires positive values and a meaningful zero. For temperatures in degrees Celsius it makes no sense.
 
-This companion view compares differencing orders and reinforces the main caution: use the smallest combination that makes the remaining process suitable for the intended model.
+Now back to the owner. Divide each value by its seasonal factor:
 
-## Trends
+```text
+31.3  33.7  34.4  36.5  38.4  41.6  43.7  45.6  49.8  51.4  52.3  56.3
+```
 
-A **trend** is a systematic long-run movement in the level of a series. It can be represented deterministically, such as a linear function of time, or stochastically, such as the accumulated shocks of a random walk.
+This is the *seasonally adjusted* series. It answers the question from the beginning: the 24 of the fourth quarter correspond to 36.5 in a season-free world, and that is *more* than the 34.4 of the summer. It was a good winter.
 
-A deterministic trend is part of the expected mean path; a stochastic trend can arise because shocks accumulate in the level. Both can produce a rising realization. Their response to a shock differs: under a short-memory trend-stationary model, the path returns toward the trend; under a random walk, the new shock permanently shifts the level. Forecasts and uncertainty should follow the chosen mechanism rather than the apparent direction of one plot.
+![Bars of the quarterly sales with high summers and low winters. The trend and the seasonally adjusted values rise steadily through them](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/seasonality_and_trends_sales.svg)
 
-![trends](https://github.com/user-attachments/assets/00cb585e-e378-4b99-8ff8-cbdf91e9fef8)
+The same in Python:
 
-The figure provides visual examples of different long-run directions. The next step is to determine whether the apparent trend is stable, deterministic, stochastic, or interrupted by breaks.
-
-### Identifying Trends
-
-Visual inspection is the starting point, but a slow ACF decay can result from a deterministic trend, unit root, seasonal structure, or break. Trend tests such as Mann-Kendall can detect monotone association under their assumptions, while unit-root and stationarity tests address different null hypotheses.
-
-Use plots, domain knowledge, transformations, repeated forecast behavior, and formal tests together rather than treating any single diagnostic as definitive.
-
-### Detrending Methods
-
-Detrending changes the representation so that the remaining series can be modeled more simply. Different methods remove different structures.
-
-#### Differencing
-
-First-order differencing is
-
-$$
-Y_t=X_t-X_{t-1}.
-$$
+```python
+import numpy as np
+from statsmodels.tsa.seasonal import seasonal_decompose
 
-For $X_t=a+bt+u_t$, the first difference is $b+u_t-u_{t-1}$. The intercept cancels and the slope becomes a constant increment, but the noise is now differenced too. If $u_t$ was independent noise, the difference creates MA(1) dependence. For a random walk, in contrast, the first difference recovers the original new shock. Similar-looking transformed plots can therefore come from quite different operations on the stochastic part.
+sales = np.array([22, 38, 52, 24, 27, 47, 66, 30, 35, 58, 79, 37.0])
+parts = seasonal_decompose(sales, period=4, model="multiplicative")
+print(parts.trend[2:6])
+print(parts.seasonal[:4].round(2))
+```
 
-Second-order differencing is
+```text
+[34.625 36.375 39.25  41.75 ]
+[0.7  1.13 1.51 0.66]
+```
 
-$$
-Y_t=X_t-2X_{t-1}+X_{t-2}.
-$$
+One should not be blinded by the small remainder. Four seasonal factors and eight trend values were estimated from twelve numbers. With two values per season an accident is easily taken for a season. For a pattern that one wants to rely on, more years are needed. The course lesson on [trend, seasonality and noise](https://github.com/djeada/Statistics-Notes/blob/main/course/07-trend-seasonality-and-noise/theory.md) works with 21 weeks of daily data.
 
-It removes the constant first difference of a deterministic linear trend and can reduce higher-order polynomial behavior. In stochastic models, repeated differencing can over-difference the series and introduce unnecessary negative autocorrelation, so higher orders should be justified carefully.
+## A season that changes: STL
 
-#### Transformation
+The classical method assumes that every January is like every other. Over decades this is doubtful. The carbon dioxide in the air over Hawaii has been measured since 1958, and plants in the northern hemisphere take it up in summer and release it in winter.
 
-A log transformation is
+*STL* (seasonal and trend decomposition using Loess) lets the season change slowly. *Loess* is a smoother that fits a line to the neighbours of each point, with less weight for the distant ones. STL puts all Januaries in a row and smooths them, then all Februaries, and so on. It subtracts the result, smooths what is left to get the trend, and repeats both steps a few times. How many neighbours are used decides how fast the season and the trend may change, and this is a choice of the user.
 
-$$
-Y_t=\log X_t,
-$$
+![Four panels for carbon dioxide from 1958 to 2001: the series, a smooth trend that becomes steeper, a yearly wave that becomes slightly higher, and a small remainder](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/seasonality_and_trends_stl.svg)
 
-for positive $X_t$. It compresses large values and can stabilize variance when fluctuations scale with the level. It can also turn multiplicative growth and seasonality into additive structure. A log transform does not, by itself, remove a unit root or deterministic time trend.
+The panels have different scales. The swing between the highest and the lowest month was 5.4 ppm in the years 1959 to 1963 and 6.2 ppm from 1997 to 2001. The rise became faster too, from 0.86 ppm per year between 1959 and 1969 to 1.53 between 1991 and 2001. The remainder has a standard deviation of only 0.25 ppm.
 
-#### Regression Modeling
+STL has a second advantage. Suppose somebody mistypes one value, June 1980, by 10 ppm. The classical method spreads the mistake. The trend is wrong by 0.83 ppm for a whole year, and the effect of June changes in *all* years by 0.21 ppm. STL in its robust version notices that the point fits nowhere and gives it almost no weight. Trend and season change by at most 0.02 ppm, and the mistake appears where it belongs, as a remainder of 10.1 ppm. Such a remainder is a good [alarm for unusual values](https://github.com/djeada/Statistics-Notes/blob/main/course/28-time-series-anomaly-detection/theory.md).
 
-A deterministic linear trend can be modeled as
+STL is additive. For a season that grows in proportion to the level, take logarithms first.
 
-$$
-X_t=\beta_0+\beta_1t+\varepsilon_t.
-$$
+## Fitting curves
 
-The detrended series is the residual around the fitted line. A quadratic trend uses
+Instead of smoothing, one can describe the trend by a formula and estimate it with a [regression](https://github.com/djeada/Statistics-Notes/blob/main/notes/regression/multiple_regression.md), for example
 
 $$
-X_t=\beta_0+\beta_1t+\beta_2t^2+\varepsilon_t.
+x_t=\beta_0+\beta_1t+\delta_1D_{1,t}+\delta_2D_{2,t}+\delta_3D_{3,t}+w_t .
 $$
 
-A higher-degree polynomial can track the observed record closely yet diverge sharply when evaluated beyond its endpoint. The data constrain the fitted region more directly than the extrapolation. If the scientific mechanism suggests a changing slope, compare a local trend or damped-trend model as well as polynomial fits, and judge the choice at the horizons where forecasts will actually be used.
+The variable $D_{1,t}$ is 1 in the first quarter and 0 otherwise, and so on. The fourth quarter needs no variable of its own, since it serves as the reference. For long periods, such as 365 days, a few sine and cosine waves are more economical than 364 indicators. A regression also takes up effects that do not follow the calendar strictly, such as Easter or the number of Sundays in a month.
 
-### Visualization of Trends
+The formula has the advantage that it can be continued into the future, and this is also its danger. We remove the season from the carbon dioxide data, fit polynomials to the years before 1986, and see how they go on.
 
-A level plot reveals the overall movement, while a detrended plot shows what remains after the specified trend has been removed. The comparison is meaningful only when the fitted trend is introduced explicitly and the residual is interpreted relative to that model.
+![Season-free carbon dioxide with polynomials of degree 1, 2 and 8 fitted until 1985. All follow the data there. After 1986 the line falls behind, the parabola rises too fast, and the curve of degree 8 shoots upwards](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/seasonality_and_trends_polynomials.svg)
 
-## Modeling Seasonality and Trends
+| Degree | Typical error before 1986 | Typical error 1986 to 2001 |
+|---|--:|--:|
+| 1 | 1.23 ppm | 5.9 ppm |
+| 2 | 0.43 ppm | 3.9 ppm |
+| 8 | 0.40 ppm | 1,366 ppm |
 
-Forecasting models incorporate trend and seasonality in different ways. The appropriate representation depends on whether the components are deterministic, evolving, stochastic, or better described through dependence at seasonal lags.
+The curve of degree 8 is the best one where it was fitted, and five years later it is absurd. The term $t^8$ was hardly noticeable within the data and dominates everything outside. A trend that fits well is a description. That it will continue is an assumption, and it needs a reason that is not in the fit.
 
-### Seasonal ARIMA (SARIMA)
+## Differencing
 
-SARIMA combines ordinary and seasonal differencing with AR and MA terms:
+Sometimes one does not want to know the trend or the season, only to be rid of them. Then subtract an earlier value:
 
 $$
-\Phi_P(B^s)\phi_p(B)(1-B^s)^D(1-B)^dX_t
-=\Theta_Q(B^s)\theta_q(B)\varepsilon_t.
+\nabla x_t=x_t-x_{t-1},\qquad\nabla_sx_t=x_t-x_{t-s} .
 $$
-
-Here $p,d,q$ describe the non-seasonal component; $P,D,Q$ describe the seasonal component; and $s$ is the seasonal period. Seasonal differencing targets repeating stochastic level structure, while seasonal AR and MA terms model dependence that remains at seasonal lags.
-
-### Exponential Smoothing State Space Models (ETS)
 
-ETS models represent evolving level, trend, and seasonal states with recursive update equations. An additive observation structure can be thought of schematically as
+The first is the ordinary difference, the second the *seasonal difference* with the period $s$. For a straight line $a+bt$ the ordinary difference is the constant $b$. For a parabola it is a line, and a second difference makes it constant. Each difference lowers the degree of a polynomial by one.
 
-$$
-X_t=L_t+T_t+S_t+\varepsilon_t,
-$$
+A season that repeats exactly has $S_t=S_{t-s}$ and disappears in the seasonal difference. For the ice cream parlour with $s=4$ it is
 
-while multiplicative variants allow the size of errors or seasonal effects to scale with the level. Exact ETS equations depend on the selected error, trend, seasonal, and damping components; the model is more than a static decomposition identity.
+```text
+5  9  14  6  8  11  13  7
+```
 
-### Seasonal Decomposition of Time Series (STL) Forecasting
+Each number says how much more was sold than in the same quarter of the year before. The largest still belong to the summers, because the season is multiplicative. The *ratios* to the year before are 1.23, 1.24, 1.27, 1.25, 1.30, 1.23, 1.20 and 1.23, without a visible season. This is the familiar "23% more than last year", the simplest seasonal adjustment of all. It costs a whole year of data at the beginning.
 
-STL decomposes a transformed or untransformed series additively as
+The trend does not vanish in a seasonal difference. A line with the slope $b$ leaves $sb$, the growth of one year. If this growth wanders itself, take both differences:
 
 $$
-X_t=T_t+S_t+R_t.
+\nabla\nabla_{12}x_t=x_t-x_{t-1}-x_{t-12}+x_{t-13} .
 $$
-
-STL describes the observed record; a forecast must add rules for extending its components. One procedure repeats or updates the seasonal pattern and forecasts the seasonally adjusted series with a suitable dynamic model. The remainder is not automatically a separate persistent signal, nor automatically independent noise. Check its dependence before deciding whether it needs a model. In backtesting, refit the decomposition within each training window so that future observations cannot revise earlier estimated components.
-
-The following synthetic series contains a rising trend, repeated seasonality, and random noise:
-
-![A synthetic series with rising trend, seasonality, and noise](https://github.com/djeada/Statistics-Notes/assets/37275728/b10c0196-3455-4c59-8807-a64d11ebc651)
-
-Its visible structure motivates decomposition before forecasting.
-
-![The observed series decomposed into trend, seasonality, and remainder](https://github.com/djeada/Statistics-Notes/assets/37275728/6cd784df-8e35-411c-92bd-f94b9529e191)
-
-The decomposed panels separate the upward trend, repeating seasonal pattern, and remainder. The remainder should be inspected for leftover autocorrelation, changing variance, or outliers rather than assumed to be random simply because it is labeled "residual."
-
-## Seasonal scale, normalization, and forecast behavior
 
-Seasonality can be represented through deterministic seasonal indicators, Fourier terms, seasonal differencing, seasonal AR or MA terms, a seasonal state in an exponential-smoothing or state-space model, or a seasonal-naive forecast.
+![Carbon dioxide and three kinds of differences. Subtracting the month before leaves the season, subtracting the same month of last year leaves a level around 1.3 that wanders, and doing both leaves irregular values around zero](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/seasonality_and_trends_differences.svg)
 
-These choices answer different questions. A seasonal index describes a repeating conditional mean pattern, while a seasonal AR term describes dependence after the mean structure has been accounted for.
+For the carbon dioxide the difference to the month before still contains the full season. The difference to the year before fluctuates around 1.29 ppm, the average yearly rise. After both, only irregular values around zero with a standard deviation of 0.41 ppm are left.
 
-### Additive versus multiplicative numbers
+Nothing is free here either. If the remainder was independent noise $w_t$, both differences together contain four noise terms, $w_t-w_{t-1}-w_{t-12}+w_{t-13}$, with the variance $4\sigma_w^2$. Values that are one month or 12 months apart share noise with opposite signs, and the products give the autocorrelation $-2/4=-0.5$ at both distances. The data show −0.30 and −0.41. Negative values there are the traces of the differencing, not a property of the air. The [ARIMA models](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/arima_models.md) contain terms that account for exactly this.
 
-Suppose the trend level is 100. An additive seasonal effect of $+10$ gives
+When should one subtract an estimated trend, and when take differences? It depends on whether the series returns to its trend after a shock or stays where the shock has put it. The note on [stationarity](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/stationarity.md) shows what goes wrong if one chooses the wrong cure, and how to test for it. The course lesson on [differencing and growth rates](https://github.com/djeada/Statistics-Notes/blob/main/course/09-differencing-and-growth-rates/theory.md) treats percentages and logarithms.
 
-$$
-100+10=110.
-$$
-
-A multiplicative seasonal factor of $1.10$ also gives
-
-$$
-100(1.10)=110.
-$$
+## What a decomposition cannot do
 
-At level 200, however,
+The three parts always add up to the data, however bad the method is. That the sum is right proves nothing. A slow cycle can be put into the trend or into the remainder, depending on the length of the window, and the data do not object. So a decomposition is a description with a point of view, and one should say which method and which window produced it.
 
-$$
-\text{additive}=200+10=210,
-\qquad
-\text{multiplicative}=200(1.10)=220.
-$$
+The remainder is not automatically noise. For the carbon dioxide its neighbouring values have a correlation of 0.39, so there is still something to be modelled. Look at its [autocorrelations](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autocorrelation_function.md) before you treat it as chance.
 
-If seasonal amplitude grows proportionally with level, a log transformation can make the relationship additive:
+And a decomposition is not a forecast. It says nothing about how trend and season will go on, and the values at the end of the trend will still change when new data arrive. If one tests a forecasting method on past data, the decomposition has to be calculated anew from the data that were known at each moment. Otherwise the trend of a month already contains the months after it. Methods that carry trend and season forward, such as exponential smoothing, are described in the note on [forecasting](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/forecasting.md).
 
-$$
-\log(T_tS_t)=\log T_t+\log S_t.
-$$
+Finally, some series have several seasons. The demand for electricity has a daily, a weekly and a yearly one. They can be removed one after the other, from the shortest to the longest.
 
-### Seasonal differencing
+## Questions
 
-For monthly observations,
+**1.** In year 4 the first quarter brings 41 thousand euro. Is that a good quarter? Use the multiplicative factors and the values of the year before.
 
-$$
-\nabla_{12}y_t=y_t-y_{t-12}.
-$$
+<details>
+<summary>Answer</summary>
 
-If last year's January value is 92 and this year's January value is 100, the seasonal change is 8. Seasonal differencing removes an exactly repeating seasonal level, but it does not guarantee that ordinary trend, changing variance, holiday effects, or other structure has been handled.
+Without the season it is $41/0.703\approx58$ thousand euro. The adjusted value of the quarter before was 56.3, so the growth goes on, by about the usual step. Compared with the first quarter of year 3 it is $41/35=1.17$, or 17% more. This is less than the 20% to 30% of the years before. Both statements are right. The sales are still growing by similar amounts, but in percent the growth has become slower.
 
-Combined differencing is
+</details>
 
-$$
-(1-B)(1-B^{12})y_t
-=y_t-y_{t-1}-y_{t-12}+y_{t-13}.
-$$
+**2.** A shop has a strong weekly pattern. Somebody smooths the daily sales with a 10-day average and finds a wave in the result. Where does it come from?
 
-Each difference reduces the usable sample and can introduce moving-average dependence. Use the smallest order that leaves a defensible residual process.
+<details>
+<summary>Answer</summary>
 
-### Seasonal indices
+Ten days contain one full week and three extra days. If the three are a weekend with its peak, the average is high, and a few days later it is low. The window lets a part of the weekly pattern through, with the period of a week. Averages over 7 or 14 days do not have this problem.
 
-For an additive decomposition, seasonal indices are commonly normalized so that
+</details>
 
-$$
-\sum_{j=1}^{s}\hat S_j=0.
-$$
+**3.** A report gives the seasonal effects −10, 8, 24 and −10 thousand euro for the four quarters. What is wrong with them, and how can they be repaired without changing the fitted sales?
 
-For a multiplicative decomposition, factors are often normalized to have mean 1:
+<details>
+<summary>Answer</summary>
 
-$$
-\frac{1}{s}\sum_{j=1}^{s}\hat S_j=1.
-$$
+They add up to 12 and not to 0. On average the "season" lifts every quarter by 3 thousand euro, although the level is the business of the trend. Subtract 3 from each effect, which gives −13, 5, 21 and −13, and add 3 to the trend. All sums stay the same. This is also the reason why the rule is needed: any constant could be moved from one part to the other, and the data would not object. For factors the rule is that their mean is 1.
 
-The normalization fixes where the overall level lives. In an additive model, zero-mean seasonal effects leave the average level in the trend. In a multiplicative model, mean-one factors do the analogous job. An equivalent renormalization changes the reported components while preserving their reconstructed sum or product. This is why seasonal indices from two implementations can differ even when their fitted observations agree.
+</details>
 
-### Trend smoothing and boundary effects
+**4.** The filter which the actuary John Spencer published in 1904 averages 15 values with the weights $-3,-6,-5,3,21,46,67,74,67,46,21,3,-5,-6,-3$, divided by 320. Why would anyone use negative weights?
 
-A centered moving average uses observations on both sides of time $t$. That is appropriate for historical decomposition but unavailable at the end of a live series. A trailing smoother uses only current and past observations but has different lag and phase behavior.
+<details>
+<summary>Answer</summary>
 
-Software may shorten the output, pad boundaries, reflect data, or use asymmetric filters near the ends. Inspect those choices before interpreting the first and last seasonal cycles.
+A plain average of 15 values cuts off every peak, because the neighbours of a peak are all lower. The negative weights at the edge correct for this. With these weights a parabola, and even a curve of the third degree, passes through the filter unchanged, which one can check by putting in $t^2$ and $t^3$. The price is less smoothing. The variance of independent noise is reduced to 19% instead of $1/15$, about 7%.
 
-### Seasonal validation
+</details>
 
-Assess forecasts from several seasonal positions. A monthly model evaluated only before an easy-to-predict summer period may perform differently before a volatile year-end peak. Report errors at relevant horizons such as 1, 3, 6, and 12 months and compare all methods on the same origins. The seasonal-naive forecast repeats the latest value from the corresponding season, making it a direct test of whether estimating additional seasonal dynamics adds forecasting value.
+**5.** The noise-free series $x_t=5+2t+S_t$ has a season of period 4. What remains after the seasonal difference, and what after the ordinary difference as well? What does this say about the remainder of 0 that one gets?
 
-![Seasonal naive forecast](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/arima_seasonality/07_seasonal_naive_forecast.png)
+<details>
+<summary>Answer</summary>
 
-The seasonal-naive figure provides the benchmark that any more elaborate seasonal model should beat on chronologically held-out data. Repeating the most recent value from the same season is simple, but it can be difficult to improve upon when the seasonal pattern is stable.
+The seasonal difference gives $2t-2(t-4)=8$, the growth of one year. A further ordinary difference gives 0. It was not necessary, since a constant is already free of trend and season. With real, noisy data the second step would only have doubled the variance of the noise. One takes as few differences as possible.
 
-## Formula reference
+</details>
 
-| Structure / method | General formula | Notes / special case |
-|---|---|---|
-| Additive decomposition | $X_t=T_t+S_t+R_t$ | Seasonal amplitude is measured in the original units. |
-| Multiplicative decomposition | $X_t=T_tS_tR_t$ | Useful when seasonal amplitude scales with the level. |
-| Log-additive form | $\log X_t=\log T_t+\log S_t+\log R_t$ | Converts a multiplicative decomposition to an additive one for positive data. |
-| Linear trend | $X_t=\beta_0+\beta_1t+\varepsilon_t$ | Constant slope. |
-| Polynomial trend | $X_t=\sum_{j=0}^{k}\beta_jt^j+\varepsilon_t$ | Flexible but often unstable for long-range extrapolation. |
-| Additive seasonal regression | $X_t=\beta_0+\beta_1t+\sum_{j=1}^{s-1}\delta_jD_{j,t}+\varepsilon_t$ | One seasonal category is omitted as the reference level. |
-| Fourier seasonality | $S_t=\sum_{k=1}^{K}[a_k\cos(2\pi kt/s)+b_k\sin(2\pi kt/s)]$ | Compact deterministic seasonality, especially for large $s$. |
-| Centered moving average, odd span | $\hat m_t=d^{-1}\sum_{j=-q}^{q}X_{t+j}$, $d=2q+1$ | Historical smoother; uses future observations relative to $t$. |
-| Generic linear smoother | $\hat m_t=\sum_j a_jX_{t-j}$ | Filter weights determine smoothness and phase behavior. |
-| First difference | $\nabla X_t=(1-B)X_t=X_t-X_{t-1}$ | Removes one unit-root factor; reduces a deterministic polynomial degree by one. |
-| $d$th difference | $\nabla^dX_t=(1-B)^dX_t$ | Use the smallest order justified by the model. |
-| Seasonal difference | $\nabla_sX_t=(1-B^s)X_t=X_t-X_{t-s}$ | Removes exactly repeating seasonal level behavior. |
-| Combined difference | $(1-B)(1-B^s)X_t=X_t-X_{t-1}-X_{t-s}+X_{t-s-1}$ | Common when ordinary and seasonal integration are both present. |
-| Additive seasonal normalization | $\sum_{j=1}^{s}S_j=0$ | Identification convention for seasonal effects. |
-| Multiplicative seasonal normalization | $s^{-1}\sum_{j=1}^{s}S_j=1$ | Identification convention for seasonal factors. |
-| Seasonal naive forecast | $\hat y_{t+h\mid t}=y_{t+h-s\lceil h/s\rceil}$ | Strong benchmark for stable fixed-period seasonality. |
-| SARIMA | $\Phi(B^s)\phi(B)(1-B^s)^D(1-B)^dX_t=\Theta(B^s)\theta(B)\varepsilon_t$ | Stochastic seasonal dependence plus ordinary ARIMA structure. |
-| Box-Cox transform | $g_\lambda(x)=(x^\lambda-1)/\lambda$ for $\lambda\ne0$; $g_0(x)=\log x$ | Often used to stabilize level-dependent variance before decomposition/modeling. |
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/time_series/arima_and_seasonality.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/seasonality_and_trends.ipynb).

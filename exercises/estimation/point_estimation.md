@@ -1,106 +1,122 @@
 # Point Estimation: Exercises
 
-These problems accompany the note **[Point Estimation](../../notes/estimation/point_estimation.md)**. Try each problem before opening the solution. Worked solutions are in the [Solutions](#solutions) section, and numerical answers were checked with Python (`scripts/estimation/point_estimation.py` covers a related simulation).
+These problems belong to the note [Point Estimation](https://github.com/djeada/Statistics-Notes/blob/main/notes/estimation/point_estimation.md). There is also a [notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/estimation/point_estimation.ipynb).
 
-## Problems
+## 1. An unbiased 48.2
 
-**1. Estimator or estimate?** A researcher draws $X_1,\ldots,X_{25}$ from a population with mean $\mu$ and computes $\bar X=\frac1{25}\sum X_i$. The observed value is $\bar x=48.2$.
-(a) Which of $\bar X$ and $48.2$ is the estimator, and which is the estimate?
-(b) Is it meaningful to ask whether $48.2$ is "unbiased"? Explain.
+A report says: "From 25 measurements we obtained the unbiased estimate 48.2. Since it is unbiased, the true mean is 48.2 up to rounding." Which words are used wrongly, and what could the report say instead?
 
-**2. Comparing two unbiased estimators.** Let $X_1,X_2$ be independent with mean $\mu$ and variance $\sigma^2$. Consider $T=\frac13X_1+\frac23X_2$ and $\bar X=\frac12(X_1+X_2)$.
-(a) Show that both are unbiased for $\mu$.
-(b) Compute both variances and say which is preferable.
+<details>
+<summary>Solution</summary>
 
-**3. Bernoulli MLE.** Out of 20 independent trials, 7 were successes.
-(a) Write the log-likelihood and derive $\hat p_{\mathrm{MLE}}$.
-(b) Compute the estimate and its estimated standard error.
+Unbiased is the *estimator* $\bar X$, the rule "take the mean of 25 measurements". Over many samples its results are right on average. The estimate 48.2 is one of these results. It is a fixed number, and asking whether a number is unbiased makes no sense.
 
-**4. Exponential rate.** Six waiting times (minutes) from an exponential distribution with rate $\lambda$ are $2.1,\ 0.8,\ 1.5,\ 3.2,\ 0.9,\ 1.3$.
-(a) Find the method-of-moments estimate of $\lambda$.
-(b) Show that the MLE is the same.
-(c) The estimator $1/\bar X$ has $E[1/\bar X]=\frac{n}{n-1}\lambda$. Compute the bias-corrected estimate.
+The conclusion is wrong as well. An unbiased rule can miss by a lot every single time, as long as it misses equally in both directions. How far it usually misses is the standard error. The report could say: "The mean of 25 measurements is 48.2, with an estimated standard error of $s/5$."
 
-**5. Normal variance: divisor $n$ or $n-1$.** The data $4,\ 7,\ 5,\ 9,\ 6$ come from a normal population.
-(a) Compute $\hat\mu$ and the MLE of $\sigma^2$.
-(b) Compute the unbiased sample variance $S^2$.
-(c) Explain why the two differ and by what factor.
+</details>
 
-**6. MSE comparison.** For normal data with $n=10$ and $\sigma^2=4$, $\mathrm{Var}(S^2)=\frac{2\sigma^4}{n-1}$. Compare the MSE of $S^2$ with the MSE of the MLE $\hat\sigma^2=\frac{n-1}{n}S^2$.
+## 2. Two scales
 
-**7. Uniform$(0,\theta)$.** A sample is $3.1,\ 4.7,\ 2.2,\ 5.9,\ 3.6$ from Uniform$(0,\theta)$.
-(a) Find the method-of-moments estimate of $\theta$.
-(b) Find the maximum-likelihood estimate of $\theta$.
-(c) Comment on what the two estimates reveal about each method.
+Two scales weigh the same parcel. Both are unbiased. The error of the first has the variance 1, that of the second the variance 4 (in square grams), and they are independent. (a) What is the variance of the plain mean of the two readings? (b) Which weighted mean $wX_1+(1-w)X_2$ is best? (c) Should one throw the second scale away?
 
-**8. Poisson mean and precision.** Counts of emails per hour over six hours were $2,\ 0,\ 3,\ 1,\ 4,\ 2$ (Poisson with mean $\lambda$).
-(a) Give the MLE of $\lambda$.
-(b) Estimate its standard error using $\mathrm{SE}(\bar X)=\sqrt{\lambda/n}$.
-(c) Why is an estimate without a standard error incomplete?
+<details>
+<summary>Solution</summary>
 
-## Solutions
+(a) $(1+4)/4=1.25$. That is worse than the first scale alone!
 
-**1.**
-(a) $\bar X$ is a random variable defined before the data are observed, so it is the estimator. The number $48.2$ is its realized value, the estimate.
-(b) No. Bias, $E[\hat\theta]-\theta$, is a property of the estimator's sampling distribution across repeated samples. A single number is not biased or unbiased.
+(b) Every such weighted mean is unbiased, because the weights add up to 1. Its variance is $w^2+4(1-w)^2$, with the derivative $2w-8(1-w)$. This is zero at $w=0.8$, where the variance is $0.64+4\cdot0.04=0.8$.
 
-**2.**
-(a) $E[T]=\frac13\mu+\frac23\mu=\mu$ and $E[\bar X]=\frac12\mu+\frac12\mu=\mu$. Both are unbiased.
-(b)
+(c) No. Even the poor reading lowers the variance from 1 to $0.8$, provided that it gets a small weight. In general the best weights are proportional to 1 divided by the variance, here $1:\frac14$. The precisions $1/\sigma^2$ then add up: $1+\frac14=1.25=1/0.8$. Only for equal variances is the plain mean the best choice.
 
-$$
-\mathrm{Var}(T)=\left(\tfrac19+\tfrac49\right)\sigma^2=\tfrac59\sigma^2\approx0.556\,\sigma^2,
-\qquad
-\mathrm{Var}(\bar X)=\left(\tfrac14+\tfrac14\right)\sigma^2=\tfrac12\sigma^2.
-$$
+</details>
 
-Since $0.5<0.556$, $\bar X$ is preferable: among unbiased estimators of this linear form, equal weights minimize variance.
+## 3. Mails per hour
 
-**3.**
-(a) With $S=\sum x_i=7$ and $n=20$,
+In six hours you receive 2, 0, 3, 1, 4 and 2 mails. Assume a Poisson distribution with mean $\lambda$ and independent hours. Find the maximum likelihood estimate and its estimated standard error. Estimate the probability of an hour without mail in two ways. How many hours are needed for a standard error of 0.1?
 
-$$
-\ell(p)=S\log p+(n-S)\log(1-p).
-$$
+<details>
+<summary>Solution</summary>
 
-Setting the derivative to zero: $\frac{S}{p}-\frac{n-S}{1-p}=0\Rightarrow S(1-p)=(n-S)p\Rightarrow \hat p=\frac{S}{n}$.
+The log-likelihood is $\ell(\lambda)=12\log\lambda-6\lambda$ plus a constant. Its derivative $12/\lambda-6$ is zero at $\hat\lambda=2$, the mean. A Poisson variable has the variance $\lambda$, so the standard error of a mean of six is about $\sqrt{2/6}=0.58$.
 
-(b) $\hat p=7/20=0.35$ and
+For an hour without mail, the model gives $e^{-2}=0.135$. Counting gives one hour of six, $0.167$. The first uses all six numbers and is more precise if the Poisson model is right. The second needs no model, but with six hours it can only be a multiple of $\frac16$.
 
-$$
-\widehat{\mathrm{SE}}=\sqrt{\frac{0.35(0.65)}{20}}=\sqrt{0.011375}\approx0.107.
-$$
+For the last question, $\sqrt{2/n}=0.1$ gives $n=200$ hours. To make the error about six times smaller, one needs over thirty times as many hours.
 
-**4.**
-(a) $E[X]=1/\lambda$, so set $\bar x=1/\hat\lambda$. The sum is $9.8$, so $\bar x=9.8/6\approx1.633$ and $\hat\lambda_{\mathrm{MoM}}=1/1.633\approx0.612$.
-(b) The log-likelihood is $\ell(\lambda)=n\log\lambda-\lambda\sum x_i$. Then $\ell'(\lambda)=n/\lambda-\sum x_i=0$ gives $\hat\lambda=n/\sum x_i=1/\bar x\approx0.612$, the same.
-(c) $\frac{n-1}{n}\cdot\frac1{\bar x}=\frac56(0.612)\approx0.510$.
+</details>
 
-**5.**
-(a) $\hat\mu=\bar x=31/5=6.2$. The squared deviations are $4.84,\ 0.64,\ 1.44,\ 7.84,\ 0.04$, with sum $14.8$. So $\hat\sigma^2_{\mathrm{MLE}}=14.8/5=2.96$.
-(b) $S^2=14.8/4=3.70$.
-(c) The MLE divides by $n$ and $S^2$ divides by $n-1$, so $S^2=\frac{n}{n-1}\hat\sigma^2_{\mathrm{MLE}}=\frac54(2.96)=3.70$. The MLE is biased low because deviations are measured from $\bar x$, which is fitted to the same data and sits closer to the observations than $\mu$ does.
+## 4. Lamps that did not fail
 
-**6.** $S^2$ is unbiased, so
+Ten lamps burn in a test that ends after 1,000 hours. Four fail, after 150, 380, 610 and 860 hours. The other six are still burning. A report gives the mean lifetime as $(150+380+610+860)/4=500$ hours. What is wrong? Assume an exponential distribution with rate $\lambda$ and find the maximum likelihood estimate of the mean lifetime.
 
-$$
-\mathrm{MSE}(S^2)=\mathrm{Var}(S^2)=\frac{2(16)}{9}\approx3.556.
-$$
+<details>
+<summary>Solution</summary>
 
-For $\hat\sigma^2=\frac{9}{10}S^2$: the variance is $\left(\frac{9}{10}\right)^2(3.556)=0.81(3.556)=2.88$, and the bias is $-\sigma^2/n=-0.4$. So
+The report leaves out the best lamps. Six of ten last longer than 1,000 hours, so 500 cannot be right.
 
-$$
-\mathrm{MSE}(\hat\sigma^2)=2.88+0.4^2=3.04.
-$$
+What do we know about a lamp that is still burning? Only that its lifetime is longer than 1,000 hours, and that has the probability $e^{-1000\lambda}$. A failed lamp contributes its density $\lambda e^{-\lambda x}$. The product over all ten is
 
-The biased MLE has the smaller MSE ($3.04<3.56$), showing that unbiasedness is not the only criterion.
+```math
+L(\lambda)=\lambda^4e^{-\lambda(150+380+610+860)}\cdot e^{-6\cdot1000\lambda}=\lambda^4e^{-8000\lambda} .
+```
 
-**7.**
-(a) $E[X]=\theta/2$, so $\bar x=\hat\theta/2$. Here $\bar x=19.5/5=3.9$ and $\hat\theta_{\mathrm{MoM}}=7.8$.
-(b) The likelihood is $\theta^{-n}$ for $\theta\ge\max x_i$ and zero otherwise, which is decreasing in $\theta$, so the maximum is at the smallest allowed value: $\hat\theta_{\mathrm{MLE}}=\max x_i=5.9$.
-(c) The estimates differ a lot. The MoM estimator $2\bar X$ is unbiased but can give values below the sample maximum, which is impossible for $\theta$. The MLE can never fall below the maximum, but it is biased downward ($E[\max]=\frac{n}{n+1}\theta$). For $n=5$ the MSEs are $\theta^2/(3n)=0.0667\theta^2$ for MoM and $\frac{2}{(n+1)(n+2)}\theta^2=0.0476\theta^2$ for the MLE, so the MLE is more efficient despite its bias.
+The maximum is at $\hat\lambda=4/8000$, a mean lifetime of 2,000 hours. In words: 8,000 lamp hours were observed, with 4 failures. That is the pump of the note again, and lamps that have not failed count with their hours.
 
-**8.**
-(a) For Poisson data, $\hat\lambda_{\mathrm{MLE}}=\bar x=12/6=2$.
-(b) $\widehat{\mathrm{SE}}=\sqrt{2/6}=\sqrt{0.3333}\approx0.577$.
-(c) A point estimate alone does not show how much it would vary across samples. The same estimate based on $n=6$ or $n=600$ looks identical, but its precision differs by a factor of 10 in standard error.
+The estimate lies beyond the end of the test, so it depends on the model. If lamps wear out, more of them will fail between 1,000 and 2,000 hours than the exponential distribution expects, and the mean is lower. The data cannot show that.
+
+</details>
+
+## 5. Counting fish
+
+You catch 50 fish in a pond, mark them and put them back. A week later you catch 40, and 8 of them are marked. Estimate the number $N$ of fish. What does the rule assume? Why can its average not be calculated in the usual way, and does $\frac{51\cdot41}{9}-1$ look like a reasonable alternative?
+
+<details>
+<summary>Solution</summary>
+
+In the second catch $8/40=20$% are marked. If the same holds for the pond, 50 is 20% of $N$, and $\hat N=50\cdot40/8=250$. This matches one moment, the expected number of marked fish $40\cdot50/N$, with the observed one. Maximum likelihood gives practically the same.
+
+The rule assumes that marked fish mix with the others, are as easy to catch, and that none leave, die or arrive. If marked fish have learned to avoid the net, 8 is too small and $N$ comes out too large.
+
+The second catch may contain no marked fish at all. That has a small but positive probability if at least 40 fish are unmarked. Then $\hat N$ is infinite, and so is its average. Adding 1 to each count avoids the division by zero and gives $\frac{51\cdot41}9-1=231$. As with the pump, the obvious rule has the count in the denominator and is too large on average, so a smaller value is sensible.
+
+</details>
+
+## 6. The best divisor
+
+A sample of $n=10$ normal values has the true variance $\sigma^2=4$. The sum of squares $Q=\sum(X_i-\bar X)^2$ has the mean $(n-1)\sigma^2$ and the variance $2(n-1)\sigma^4$. Compare the mean squared errors of $Q/9$ and $Q/10$. Which divisor makes it smallest?
+
+<details>
+<summary>Solution</summary>
+
+$Q/9$ is unbiased, so its error is its variance, $2\cdot9\cdot16/81=3.56$. $Q/10$ has the variance $2\cdot9\cdot16/100=2.88$ and the bias $36/10-4=-0.4$, together $2.88+0.16=3.04$.
+
+For the estimator $cQ$ in general,
+
+```math
+\mathrm{MSE}=2(n-1)\sigma^4c^2+\bigl(c(n-1)-1\bigr)^2\sigma^4 .
+```
+
+The derivative with respect to $c$ is zero if $2c+c(n-1)-1=0$, so $c=\frac1{n+1}$. With the divisor 11 the error is $\frac{2\sigma^4}{n+1}=\frac{32}{11}=2.91$.
+
+The gain is modest, and it is counted in squared errors, which punish values that are too large more than values that are too small: a variance can be overestimated without limit, but never by more than 100% underestimated. Somebody who fears to underestimate a risk should not use the divisor 11.
+
+</details>
+
+## 7. Empty or not?
+
+Counting is expensive. An observer could note only whether an hour was empty or not. Let the counts be Poisson with mean $\lambda$. How much information about $\lambda$ is lost? Calculate the Fisher information of one hour for both plans, and compare them for $\lambda=2$ and $\lambda=0.1$.
+
+<details>
+<summary>Solution</summary>
+
+For a full count $x$, $\ell=x\log\lambda-\lambda$ and $-\ell''=x/\lambda^2$, with the average $1/\lambda$.
+
+"Empty" is a single trial with the probability $p=e^{-\lambda}$, whose information about $p$ is $1/(p(1-p))$. A small change of $\lambda$ changes $p$ by $-p$ times as much, and information is multiplied by the square of this factor:
+
+```math
+I(\lambda)=\frac{p^2}{p(1-p)}=\frac p{1-p}=\frac1{e^\lambda-1} .
+```
+
+For $\lambda=2$ the full count has the information $0.5$ and the short note $0.157$. So one needs $0.5/0.157=3.2$ times as many hours for the same precision. For $\lambda=0.1$ it is 10 against $9.5$, and almost nothing is lost. If the counts are nearly always 0 or 1, "empty or not" already says everything. Which data to collect depends on the value one wants to find out, so a rough guess has to come first.
+
+</details>

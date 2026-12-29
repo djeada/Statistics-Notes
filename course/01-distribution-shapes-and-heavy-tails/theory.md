@@ -10,12 +10,12 @@ not exist, and trusting a $\pm 2$ SD rule that only works for bell curves.
 
 ## Describing shape with moments
 
-For a sample $x_1,\dots,x_n$ with mean $\bar x$ and standard deviation $s$ (denominator $n-1$, `STDEV.S`), the
+For a sample $x_1,\dots,x_n$ with mean $\bar x$ and standard deviation $s_n$ (here with the denominator $n$, `STDEV.P`), the
 **skewness** measures asymmetry and the **excess kurtosis** measures tail weight relative to a normal distribution:
 
 $$
-g_1 = \frac{1}{n}\sum_{i=1}^n \left(\frac{x_i-\bar x}{s}\right)^3,\qquad
-g_2 = \frac{1}{n}\sum_{i=1}^n \left(\frac{x_i-\bar x}{s}\right)^4 - 3 .
+g_1 = \frac{1}{n}\sum_{i=1}^n \left(\frac{x_i-\bar x}{s_n}\right)^3,\qquad
+g_2 = \frac{1}{n}\sum_{i=1}^n \left(\frac{x_i-\bar x}{s_n}\right)^4 - 3 .
 $$
 
 Spreadsheets apply small-sample corrections: Excel/Sheets `SKEW` returns the adjusted $G_1 = g_1\sqrt{n(n-1)}/(n-2)$ and
@@ -28,7 +28,7 @@ Because the third and fourth powers weigh large deviations enormously, **one poi
 
 ### Worked example
 
-Take $\{2,3,3,4,5,6,100\}$. The mean is 17.57, the median 4, $s = 36.37$, `SKEW` = 2.64,
+Take $\lbrace 2,3,3,4,5,6,100\rbrace$. The mean is 17.57, the median 4, $s = 36.37$, `SKEW` = 2.64,
 `KURT` = 6.97. Remove the 100 and the same statistics are mean 3.83, median 3.5, `SKEW` = 0.42.
 One observation out of seven multiplied the mean by 4.6, but moved the median only from 3.5 to 4.
 
@@ -44,12 +44,12 @@ Two families produce most real right-skewed data.
 **Lognormal.** If $\ln X \sim N(\mu,\sigma^2)$ then $X$ has median $e^{\mu}$ and mean $e^{\mu+\sigma^2/2}$, so
 mean/median $= e^{\sigma^2/2}$. With $\mu=\ln 42$ and $\sigma=0.5$ the median is 42 and the mean 47.6
 (ratio 1.133); with $\sigma=1$ the ratio is already 1.649. All moments exist, and a log transform makes the data normal.
-The geometric mean $\exp(\bar{\ln x})$ estimates the median $e^{\mu}$.
+The geometric mean $\exp\left(\overline{\ln x}\right)$ estimates the median $e^{\mu}$.
 
 **Power law (Pareto).** The survival function is $P(X>x) = (x_m/x)^{\alpha}$ for $x\ge x_m$. On a log-log plot of
 $P(X>x)$ against $x$ this is a straight line with slope $-\alpha$. The **tail index** $\alpha$ controls which moments exist:
 $E[X^k]$ is finite only for $k<\alpha$. For $\alpha\le 2$ the variance is infinite; for $\alpha\le 1$ even the mean is.
-With $x_m=150$ and $\alpha=1.8$, $P(X>600) = 8.2\,\%$ and $P(X>1200) = 2.37\,\%$: each doubling of the threshold
+With $x_m=150$ and $\alpha=1.8$, $P(X>600) = 8.2$% and $P(X>1200) = 2.37$%: each doubling of the threshold
 removes only a factor $2^{1.8}\approx 3.5$ of the probability, where a normal tail would fall away vastly faster.
 
 The **Hill estimator** uses the $k$ largest observations $x_{(1)}\ge\dots\ge x_{(n)}$:

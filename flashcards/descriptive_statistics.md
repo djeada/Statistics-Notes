@@ -1,128 +1,112 @@
 # Quizzes on Descriptive Statistics
 
-This series of quizzes covers essential topics in descriptive statistics, including:
-
-- **Measures of Central Tendency**: Test your understanding of the mean, median, and mode, and explore their applications in summarizing data.
-- **Measures of Dispersion**: Explore concepts such as range, variance, and standard deviation to assess how data is spread out or clustered.
-- **Data Distribution**: Learn about frequency distributions, histograms, and how to interpret the shape, skewness, and kurtosis of data.
-- **Percentiles and Quartiles**: Assess your knowledge of how data can be divided into percentiles and quartiles, and how these measures are used to describe data spread.
-- **Z-scores**: Understand the concept of Z-scores and how they are used to standardize data for comparison.
-- **Outliers**: Learn how to identify outliers and understand their impact on data analysis.
-- **Graphical Summaries**: Understand how to use charts such as bar plots, histograms, and box plots to visualize data.
+Each card asks one question about describing data. Many of them use the same ten delivery times, in minutes: 18, 21, 23, 24, 26, 28, 31, 34, 40, 55.
 
 ## Measures of Central Tendency
 
 <details>
-<summary>What is the mean?</summary>
+<summary>What is the mean, and for which sum is it the best choice?</summary>
 
-The **mean** (arithmetic average) is the sum of all data values divided by the number of values. For a sample:
-
-$$\bar{x} = \frac{\sum x_i}{n}$$
-
-where $x_i$ are the data values and $n$ is the number of values. The population mean is written $\mu$ and uses all $N$ members of the population.
+The sum of the values divided by their number, $\bar{x} = \frac{1}{n}\sum x_i$. It makes the sum of the squared distances $\sum (x_i - c)^2$ as small as possible, and it is the only centre that gives back the total: ten deliveries with a mean of 30 minutes took 300 minutes.
 
 </details>
 
 <details>
-<summary>What are some limitations of using the mean?</summary>
+<summary>What is the median, and for which sum is it the best choice?</summary>
 
-The mean uses every value, so it is pulled strongly by outliers and by the long tail of a skewed distribution. For example, the data 2, 3, 3, 4, 48 have mean 12 but median 3. For skewed data such as incomes or house prices, the median usually describes a typical value better.
-
-</details>
-
-<details>
-<summary>What is the median?</summary>
-
-The **median** is the middle value of the data when sorted from smallest to largest. If there is an even number of values, it is the average of the two middle values. Because it depends only on the order of the data, the median is resistant to outliers and skew.
+The middle of the sorted values, or the point halfway between the two middle ones. It makes the sum of the plain distances $\sum |x_i - c|$ as small as possible. For the ten deliveries it is $(26 + 28)/2 = 27$ minutes.
 
 </details>
 
 <details>
-<summary>How do you find the mode?</summary>
+<summary>The largest of ten delivery times, 55, is typed as 550. What happens to the mean and to the median?</summary>
 
-The **mode** is the value that occurs most often in a dataset. A dataset can have no mode (all values equally frequent), one mode (unimodal), or several modes (bimodal, multimodal). The mode is the only measure of centre that also works for nominal categorical data.
+The mean jumps from 30 to 79.5 minutes, the median stays at 27. A single wrong value can carry the mean anywhere, while the median only depends on what stands in the middle.
+
+</details>
+
+<details>
+<summary>When is the mode the right measure of centre?</summary>
+
+For categories without an order it is the only one, for example for the most popular pizza. For data with two humps it is more honest to name both modes than one mean between them, where hardly any value lies.
+
+</details>
+
+<details>
+<summary>Prices rise by 50% and then fall by 50%. What is the average change per year?</summary>
+
+A loss of 13.4%. Factors are multiplied, $1.5 \cdot 0.5 = 0.75$, so the right average is the geometric mean $\sqrt{0.75} = 0.866$. The arithmetic mean of the changes, zero, hides that a quarter is gone.
 
 </details>
 
 ## Measures of Dispersion
 
 <details>
-<summary>What is the range?</summary>
+<summary>What is the range, and what is its weakness?</summary>
 
-The **range** is the difference between the largest and smallest values in a dataset:
-
-$$\text{Range} = \text{Max} - \text{Min}$$
-
-It is simple to compute but depends only on the two most extreme values, so a single outlier can change it a lot.
+The largest minus the smallest value, $55 - 18 = 37$ minutes for the deliveries. It depends on two values only, and it tends to grow the longer one collects data.
 
 </details>
 
 <details>
-<summary>How do you calculate variance?</summary>
+<summary>How do you calculate the sample variance?</summary>
 
-**Variance** measures the average squared deviation of the data from their mean. For a population of size $N$ with mean $\mu$:
+Square the distances from the mean, add them up and divide by $n - 1$:
 
-$$\sigma^2 = \frac{\sum (x_i - \mu)^2}{N}$$
+$s^2 = \dfrac{1}{n-1} \sum (x_i - \bar{x})^2$
 
-For a sample of size $n$ with mean $\bar{x}$, divide by $n - 1$ so that the estimate of $\sigma^2$ is unbiased:
-
-$$s^2 = \frac{\sum (x_i - \bar{x})^2}{n - 1}$$
+For the deliveries this is $1072/9 = 119.1$ square minutes.
 
 </details>
 
 <details>
-<summary>What is standard deviation?</summary>
+<summary>Why does the sample variance divide by n − 1?</summary>
 
-The **standard deviation** is the square root of the variance, so it measures the typical distance of the data from the mean in the original units. A small standard deviation means the values cluster near the mean, and a large one means they are more spread out.
-
-$$s = \sqrt{\frac{\sum (x_i - \bar{x})^2}{n - 1}}$$
-
-The population version, $\sigma$, divides by $N$ and uses $\mu$.
+The distances are measured from $\bar{x}$, which lies as close to its own data as any number can. So the sum of squares is too small, on average $(n-1)\sigma^2$ instead of $n\sigma^2$. Dividing by $n - 1$ makes $s^2$ right on average.
 
 </details>
 
 <details>
-<summary>Why is standard deviation often reported instead of variance?</summary>
+<summary>Why is the standard deviation reported more often than the variance?</summary>
 
-The standard deviation is in the same units as the data, which makes it easier to interpret. For example, heights have an SD in cm but a variance in cm². The variance is still central in theory, because variances of independent variables add.
+It has the unit of the data: $s = \sqrt{119.1} = 10.9$ minutes can be compared with the delivery times, 119.1 square minutes cannot. The variance is the better quantity for calculating, because the variances of independent variables add up.
+
+</details>
+
+<details>
+<summary>What happens to the mean and the standard deviation if you add 5 to all values, or multiply all by 60?</summary>
+
+Adding 5 moves the mean by 5 and leaves the standard deviation alone, because no distance changes. Multiplying by 60 multiplies both by 60, and the variance by $60^2 = 3{,}600$.
 
 </details>
 
 ## Data Distribution
 
 <details>
-<summary>What is a frequency distribution?</summary>
+<summary>What does a histogram show, and what can its bins hide?</summary>
 
-A **frequency distribution** lists how often each value, category or interval (bin) occurs in a dataset. It can also show relative frequencies (proportions) or cumulative frequencies, and it is usually displayed as a table, a bar chart (for categories) or a histogram (for numerical bins).
-
-</details>
-
-<details>
-<summary>What is a histogram?</summary>
-
-A **histogram** displays the distribution of a numerical variable. The range of the data is divided into adjacent intervals (bins), and the height of each bar shows how many values fall in that bin, or, if the bins have unequal widths, their density. Histograms reveal the shape, centre, spread, skewness and modality of the data. The choice of bin width can change how the shape looks.
+It shows how many values fall into each class of a numerical variable, and so centre, spread and shape. Wide bins can merge two humps into one, and very narrow ones show mostly accidents of the sample, so try several widths.
 
 </details>
 
 <details>
-<summary>What is skewness in a distribution?</summary>
+<summary>What is skewness?</summary>
 
-**Skewness** measures the asymmetry of a distribution:
-
-- **Positively skewed** (right-skewed): the right tail is longer, and the mean is typically greater than the median.
-- **Negatively skewed** (left-skewed): the left tail is longer, and the mean is typically less than the median.
-
-A symmetric distribution, such as the normal, has skewness zero.
+The average of the cubed z-scores, a measure of asymmetry. It is positive for a longer tail on the right, as for incomes, and negative for a longer tail on the left. The deliveries have 1.23, and most of it comes from the single late pizza.
 
 </details>
 
 <details>
-<summary>What is kurtosis?</summary>
+<summary>What does the kurtosis measure?</summary>
 
-**Kurtosis** measures the tail weight of a distribution, that is, how prone it is to producing extreme values. It is defined as $E[(X-\mu)^4]/\sigma^4$. A normal distribution has kurtosis 3 (excess kurtosis 0) and is called mesokurtic.
+The weight of the tails: it is the average fourth power of the z-scores, and values far out dominate it. A normal distribution has 3. Many programs subtract this 3 and report the excess kurtosis.
 
-- **Leptokurtic** (excess kurtosis > 0): heavier tails and more outliers, as with financial returns.
-- **Platykurtic** (excess kurtosis < 0): lighter tails, as with the uniform distribution.
+</details>
+
+<details>
+<summary>Does a skewness of zero mean that a distribution is symmetric?</summary>
+
+No. A symmetric distribution has skewness 0, but not the other way round. The values $-4$, $1$ and $5$ with probabilities $1/3$, $1/2$ and $1/6$ have mean 0 and skewness 0 and are not symmetric.
 
 </details>
 
@@ -131,114 +115,82 @@ A symmetric distribution, such as the normal, has skewness zero.
 <details>
 <summary>What is a percentile?</summary>
 
-The $p$-th **percentile** is a value at or below which about $p\%$ of the data fall. For example, a score at the 90th percentile is higher than about 90% of the scores. Percentiles show where an individual value stands relative to the rest of the data.
+The value below which a given share of the data lies. If the 90th percentile of the delivery times is 41.5 minutes, about nine of ten deliveries are faster. A percentile gives a place in the order, not a share of the maximum.
 
 </details>
 
 <details>
-<summary>What are quartiles?</summary>
+<summary>Why do two programs report different quartiles for the same data?</summary>
 
-**Quartiles** split sorted data into four parts that each contain about 25% of the observations:
-
-- $Q_1$ is the 25th percentile,
-- $Q_2$ is the median (50th percentile),
-- $Q_3$ is the 75th percentile.
-
-Software and textbooks use slightly different interpolation rules. The notes place the $P$-th percentile at position $1 + (n-1)P/100$ in the sorted data.
+There are at least nine conventions for the gaps between the sorted values. The default of NumPy and R takes the position $1 + (n-1)p$ in the sorted list. For the ten deliveries the 90th percentile is 41.5 with it and 53.5 with another common one. For large samples the differences vanish.
 
 </details>
 
 <details>
-<summary>What is the interquartile range (IQR)?</summary>
+<summary>What is the interquartile range?</summary>
 
-The **interquartile range** is the spread of the middle 50% of the data:
-
-$$\text{IQR} = Q_3 - Q_1$$
-
-Because it ignores the lowest and highest 25% of values, it is resistant to outliers. It is the basis of the $1.5 \times \text{IQR}$ outlier rule used in box plots.
+The distance between the quartiles, $Q_3 - Q_1$, so the width of the middle half of the data. For the deliveries it is $33.25 - 23.25 = 10$ minutes, and it would still be 10 if the largest value were 550.
 
 </details>
 
 ## Z-scores
 
 <details>
-<summary>What is a Z-score?</summary>
+<summary>What is a z-score?</summary>
 
-A **Z-score** tells you how many standard deviations a value lies from the mean:
-
-$$Z = \frac{X - \mu}{\sigma}$$
-
-where $X$ is the value, $\mu$ is the mean and $\sigma$ is the standard deviation. For example, a score of 85 when the mean is 70 and the SD is 10 has $Z = 1.5$. Standardised values have mean 0 and SD 1.
+The distance of a value from the mean in standard deviations, $z = (x - \mu)/\sigma$. A score of 85 in a group with mean 70 and standard deviation 10 has $z = 1.5$. The sign shows the side.
 
 </details>
 
 <details>
-<summary>Why are Z-scores useful?</summary>
+<summary>What does standardizing do to the shape of a distribution?</summary>
 
-Z-scores put values on a common, unit-free scale, so you can compare observations from distributions with different means and standard deviations. For example, you can compare exam scores across subjects. If the data are approximately normal, Z-scores can also be converted into percentiles with the standard normal table.
+Nothing. The z-scores have mean 0 and standard deviation 1, but a skewed distribution stays skewed. So a z-score may be turned into a share with the normal table only if the data are roughly normal.
 
 </details>
 
 <details>
-<summary>What does a positive or negative Z-score indicate?</summary>
+<summary>Why can "more than 3 standard deviations from the mean" never flag a value in a sample of ten?</summary>
 
-A **positive Z-score** means the value is above the mean, and a **negative Z-score** means it is below the mean. A Z-score of 0 means the value equals the mean. The magnitude gives the distance in standard deviations, so $Z = -2$ is two SDs below the mean.
+A wild value inflates the standard deviation by which it is measured. In a sample of $n$ values no z-score exceeds $(n-1)/\sqrt{n}$, which is 2.85 for $n = 10$. Rules based on the median or on the quartiles do not have this problem.
 
 </details>
 
 ## Outliers
 
 <details>
-<summary>What is an outlier?</summary>
+<summary>What is the boxplot rule for outliers?</summary>
 
-An **outlier** is an observation that lies unusually far from the bulk of the data. Outliers can come from measurement or recording errors, from a different population, or from genuine rare events. They can strongly affect the mean, standard deviation, range and regression fits.
-
-</details>
-
-<details>
-<summary>How do you identify outliers?</summary>
-
-Common rules of thumb are:
-
-- **IQR rule**: values below $Q_1 - 1.5 \times \text{IQR}$ or above $Q_3 + 1.5 \times \text{IQR}$ are flagged as potential outliers.
-- **Z-score rule**: values with $|Z| > 3$ are flagged, which works best for roughly normal data.
-
-Plots such as box plots and scatter plots help too. A flagged point should be investigated, not automatically deleted.
+Flag everything below $Q_1 - 1.5 \cdot \text{IQR}$ or above $Q_3 + 1.5 \cdot \text{IQR}$. For the deliveries the upper fence is $33.25 + 15 = 48.25$, so the 55 is flagged.
 
 </details>
 
 <details>
-<summary>What is the impact of outliers on data analysis?</summary>
+<summary>What should you do with a value that an outlier rule has flagged?</summary>
 
-Outliers can distort non-resistant statistics: they pull the mean towards themselves, inflate the standard deviation and range, and can change a regression line substantially. Resistant measures such as the median and IQR are much less affected. Investigate each outlier: correct genuine errors, but keep real extreme values and consider robust methods.
+Look at it. Correct it if it is a mistake, and keep it if it is real, because rare events belong to the data. Even in a perfect normal distribution 0.7% of the values lie outside the boxplot fences. If you leave a value out, say so and show both results.
 
 </details>
 
 ## Graphical Summaries
 
 <details>
-<summary>What is a bar chart?</summary>
-
-A **bar chart** displays categorical data. Each category gets a separate bar whose length shows its count or proportion. The bars are separated by gaps, and the order of the categories can be changed without losing information. Bar charts are useful for comparing groups.
-
-</details>
-
-<details>
-<summary>What is a box plot?</summary>
-
-A **box plot** (box-and-whisker plot) summarises a numerical distribution:
-
-- the box runs from $Q_1$ to $Q_3$, with a line at the median,
-- the whiskers extend to the most extreme observations within $1.5 \times \text{IQR}$ of the quartiles,
-- points beyond the whiskers are plotted individually as potential outliers.
-
-Box plots make it easy to compare the centre, spread and skew of several groups side by side.
-
-</details>
-
-<details>
 <summary>How does a histogram differ from a bar chart?</summary>
 
-A **histogram** shows the distribution of a numerical variable. Its bars cover adjacent intervals of the number line, so they touch, and the bin order is fixed. A **bar chart** shows counts for categories. Its bars are separate and can be reordered. In a histogram the area of a bar represents frequency, so the bin width matters.
+A histogram shows a numerical variable: its bars cover neighbouring intervals, touch each other and cannot be reordered. A bar chart shows counts for separate categories. In a histogram with unequal classes the area of a bar, not its height, stands for the count.
+
+</details>
+
+<details>
+<summary>What does a boxplot show?</summary>
+
+The box reaches from the first to the third quartile, with a line at the median. The whiskers end at the last values within 1.5 IQR of the box, and values beyond are drawn as points. It is good for comparing many groups, but it hides whether a distribution has two humps.
+
+</details>
+
+<details>
+<summary>What should you draw for two numerical variables?</summary>
+
+A scatter plot, with one variable on each axis. It shows direction, shape and strength of the connection and also single points far away from the others, which a correlation coefficient hides.
 
 </details>

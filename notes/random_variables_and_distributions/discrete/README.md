@@ -1,22 +1,16 @@
 # Discrete Distributions
 
-A discrete distribution assigns positive probability masses to a finite or countably infinite set of possible values. The families here model integer counts, but their experiment structures differ. State what is fixed in advance, what ends the experiment, and what the recorded number counts before choosing a formula.
+Distributions for things that are counted. Which one fits depends on what is fixed in advance, and on what is counted.
 
-| Modeling question | Distribution | Variable used in these notes |
-|---|---|---|
-| How many successes occur in $n$ independent trials with a common success probability? | [Binomial](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/discrete/binomial_distribution.md) | Success count from 0 through $n$ |
-| How many trials are needed for the first success? | [Geometric](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/discrete/geometric_distribution.md) | Total trials, starting at 1 |
-| How many trials are needed for the $r$-th success? | [Negative binomial](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/discrete/negative_binomial_distribution.md) | Total trials, starting at $r$ |
-| How many events occur in a specified exposure under a constant-rate Poisson process? | [Poisson](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/discrete/poisson_distribution.md) | Event count, starting at 0 |
+| You ask | Fixed in advance | Distribution | The value is |
+|---|---|---|---|
+| How many of the $n$ attempts succeed? | the number of attempts | [Binomial](binomial_distribution.md) | the number of successes, 0 to $n$ |
+| When does the first success come? | one success | [Geometric](geometric_distribution.md) | the number of that attempt, from 1 |
+| How many failures come before the $r$-th success? | $r$ successes | [Negative binomial](negative_binomial_distribution.md) | the number of failures, from 0 |
+| How many events happen in an hour, on a page, in a square kilometre? | the hour, the page, the area | [Poisson](poisson_distribution.md) | the number of events, from 0 |
 
-## Connections between the models
+They are related. The number of failures before the first success is the negative binomial distribution with $r=1$, and it is one less than the geometric distribution as it is defined here. With many attempts and a small chance in each, the binomial distribution comes close to the Poisson distribution with $\lambda=np$.
 
-Geometric waiting is the $r=1$ negative binomial case. Waiting for $r$ successes adds $r$ independent first-success waits under the Bernoulli assumptions. A Poisson distribution instead arises as a limit of binomial counts when trials become numerous and individually rare while $np$ stays fixed.
+"More than 3" does not contain the 3, "at least 3" does. For counts this changes the answer, so read the question twice.
 
-“Success” is only a label. A defect can be counted as a success without changing the experimental structure. Relabeling the event changes its probability from $p$ to $1-p$, so the parameter must change with the label.
-
-## Counts, thresholds, and conventions
-
-“More than 3” excludes the count 3, whereas “at least 3” includes it. A CDF difference must respect this endpoint mass. Likewise, software that counts failures before a success uses a shifted variable: subtract 1 from a geometric total-trial wait, or $r$ from a negative binomial total-trial wait. Shifting changes the mean and event thresholds but leaves variance unchanged.
-
-For Poisson counts, the parameter is the expected count over the stated exposure. If an arrival rate is given per hour, multiply it by the number of hours before calculating the count probabilities.
+Back to [all distributions](../README.md).

@@ -289,7 +289,7 @@ $$\mathrm{SSE}(j)=\sum_{t\le j}(x_t-\bar x_{1:j})^2+\sum_{t>j}(x_t-\bar x_{j+1:n
 
 The estimate is $\hat\tau=\arg\min_j \mathrm{SSE}(j)$; under Gaussian noise this is the maximum-likelihood change point.
 Worked example: $x=\{1,2,1,4,5,4\}$. A single mean (2.833) gives $\mathrm{SSE}=14.83$; splitting after $j=3$ gives means 1.333
-and 4.333 and $\mathrm{SSE}=0.667+0.667=1.33$ - a 91 % reduction. The SSE-versus-$j$ curve is V-shaped, and its depth tells you
+and 4.333 and $\mathrm{SSE}=0.667+0.667=1.33$ - a 91 % reduction. The curve of SSE against $j$ is V-shaped, and its depth tells you
 how convincing the change is. Always keep a few points at each end (here 10) since a split near the edge fits one mean to a handful of
 values.
 

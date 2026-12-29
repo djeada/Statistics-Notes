@@ -31,7 +31,7 @@ Work in a spreadsheet (import `data.csv`), then compare with `solution.xlsx`.
 4. The fault readings form consecutive episodes. How many episodes are detected (at least one alarm), and what is the mean detection delay
    (faulty hours before the first alarm)?
 5. How many false alarms are there in the month and what is the average spacing between them (ARL0, in hours)?
-6. Build a table over thresholds $0, 0.5, 0.75, \dots, 6$ and $99$. Which threshold maximises F1? Which is the largest threshold that still gives recall $\ge 80\%$, and what is the FPR there?
+6. Build a table over thresholds $0, 0.5, 0.75, \dots, 6$ and $99$. Which threshold maximises F1? Which is the largest threshold that still gives recall $\ge 80$%, and what is the FPR there?
 7. Estimate the area under the ROC curve with the trapezoid rule over your table.
 8. Add a cost column ($10\times FN + 1\times FP$). Which threshold is cheapest, and by how much does it beat $T=3$?
 9. Suppose next month only 0.5 % of readings are faulty but the detector's recall and FPR at $T=3$ stay the same. What is the precision?

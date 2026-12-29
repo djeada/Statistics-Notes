@@ -276,15 +276,15 @@ n \approx \frac{(z_{1-\alpha/2} + z_{1-\beta})^2\,\bigl[p_A(1-p_A) + p_B(1-p_B)\
 \text{MDE} \approx (z_{1-\alpha/2} + z_{1-\beta})\sqrt{p(1-p)\,(1/n_A + 1/n_B)}.
 $$
 
-Example: to detect $5\% \to 6\%$ at $\alpha = 0.05$, power $0.80$ you need about **8155 visitors per arm** ($z$-values 1.960 and 0.842).
+Example: to detect an increase from 5% to 6% at $\alpha = 0.05$, power $0.80$ you need about **8155 visitors per arm** ($z$-values 1.960 and 0.842).
 Since $n \propto 1/\delta^2$, detecting half the lift costs four times the traffic. Fix the **practically important effect** before the test, and size the test for it;
 then a non-significant result means "no effect as large as $\delta$", not "no effect".
 
 ## Peeking
 
 The p-value is valid for **one** analysis at the planned sample size. If you re-run the test every day and stop at the first $p < 0.05$, you give the random
-walk of the cumulative $z$ many chances to cross $\pm 1.96$. In a simulation of 20 000 A/A tests (no true difference; 28 daily
-looks of 1500 visitors per arm, base rate 4 %), $27.9\%$ declared a "winner" at some look; with 10 looks $21.4\%$, with 5 looks $16.3\%$, and with a single look $4.9\%$.
+walk of the cumulative $z$ many chances to cross $\pm 1.96$. In a simulation of 400,000 A/A tests (no true difference; 28 days
+with 1500 visitors per arm, base rate 4%), daily looks declared a "winner" at some point in 27.4% of the tests. With 10 equally spaced looks it was 19.3%, with 5 looks 14.1%, and with a single look at the end 5.0%.
 Remedies: fix the sample size and the stopping date in advance; or use a sequential design (alpha-spending, always-valid p-values).
 
 ## Assumptions and pitfalls

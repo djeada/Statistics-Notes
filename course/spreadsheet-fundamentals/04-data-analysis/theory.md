@@ -35,7 +35,7 @@ formulas and do not hide rows, but you list the categories yourself.
 3. **Look for "(blank)" and typos**: `North` and `north ` form two rows; clean the key first (lesson 5).
 4. **Percent of total** after a total: shares sum to 100 %.
 
-**Worked example.** If January Furniture revenue is 9 800 and June is 5 900, the change is $5\,900/9\,800 - 1 = -39.8\%$: always
+**Worked example.** If January Furniture revenue is 9 800 and June is 5 900, the change is $5{,}900/9{,}800 - 1 = -39.8$%: always
 express a trend relative to its starting point. A change of "-3 900" is not comparable across categories of different size.
 
 ## Charts: pick the form for the question
