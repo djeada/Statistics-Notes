@@ -10,11 +10,11 @@ that has changed. This lesson shows how to build the model correctly and how to 
 
 ## The model
 
-For observation $t = 1,\dots,n$ with weekday $w(t) \in \{\text{Mon},\dots,\text{Sun}\}$ and month $m(t)$:
+For observation $t = 1,\dots,n$ with weekday $w(t) \in \lbrace \text{Mon},\dots,\text{Sun}\rbrace$ and month $m(t)$:
 
-$$
+```math
 y_t = \beta_0 + \beta_1 t + \sum_{j=2}^{7} \gamma_j\,\mathbb{1}[w(t)=j] + \sum_{k=2}^{12} \delta_k\,\mathbb{1}[m(t)=k] + \varepsilon_t .
-$$
+```
 
 - $\beta_1$ is the **trend**: expected change in orders per day, per day.
 - $\gamma_j$ is the weekday $j$ level **relative to Monday** (the omitted *base* category); $\delta_k$ is month $k$ relative to
@@ -39,7 +39,7 @@ future values of drivers (lesson 13).
 Orders $y = (112,118,121,119,126,104,101,129,135,136)$ for $t=1..10$, day 1 is a Monday; $W_t=1$ on Saturday/Sunday ($t=6,7$).
 
 - Trend only, $y = a + bt$: $a = 110.13$, $b = 1.812$, $R^2 = 0.21$. The weekend dip hides the trend.
-- Trend + weekend dummy: $\hat y_t = 111.80 + 2.419\,t - 25.02\,W_t$, $R^2 = 0.967$, residual SE $= 2.46$.
+- Trend + weekend dummy: $\hat y_t = 111.80 + 2.419\thinspace t - 25.02\thinspace W_t$, $R^2 = 0.967$, residual SE $= 2.46$.
 - Forecasts: $t=11$ (Thursday): $111.80 + 2.419\cdot 11 = 138.41$; $t=13$ (Saturday): $111.80 + 2.419\cdot 13 - 25.02 = 118.22$.
 
 Adding one dummy raised $R^2$ from 0.21 to 0.97 and also *corrected the trend* from 1.81 to 2.42 orders/day: a seasonal pattern

@@ -1,5 +1,3 @@
-# Probability Scripts
+# Probability: Scripts
 
-Runnable examples for the **Probability** curriculum unit. See [`notes/probability`](../../notes/probability/README.md).
-
-The examples emphasize probability calculations and Bayes' theorem. Random variables and named distributions live in the next implementation unit rather than being mixed into this folder.
+Each script belongs to the note of the same name in [`notes/probability/`](../../notes/probability/README.md). It holds the data, prints the numbers that the note quotes, and draws its figures into [`assets/probability/`](../../assets/probability/).

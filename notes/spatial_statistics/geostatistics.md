@@ -1,1247 +1,203 @@
 # Geostatistics
 
-Geostatistics is used when observations are tied to locations and nearby values may be more similar than distant values. Typical examples are:
+A farmer has 60 soil samples from a field of 1000 by 800 m, each analysed for phosphorus. How much phosphorus is there *between* the samples?
 
-- soil nutrient concentration measured at sampling points;
-- groundwater elevation measured in wells;
-- rainfall measured at weather stations;
-- temperature measured across a region;
-- pollutant concentration measured at monitoring sites.
+![Map of 60 sampling sites colored by phosphorus; low values gather at the western edge, high ones in the north-east and around the middle left](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/spatial_statistics/geostatistics_samples.svg)
 
-The central problem is that we usually observe a variable at only a limited set of coordinates, yet we want to understand the spatial process between them. This chapter develops the ideas needed before kriging. The goal is to understand what spatial dependence means, how the semivariogram measures it, why its parameters matter, and what can go wrong when the assumptions do not fit the data.
+The map gives some hope. Samples close to each other tend to have similar values, and the low ones gather at the western edge. If a sample tells us something about the soil ten steps away, it should tell us a little about the soil a hundred steps away, and perhaps nothing about the far end of the field. Geostatistics turns this into numbers. This note asks how alike two places are at a given distance. The [note on kriging](https://github.com/djeada/Statistics-Notes/blob/main/notes/spatial_statistics/kriging.md) uses the answer to fill in the map.
 
-## How One Observed Map Can Inform a Random-Field Model
+The data are made up. We chose the values of five samples and let the computer draw the other 55 from a model with known parameters. So at the end we can check what 60 samples are able to reveal.
 
-At a sampled site, the observed number is fixed after measurement. The random-field model describes the distribution of possible measurements at that site and their joint relationship with measurements elsewhere. The dataset supplies one realization, rather than hundreds of independent repetitions of the same map.
+## Many places, one map
 
-Suppose five pairs of wells are each separated by approximately 100 m. We cannot estimate a separate covariance for each pair from one pair of observed values. A stationary model pools them by asserting that comparable separation vectors have comparable covariance. Isotropy adds the assertion that direction can be ignored. Pooling is what makes the empirical variogram informative, and the assumptions explain what that pooling is estimating.
+Let $Z(s)$ be the phosphorus content at the place $s$, in mg per kg of soil. We treat it as a random variable, one for every place in the field, and call the whole collection a *random field*. That does not mean that the soil is rolling dice. It expresses what we do not know about places where nobody has dug.
 
-The distinction between a mean and a residual matters at this stage. If the west of a region has a systematically lower mean than the east, differences between distant points include that geographic contrast. Treating those differences as draws from one constant-mean covariance model can produce a long apparent range. A residual model instead asks how values fluctuate together after the mean structure has been specified.
+Here we meet a difficulty that ordinary samples do not have. To estimate how $Z(s)$ and $Z(t)$ vary together, we would like to see many fields. We have one. Suppose five pairs of samples lie 100 m apart. Each pair is a single observation of its own two places. They become five observations of the same thing only if we *assume* that the relation between two places depends on the step between them and not on where they are.
 
-Observation support enters the model too. For instrument readings $Y_i=Z(s_i)+\epsilon_i$ with independent error variance $\tau^2$, the covariance between distinct readings is supplied by the field, while each reading's variance contains an additional $\tau^2$. For block averages, covariance is averaged over both blocks. Thus the empirical differences concern the recorded observations and their support; interpreting them as differences of an error-free point field requires an observation model.
-
-The numerical development below begins with covariance and increment variance, then shows what an empirical variogram actually estimates. A fitted curve becomes useful for prediction only when it defines valid variances for the linear combinations used by kriging.
-
-## The spatial random field
-
-A geostatistical variable is written as $\{Z(s): s\in D\}$, where:
-
-- $s$ is a spatial location;
-- $D$ is the spatial study region;
-- $Z(s)$ is the value of the variable at location $s$.
-
-If locations are two-dimensional, we can write
+This assumption is called *stationarity*. In its usual form, second-order stationarity, it says that the mean is the same everywhere, and that the covariance depends only on the step $h$:
 
 $$
-s=(x,y).
+E[Z(s)]=\mu,\qquad \mathrm{Cov}[Z(s),Z(s+h)]=C(h) .
 $$
 
-For example,
+If the direction of the step does not matter either, the field is *isotropic* and $h$ is just a distance. Both are decisions of ours, not properties of nature. A slope, a riverbank or an old field boundary can break them. We come back to that below.
+
+## From pairs to a curve
+
+How different are two samples 100 m apart? Take the five samples A to E in the corner of the map, with coordinates in units of 100 m.
+
+| Sample | Place | Phosphorus (mg/kg) |
+|---|---|---:|
+| A | (0, 0) | 10 |
+| B | (1, 0) | 12 |
+| C | (0, 1) | 11 |
+| D | (1, 1) | 14 |
+| E | (2, 0) | 13 |
+
+Five pairs have the distance 1: AB, AC, BD, BE and CD. Their differences are $-2,-1,-2,-1,-3$. We square them so that signs do not cancel, take the mean, and halve it:
 
 $$
-Z(3,7)=18.4
+\hat\gamma(1)=\frac12\cdot\frac{4+1+4+1+9}{5}=1.9 .
 $$
 
-might mean that the measured nitrate concentration at coordinate $(3,7)$ is $18.4$ mg/L.
-
-### What is being modeled?
-
-The notation $Z(s)$ does not mean that the observed map is random in the everyday sense. Instead, it represents uncertainty about possible values, including values at locations we did not sample. The observed dataset is treated as one realization of an underlying spatial process. Suppose five observations are:
-
-| Point | $x$ | $y$ | Observed value $Z(s)$ |
-|---|---:|---:|---:|
-| A | 0 | 0 | 10 |
-| B | 1 | 0 | 12 |
-| C | 0 | 1 | 11 |
-| D | 1 | 1 | 14 |
-| E | 2 | 0 | 13 |
-
-The data give the field value at five locations, but not at an unsampled location such as $(0.7,0.4)$. Geostatistics uses the observed spatial pattern to quantify dependence and make predictions at unsampled locations.
-
-![Sampled spatial field](https://raw.githubusercontent.com/djeada/Statistics-Notes/refs/heads/main/assets/spatial_statistics/geostatistics/01_spatial_samples.png)
-
-#### Why this matters
-
-Many non-spatial methods assume observations are independent. Spatial data often violate that assumption. If two groundwater wells are only 20 m apart, their measurements may contain overlapping information. If two wells are 100 km apart, their measurements may be much less related.
-
-Geostatistics makes that dependence explicit.
-## Large-scale mean and small-scale residual variation
-
-A useful decomposition is
+This is the *empirical semivariance* at the distance 1. In general, with $N(h)$ for the set of pairs at the distance $h$ and $|N(h)|$ for their number,
 
 $$
-Z(s)=m(s)+\varepsilon(s),
+\hat\gamma(h)=\frac{1}{2|N(h)|}\sum_{(i,j)\in N(h)}\bigl(z_i-z_j\bigr)^2 .
 $$
 
-where
-
-- $m(s)$ is the large-scale mean or trend;
-- $\varepsilon(s)$ is the residual spatial variation around that trend.
-
-This separation is fundamental in geostatistics.
-
-### What is being calculated?
-
-We are separating the observed value into two pieces:
-
-$$
-\text{observed value} = \text{systematic spatial pattern} + \text{remaining local variation}.
-$$
-
-The residual is therefore
-
-$$
-\varepsilon(s)=Z(s)-m(s).
-$$
-
-### Why calculate residuals?
-
-A trend can make distant locations appear spatially dependent even when little dependence remains after the trend is removed. Consider three observations along a straight line:
-
-| $x$ | Observed $Z(x)$ |
-|---:|---:|
-| 0 | 10 |
-| 1 | 13 |
-| 2 | 16 |
-
-The observations increase by 3 units for each 1-unit increase in $x$. If we incorrectly assume a constant mean, the sample mean is
-
-$$
-\bar Z=\frac{10+13+16}{3}=13.
-$$
-
-The deviations from that constant mean are
-
-$$
-10-13=-3,\qquad 13-13=0,\qquad 16-13=3.
-$$
-
-These deviations have a strong spatial pattern: low on the left and high on the right. But suppose the actual mean trend is
-
-$$
-m(x)=10+3x.
-$$
-
-Then
-
-$$
-m(0)=10,\qquad m(1)=13,\qquad m(2)=16,
-$$
-
-so the residuals are
-
-$$
-\varepsilon(0)=10-10=0,
-$$
-
-$$
-\varepsilon(1)=13-13=0,
-$$
-
-$$
-\varepsilon(2)=16-16=0.
-$$
-
-In this example, the apparent spatial structure is entirely explained by the mean trend.
-
-![Trend and residual idea](https://raw.githubusercontent.com/djeada/Statistics-Notes/refs/heads/main/assets/spatial_statistics/geostatistics/02_trend_and_residuals.png)
-
-#### Main lesson
-
-Before interpreting a variogram, ask whether a trend should first be modeled. Otherwise, the variogram may mix two different sources of variation:
-
-1. large-scale change in the mean;
-2. local spatial dependence around the mean.
-
-That often produces an inflated apparent range or sill.
-
-## Second-order stationarity
-
-A common geostatistical assumption is **second-order stationarity**. It requires two things. First, the expected value is constant:
-
-$$
-E[Z(s)]=\mu.
-$$
-
-Second, covariance depends only on the separation between locations:
-
-$$
-\mathrm{Cov}[Z(s),Z(s+h)] = C(h).
-$$
-
-Here $h$ is a spatial lag vector. If
-
-$$
-s_1=(2,4)
-$$
-
-and
-
-$$
-s_2=(5,8),
-$$
-
-then
-
-$$
-h=s_2-s_1=(3,4).
-$$
-
-Its Euclidean distance is
-
-$$
-\|h\| = \sqrt{3^2+4^2} = 5.
-$$
-
-### What is covariance calculating?
-
-Covariance measures how two values vary together relative to their mean. Positive covariance means that when one location is above the mean, the other also tends to be above the mean. A typical spatial covariance function decreases with distance. For example, suppose
-
-$$
-C(h)=4e^{-\|h\|/10}.
-$$
-
-At zero separation,
-
-$$
-C(0)=4e^0=4.
-$$
-
-At a distance of 10 units,
-
-$$
-C(10) = 4e^{-1} \approx 1.472.
-$$
-
-At a distance of 30 units,
-
-$$
-C(30) = 4e^{-3} \approx 0.199.
-$$
-
-So the model says that locations 30 units apart share much less spatial dependence than locations 10 units apart.
-
-### Why stationarity matters
-
-Stationarity allows us to combine information from many pairs of locations. If two pairs of observations have the same separation, a stationary model assigns them the same covariance structure even when they occur in different parts of the map. For example, under stationarity:
-
-- a pair 5 km apart in the west of the study area;
-- a pair 5 km apart in the east of the study area;
-
-are assumed to have the same covariance, provided their lag direction is also treated the same way. This assumption makes estimation possible from a limited number of samples.
-
-#### Important warning
-
-Stationarity is a modeling assumption, not a universal property of nature. Strong trends, boundaries, land-use changes, coastlines, geological contacts, or different ecological zones can violate it.
-
-## Isotropy
-
-A stationary spatial model is **isotropic** if dependence depends only on distance, not direction. Then
-
-$$
-C(h)=C(\|h\|).
-$$
-
-For an isotropic model, a pair of points 10 km apart east-west has the same covariance as a pair 10 km apart north-south. This assumption is convenient, but it may be unrealistic. Examples where direction may matter include:
-
-- wind-driven air pollution;
-- groundwater flow;
-- river-valley systems;
-- geological strata;
-- ocean currents.
-
-We return to directional dependence in the anisotropy section.
-## Intrinsic stationarity and the semivariogram
-
-Geostatistics often uses a weaker assumption called **intrinsic stationarity**. Instead of requiring a covariance function for the field itself, intrinsic stationarity focuses on increments:
-
-$$
-Z(s+h)-Z(s).
-$$
-
-For the constant-mean formulation used here, intrinsic stationarity assumes $E[Z(s+h)-Z(s)]=0$ and finite increment variance that depends on $h$ rather than on the starting location $s$. It does not require a finite, stationary marginal variance for the field itself. The zero-mean increment condition makes the increment variance equal its second raw moment; without it, average squared differences also include the squared change in mean.
-
-The semivariogram is defined as:
-
-$$
-\gamma(h) = \frac{1}{2} \mathrm{Var}[Z(s+h)-Z(s)].
-$$
-
-### What is the semivariogram calculating?
-
-The semivariogram measures how dissimilar two observations tend to be as their separation changes. A small semivariogram value means:
-
-> points separated by this distance tend to have similar values.
-
-A large semivariogram value means:
-
-> points separated by this distance tend to have more different values.
-
-The factor $1/2$ is part of the standard definition and gives the semivariogram a direct relationship with covariance. Under second-order stationarity,
-
-$$
-\gamma(h)=C(0)-C(h).
-$$
-
-Because $C(0)$ is the variance at a location, the relationship says:
-
-> semivariance increases when covariance decreases.
-
-Expanding the increment variance under second-order stationarity gives $C(0)+C(0)-2C(h)$. Multiplying by one half gives $\gamma(h)=C(0)-C(h)$. For a field $Z(s)=m(s)+\varepsilon(s)$ with zero-mean stationary residuals, the corresponding expected squared difference is
-
-```math
-\frac12E[(Z(s+h)-Z(s))^2]
-=\gamma_\varepsilon(h)+\frac12[m(s+h)-m(s)]^2.
+The three pairs along diagonals, AD, BC and DE, have the squared differences 16, 1 and 1, so $\hat\gamma(\sqrt2)=18/6=3.0$.
+
+```python
+import numpy as np
+from scipy.spatial.distance import pdist
+
+sites = np.array([[0, 0], [1, 0], [0, 1], [1, 1], [2, 0]])
+values = np.array([[10], [12], [11], [14], [13]])
+h, half = pdist(sites), pdist(values, "sqeuclidean") / 2
+print(half[h == 1].mean(), half[np.isclose(h, 2**0.5)].mean())   # 1.9 3.0
 ```
 
-The additional nonnegative term explains directly why a trend inflates an empirical variogram based on raw observations. Removing a fitted trend also introduces estimation effects, so the resulting residual differences are estimates rather than observations of a known residual field.
+Why the half? The quantity being estimated is the *semivariogram*
 
-### Numerical covariance-to-variogram example
-
-Using
-
-$$
-C(h)=4e^{-\|h\|/10},
-$$
-
-we have
-
-$$
-C(0)=4.
-$$
-
-At distance 10,
-
-$$
-C(10)\approx1.472.
-$$
-
-Therefore
-
-$$
-\gamma(10) = C(0)-C(10) = 4-1.472 =  2.528.
-$$
-
-At distance 30,
-
-$$
-C(30)\approx0.199,
-$$
-
-so
-
-$$
-\gamma(30) = 4-0.199 = 3.801.
-$$
-
-The greater separation has a larger semivariance because the values are less strongly related.
-
-![Covariance and semivariogram](https://raw.githubusercontent.com/djeada/Statistics-Notes/refs/heads/main/assets/spatial_statistics/geostatistics/03_covariance_and_variogram.png)
-
-### Intrinsic Stationarity Can Hold Without a Constant Field Variance
-
-A one-dimensional spatial random walk illustrates the distinction. Let $U_1,U_2,\ldots$ be independent steps with mean zero and variance $\sigma_U^2$, and define $Z_k=U_1+\cdots+U_k$. The index $k$ can represent consecutive sites along a transect.
-
-The marginal variance is $\mathrm{Var}(Z_k)=k\sigma_U^2$, which depends on position. There is no common finite $C(0)$ for a second-order stationary model of these values. However, an increment across $h$ sites is a sum of $h$ independent steps, so
-
-$$
-E[Z_{k+h}-Z_k]=0,
-\qquad
-\mathrm{Var}(Z_{k+h}-Z_k)=h\sigma_U^2.
-$$
-
-The semivariogram is therefore $\gamma(h)=|h|\sigma_U^2/2$ on integer lags. It increases without approaching a sill. This is a valid increment model, not a covariance curve that failed to level off because too few bins were plotted.
-
-The example shows why a sill is a feature of a chosen bounded stationary model, not part of the definition of every semivariogram. It also explains why $C(0)-C(h)$ should be used only when the corresponding stationary covariance exists. An unbounded empirical variogram could reflect such increment behavior, a deterministic trend, or insufficient spatial extent to observe a plateau; the curve alone does not decide between those explanations.
-
-## The empirical semivariogram
-
-With real data, the true semivariogram is unknown, so we estimate it from observed pairs. For a lag bin around distance $h$,
-
-$$
-\hat{\gamma}(h) = \frac{1}{2|N(h)|} \sum_{(i,j)\in N(h)} \left[Z(s_i)-Z(s_j)\right]^2,
-$$
-
-where
-
-- $N(h)$ is the set of observation pairs assigned to the lag bin;
-- $|N(h)|$ is the number of pairs in that bin;
-- $Z(s_i)-Z(s_j)$ is the difference between the two observed values.
-
-### What is being calculated?
-
-For every pair in a distance bin:
-
-1. subtract the two observed values;
-2. square the difference;
-3. add all squared differences;
-4. divide by the number of pairs;
-5. divide by 2.
-
-The empirical semivariogram is therefore half the average squared difference between observations separated by approximately the same distance.
-
-### Fully worked empirical semivariogram example
-
-Use the five-point dataset:
-
-| Point | Coordinate | Value |
-|---|---|---:|
-| A | $(0,0)$ | 10 |
-| B | $(1,0)$ | 12 |
-| C | $(0,1)$ | 11 |
-| D | $(1,1)$ | 14 |
-| E | $(2,0)$ | 13 |
-
-We will calculate the empirical semivariance for pairs exactly 1 unit apart.
-
-#### Find pairs separated by distance 1
-
-The relevant pairs are:
-
-- A-B
-- A-C
-- B-D
-- B-E
-- C-D
-
-Therefore
-
-$$
-|N(1)|=5.
-$$
-
-#### Calculate each value difference and square it
-
-##### Pair A-B
-
-$$
-Z(A)-Z(B)=10-12=-2.
-$$
-
-Squared difference:
-
-$$
-(-2)^2=4.
-$$
-
-##### Pair A-C
-
-$$
-10-11=-1,
-$$
-
-so
-
-$$
-(-1)^2=1.
-$$
-
-##### Pair B-D
-
-$$
-12-14=-2,
-$$
-
-so
-
-$$
-(-2)^2=4.
-$$
-
-##### Pair B-E
-
-$$
-12-13=-1,
-$$
-
-so
-
-$$
-(-1)^2=1.
-$$
-
-##### Pair C-D
-
-$$
-11-14=-3,
-$$
-
-so
-
-$$
-(-3)^2=9.
-$$
-
-#### Add the squared differences
-
-$$
-4+1+4+1+9=19.
-$$
-
-#### Divide by $2|N(h)|$
-
-Because
-
-$$
-|N(1)|=5,
-$$
-
-we obtain
-
-$$
-\hat{\gamma}(1) = \frac{19}{2(5)} = \frac{19}{10} = 1.9.
-$$
-
-So the empirical semivariance at distance 1 is
-
-$$
-\boxed{\hat{\gamma}(1)=1.9}.
-$$
-
-#### What does 1.9 mean?
-
-It is not a distance and it is not a correlation. It is half the mean squared difference for pairs approximately 1 unit apart. The mean squared difference is
-
-$$
-\frac{19}{5}=3.8,
-$$
-
-and half of that is
-
-$$
-\frac{3.8}{2}=1.9.
-$$
-
-If a later distance bin had a semivariance of 6, that would indicate substantially greater dissimilarity at that larger separation.
-
-### Why lag bins are needed
-
-In a real dataset, very few pairs have exactly the same distance. For example, observed pair distances might be
-
-$$
-4.8,\ 5.1,\ 5.3,\ 9.7,\ 10.2,\ 10.5,\ldots
-$$
-
-Instead of estimating a separate semivariance for each exact distance, we group similar distances into bins. One possible set of bins is:
-
-- 0 to 5 m;
-- 5 to 10 m;
-- 10 to 15 m;
-- 15 to 20 m.
-
-Each point on an empirical variogram summarizes all pairs in one bin.
-
-![Empirical semivariogram](https://raw.githubusercontent.com/djeada/Statistics-Notes/refs/heads/main/assets/spatial_statistics/geostatistics/04_empirical_variogram.png)
-
-#### Why pair count matters
-
-A lag bin based on 150 pairs is generally more stable than one based on 3 pairs. For that reason, pair counts should be shown or inspected when evaluating an empirical variogram. A noisy high-distance bin may simply have very few available pairs.
-
-#### Why empirical variogram points are not ordinary independent data
-
-A sampled observation can appear in many pairs. For example, observation A may contribute to A-B, A-C, A-D, and A-E. As a result, variogram points are not independent observations in the sense assumed by ordinary least squares. They also do not generally have equal sampling variance. For teaching examples, weighted least squares based on pair counts is common and intuitive. More advanced fitting can use likelihood-based methods or specialized variogram-weighting schemes.
-
-### Sampling Uncertainty in an Empirical Semivariance
-
-Suppose a particular lag has zero-mean Gaussian increment $D=Z(s_i)-Z(s_j)$ with variance $2\gamma$. A single pair contributes $V=D^2/2$. It has expectation $\gamma$, while the fourth moment of a zero-mean normal variable gives
-
-$$
-\mathrm{Var}(V)
-=\frac14\{3(2\gamma)^2-(2\gamma)^2\}
-=2\gamma^2.
-$$
-
-One squared difference is consequently very noisy. If $m$ independent pairs all had the same semivariance, their mean would have variance $2\gamma^2/m$, and its standard error relative to $\gamma$ would be $\sqrt{2/m}$. For only five independent pairs, that relative standard error is about 63%. The estimate 1.9 in the worked example should not be interpreted as a precise measurement of a true curve.
-
-Actual variogram pairs are usually dependent. Under a constant-mean Gaussian field, two pair contributions satisfy
-
-$$
-\mathrm{Cov}\left(\frac{D_{ij}^2}{2},\frac{D_{kl}^2}{2}\right)
-=\frac12\mathrm{Cov}(D_{ij},D_{kl})^2,
-$$
-
-where, with $C_{ab}=\mathrm{Cov}(Z(s_a),Z(s_b))$,
-
-$$
-\mathrm{Cov}(D_{ij},D_{kl})
-=C_{ik}-C_{il}-C_{jk}+C_{jl}.
-$$
-
-Pairs can share a site or be correlated through nearby sites. The variance of a bin average therefore includes cross-pair covariance terms as well as individual variances. A bin based on 400 pairs is not equivalent to 400 independent observations, and a single extreme site can influence many of those pairs simultaneously.
-
-For an initial weighted least-squares fit, one can minimize $\sum_b w_b[\hat\gamma_b-\bar\gamma_{\theta,b}]^2$ over valid model parameters $\theta$. Approximate weights proportional to $m_b/\gamma_{\theta,b}^2$ reflect the independent-pair variance calculation, but do not fully represent pair dependence. For a wide bin, $\bar\gamma_{\theta,b}$ can average the model over its actual pair distances rather than evaluate it only at a bin midpoint. Likelihood methods use the joint observation covariance directly, at the cost of additional distributional assumptions and computation.
-
-## Nugget, partial sill, and sill
-
-A widely used exponential semivariogram model is
-
-$$
-\gamma(h) = c_0 + c\left(1-e^{-\|h\|/a}\right), \qquad \|h\|>0,
-$$
-
-with
-
-$$
-\gamma(0)=0.
-$$
-
-The parameters are:
-
-- $c_0$: nugget;
-- $c$: partial sill;
-- $c_0+c$: sill;
-- $a$: spatial scale parameter.
-
-Suppose
-
-$$
-c_0=0.5,\qquad c=4.5,\qquad a=20.
-$$
-
-Then the asymptotic sill is
-
-$$
-c_0+c=0.5+4.5=5.
-$$
-
-### Nugget
-
-The nugget is the discontinuity immediately to the right of the origin. Here,
-
-$$
-c_0=0.5.
-$$
-
-It can represent:
-
-- measurement error;
-- spatial variation occurring at scales smaller than the sampling resolution;
-- both of the above.
-
-#### Why is $\gamma(0)=0$ even when there is a nugget?
-
-At exactly the same location,
-
-$$
-Z(s)-Z(s)=0,
-$$
-
-so the semivariance is zero by definition. With a nugget model, the theoretical variogram is 0 at exactly $h=0$ and approaches $c_0$ as the separation becomes arbitrarily small but positive. This discontinuity represents unresolved variability or measurement noise.
-
-Two separate instrument readings at the same coordinates are different indexed observations. If they have independent errors, their difference need not be zero even though their geographic separation is zero. The identity $Z(s)-Z(s)=0$ compares a variable with itself. To distinguish instrument error from microscale process variability, model the observation as a latent field plus a separate error indexed by the reading, and use replicate information if available.
-### Partial sill
-
-The partial sill is the portion of variance represented as spatially structured by the model. Here,
-
-$$
-c=4.5.
-$$
-
-The structured part begins near zero separation and grows toward 4.5 as distance increases.
-### Sill
-
-The sill is
-
-$$
-c_0+c.
-$$
-
-With the chosen values,
-
-$$
-c_0+c=5.0.
-$$
-
-At sufficiently large distances, the modeled spatial covariance approaches zero, so the semivariogram approaches the total variance level represented by the model.
-
-### Scale parameter and practical range
-
-For the exponential model, $a$ is a scale parameter, not a hard cutoff distance. The model approaches its sill asymptotically. Using
-
-$$
-a=20,
-$$
-
-at distance
-
-$$
-h=20,
-$$
-
-the semivariogram is
-
-$$
-\gamma(20) = 0.5 + 4.5(1-e^{-20/20}).
-$$
-
-Because
-
-$$
-e^{-1}\approx0.3679,
-$$
-
-we get
-
-$$
-\gamma(20) = 0.5+4.5(1-0.3679)
-$$
-
-$$
-=
-0.5+4.5(0.6321)
 $$
-
-$$
-\approx0.5+2.8445
-$$
-
-$$
-\approx3.3445.
-$$
-
-This is still below the sill of 5. At approximately
-
-$$
-h=3a=60,
-$$
-
-the structured component has reached about 95% of its asymptotic value because
-
-$$
-1-e^{-3}\approx0.9502.
-$$
-
-Thus, the exponential model's **practical range** is often taken as approximately $3a$. With $a=20$,
-
-$$
-\text{practical range}\approx60.
-$$
-
-### Replicate Readings Can Help Separate Instrument Error from Microscale Variation
-
-Write two readings at the same site as $Y_{i1}=Z(s_i)+\epsilon_{i1}$ and $Y_{i2}=Z(s_i)+\epsilon_{i2}$. Assume errors have mean zero, common variance $\tau^2$, and are independent of each other and the field. The difference removes the shared latent value:
-
-$$
-Y_{i1}-Y_{i2}=\epsilon_{i1}-\epsilon_{i2},
-\qquad
-\frac12E[(Y_{i1}-Y_{i2})^2]=\tau^2.
-$$
-
-For replicate pairs $(10,12)$, $(14,13)$, and $(8,9)$, the half-squared differences are $2$, $0.5$, and $0.5$. Their average is one, giving a simple estimate of measurement-error variance. Three pairs provide little precision, but the calculation identifies the quantity being estimated: variation between separate readings of the same latent site value.
-
-Differences between two nearby sites retain both instrument error and genuine field variation between those sites. Comparing replicate differences with short-distance spatial differences can therefore help separate the two sources. This requires replication close enough in time that the underlying field has not changed, along with a defensible error model. A systematic instrument offset or dependence between repeated errors can invalidate the simple calculation.
-
-The distinction changes prediction. For an error-free latent value, independent instrument noise should affect the observation covariance without being added to the latent target variance. For a new noisy reading, that future reading's noise belongs in its target variance. Calling both components “the nugget” without specifying the observation model leaves this choice unresolved.
-
-## Comparing common valid variogram models
-
-Several valid variogram model families are widely used. They differ mainly in how quickly spatial dependence changes near the origin and whether the sill is reached at a finite distance.
-
-![Variogram model comparison](https://raw.githubusercontent.com/djeada/Statistics-Notes/refs/heads/main/assets/spatial_statistics/geostatistics/05_variogram_models.png)
-
-### Exponential model
-
-$$
-\gamma(h) = c_0+c\left(1-e^{-\|h\|/a}\right).
-$$
-
-Characteristics:
-
-- rises relatively sharply near the origin;
-- approaches the sill gradually;
-- has no finite exact range;
-- useful for spatial processes that are not extremely smooth.
-
-### Gaussian model
-
-$$
-\gamma(h) = c_0+c\left(1-e^{-(\|h\|/a)^2}\right).
-$$
-
-Characteristics:
-
-- very flat near the origin;
-- implies a smoother spatial process than the exponential model;
-- approaches the sill asymptotically.
-
-A very flat variogram near the origin implies that process values at very close locations are highly similar.
-
-### Spherical model
-
-For
-
-$$
-0<\|h\|\le a,
-$$
-
-$$
-\gamma(h) = c_0+c \left[ \frac{3}{2}\frac{\|h\|}{a} - \frac{1}{2}\left(\frac{\|h\|}{a}\right)^3 \right].
-$$
-
-For
-
-$$
-\|h\|>a,
-$$
-
-$$
-\gamma(h)=c_0+c.
-$$
-
-Characteristics:
-
-- rises with distance;
-- reaches the sill exactly at $h=a$;
-- has a finite range.
-
-If a spherical model has
-
-$$
-a=20,
-$$
-
-locations farther than 20 units apart have zero modeled spatial covariance for the structured component.
-
-### Parameter names are not perfectly comparable across model families
-
-A common mistake is to assume that a parameter called $a$ represents the same physical range in every model. It does not. For example:
-
-- in the spherical model, $a$ is the exact finite range;
-- in the exponential model, $a$ is a scale parameter and the practical range is about $3a$;
-- in the Gaussian model, the practical range (95% of the sill) is about $\sqrt{3}\,a\approx1.73a$, because $1-e^{-3}\approx0.95$ when $(h/a)^2=3$.
-
-Compare models using their implied curves or a consistently defined practical range rather than the raw parameter symbol alone. For the 95% convention, the exponential structured component satisfies $1-e^{-h/a}=0.95$, giving $h=-a\log(0.05)\approx2.996a$. The Gaussian version gives $h=a\sqrt{-\log(0.05)}\approx1.731a$. These refer to 95% of the **partial sill**, measured above the nugget, rather than necessarily 95% of the total sill. The comparison formulas with a nugget apply for positive separation, with $\gamma(0)=0$ specified separately.
-
-### A covariance interpretation of the sill
-
-Under second-order stationarity,
-
-$$
-\gamma(h)=C(0)-C(h).
-$$
-
-Suppose the total variance is
-
-$$
-C(0)=5.
-$$
-
-At a distance where
-
-$$
-C(h)=3.5,
-$$
-
-the semivariogram is
-
-$$
-\gamma(h)=5-3.5=1.5.
-$$
-
-At a much larger distance where
-
-$$
-C(h)\approx0,
-$$
-
-the semivariogram is approximately
-
-$$
-\gamma(h)\approx5.
-$$
-
-This is why a bounded semivariogram often levels off near the process variance.
-
-## Isotropy versus anisotropy
-
-An isotropic model assumes that dependence depends only on distance. An anisotropic model allows spatial dependence to vary with direction.
-
-### Example
-
-Suppose contamination is transported by groundwater flow from west to east. Two monitoring wells 20 m apart along the flow direction may be strongly related. Two wells also 20 m apart but perpendicular to the flow may be much less related. Their Euclidean distance is identical, but their spatial dependence is different.
-
-![Anisotropic dependence field](https://raw.githubusercontent.com/djeada/Statistics-Notes/refs/heads/main/assets/spatial_statistics/geostatistics/06_anisotropy.png)
-
-### A simple numerical anisotropy calculation
-
-Suppose an anisotropic exponential correlation model uses a major-axis scale of 30 units and a minor-axis scale of 10 units. Consider two pairs, each physically 10 units apart.
-
-#### Along the major axis
-
-Scaled separation:
-
-$$
-r_\text{major}=\frac{10}{30}=0.333.
-$$
-
-Using
-
-$$
-\rho=e^{-r},
-$$
-
-the correlation is approximately
-
-$$
-\rho_\text{major} = e^{-0.333} \approx0.717.
-$$
-
-#### Along the minor axis
-
-Scaled separation:
-
-$$
-r_\text{minor}=\frac{10}{10}=1.
-$$
-
-Therefore
-
-$$
-\rho_\text{minor} = e^{-1} \approx0.368.
-$$
-
-Thus, the same physical distance can imply very different correlations depending on direction.
-
-### How anisotropy is diagnosed
-
-A common diagnostic is to calculate **directional empirical variograms**. For example, estimate one variogram using pairs approximately east-west and another using pairs approximately north-south. If the ranges or sills differ systematically by direction, anisotropy may be present.
-
-## Sampling design controls what the variogram can learn
-
-The empirical variogram can only reflect distances and directions represented by the sampled point pairs. This has important practical consequences.
-
-### Estimating the nugget requires short-distance pairs
-
-Suppose the closest two samples are 500 m apart. Then the data contain little direct evidence about spatial behavior below 500 m. The nugget and short-range behavior will therefore be weakly constrained by the data.
-
-Dense local sampling is valuable when estimating near-origin behavior.
-### Estimating long-range structure requires broad spatial coverage
-
-If every sample lies inside a 1 km area, the data cannot strongly identify dependence at 10 km.
-
-To estimate long-range structure, the study design must contain long-distance pairs.
-### Clustered sampling creates unequal information
-
-Imagine 80 samples in one small corner and only 10 samples across the rest of the study area. The empirical variogram may then be dominated by pairs from the dense cluster.
-
-This does not invalidate the analysis, but it changes which parts of the sampling design contribute most strongly to the empirical variogram.
-### Large holes increase prediction uncertainty
-
-If an unsampled region lies far from every observation, kriging relies more heavily on the fitted covariance or variogram model and on the estimated trend. Predictions in that region are usually less certain.
-
-![Sampling designs](https://raw.githubusercontent.com/djeada/Statistics-Notes/refs/heads/main/assets/spatial_statistics/geostatistics/07_sampling_design.png)
-
-## Trend models and universal kriging
-
-If the mean changes with location or covariates, write
-
-$$
-m(s)=x(s)^\top\beta.
-$$
-
-Here $x(s)$ can contain:
-
-- an intercept;
-- coordinates such as $x$ and $y$;
-- elevation;
-- distance to a river;
-- land-use class;
-- other explanatory variables.
-
-For example,
-
-$$
-m(s)=\beta_0+\beta_1x+\beta_2y.
-$$
-
-Suppose
-
-$$
-\beta_0=10,\qquad \beta_1=0.8,\qquad \beta_2=-0.3.
-$$
-
-At location
-
+\gamma(h)=\frac12\mathrm{Var}[Z(s+h)-Z(s)] .
 $$
-s=(5,2),
-$$
 
-the mean is
+The variance of a difference is $\mathrm{Var}(Z(s+h))+\mathrm{Var}(Z(s))-2\mathrm{Cov}(Z(s+h),Z(s))$, which under stationarity is $C(0)+C(0)-2C(h)$. The half makes this simple:
 
 $$
-m(5,2) = 10+0.8(5)-0.3(2).
+\gamma(h)=C(0)-C(h) .
 $$
-
-Therefore
 
-$$
-m(5,2) = 10+4-0.6 = 13.4.
-$$
+So the semivariogram is the covariance turned upside down. It starts at zero, because a place does not differ from itself, and rises as the covariance fades. Where nothing is left of the covariance, it reaches $C(0)$, the variance of the field.
 
-If the observed value is
+Then why not estimate the covariance directly? A covariance is measured from the mean, which would have to be estimated from the same dependent data. In a difference the mean cancels. The semivariogram also exists in cases where the covariance does not. Think of a random walk along a line, each step adding an independent amount with variance $\sigma^2$. The variance of the position keeps growing, so there is no $C(0)$. But the difference over $h$ steps always has the variance $h\sigma^2$, and $\gamma(h)=h\sigma^2/2$ is a straight line that never levels off. Fields for which only the differences are stationary are called *intrinsically stationary*.
 
-$$
-Z(5,2)=14.1,
-$$
+## All pairs of the field
 
-the residual is
+Sixty samples form 1770 pairs, and hardly any two of them have the same distance. We therefore collect the distances in bins, here 75 m wide, and average within each bin.
 
-$$
-\varepsilon(5,2) = 14.1-13.4 = 0.7.
-$$
+![Left: the half squared differences of all pairs scatter widely, with bin means rising from 1 to 3. Right: the bin means with a fitted exponential curve, its sill of 2.95 and its practical range of 3.99](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/spatial_statistics/geostatistics_variogram.svg)
 
-The variogram should then describe dependence among these residuals rather than reproduce the broad trend itself. Methods that combine a spatially varying mean with spatially dependent residuals include:
+The left panel shows why averaging is needed. At every distance there are pairs that agree and pairs that differ greatly. Only the means show the pattern on the right. The semivariance rises from 0.92 for pairs about 50 m apart to 2.8 at 340 m, and then it hardly rises any more.
 
-- universal kriging;
-- regression kriging;
-- spatial regression models.
+We stop at 600 m, about half of the longest distance. Beyond that all pairs connect opposite edges of the field, and we would learn about these edges, not about distance. The width of the bins is a compromise. Wide bins blur the rise, narrow ones hold few pairs. If a conclusion changes with a sensible change of the bins, it was not in the data.
 
-## Why the variogram matters for kriging
+## Fitting a curve, and which curves are allowed
 
-Kriging predicts at an unsampled location using a weighted combination of observed values. Conceptually,
+Kriging needs $\gamma$ at every distance, so we put a curve through the points. A popular one is the *exponential* model, for $h>0$:
 
 $$
-\hat Z(s_0) = \sum_{i=1}^n \lambda_i Z(s_i),
+\gamma(h)=c_0+c\bigl(1-e^{-h/a}\bigr),\qquad\gamma(0)=0 .
 $$
-
-where
-
-- $s_0$ is the prediction location;
-- $\lambda_i$ are kriging weights;
-- $Z(s_i)$ are observed values.
-
-The weights are not determined by distance alone. They depend on the full spatial dependence structure. Two observations that are both close to the prediction point but highly redundant should not have the same combined influence as two equally close observations that provide less redundant information. The covariance or variogram model is what allows kriging to account for this redundancy. Variogram modeling is therefore more than curve fitting: it defines the dependence structure used to calculate prediction weights and uncertainty.
-
-## Interpreting a fitted empirical variogram
-
-When interpreting a fitted variogram, consider the following questions.
 
-### Near the origin
+Its three numbers have names. The jump $c_0$ at the origin is the *nugget*. The height $c_0+c$ at which it levels off is the *sill*, and $c$ alone is the *partial sill*. The scale $a$ says how fast the curve gets there. It is not the distance at which dependence ends, as an exponential never quite arrives. One therefore quotes the *practical range*, where 95% of the partial sill is reached. From $e^{-h/a}=0.05$ follows $h=a\ln20\approx3a$.
 
-Does the empirical variogram jump sharply above zero? Possible explanations include:
+For our samples, the fit by least squares gives $c_0=0$, $c=2.95$ and $a=1.33$, so a practical range of 399 m. Each squared misfit was divided by the square of the curve and multiplied by the number of pairs. The next section shows the reason.
 
-- measurement error;
-- microscale variation;
-- outliers;
-- a model that misses an important short-range process.
+Two other models are common. The *spherical* one, $c_0+c\bigl(\tfrac32\tfrac ha-\tfrac12(\tfrac ha)^3\bigr)$ up to $h=a$, reaches the sill exactly at $a$ and is flat from there on. The *Gaussian* one, $c_0+c\bigl(1-e^{-(h/a)^2}\bigr)$, starts horizontally, which describes a very smooth field, and has the practical range $1.73a$. The letter $a$ thus means something different in each of them. Compare ranges, not scales.
 
-### At intermediate distances
+![Exponential, spherical and Gaussian curves run through the same eight points and differ mainly below 50 m, where their nuggets are 0, 0.37 and 0.73](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/spatial_statistics/geostatistics_families.svg)
 
-Does semivariance increase smoothly? This part of the curve often provides the clearest information about spatial range or scale.
+All three fit our points about equally well, but they disagree about short distances. The nugget is an extrapolation: only 13 of the 1770 pairs are closer than 50 m.
 
-### At long distances
+Could we use any curve that looks right, say a polynomial? No. A semivariogram fixes the variance of every combination of values whose weights $a_i$ add up to zero, through
 
-Does the empirical variogram level off? If yes, a stationary model with a sill may be plausible. If it continues rising, possible explanations include:
-
-- unmodeled trend;
-- nonstationarity;
-- insufficient spatial extent to observe the sill;
-- a process whose model does not have a sill in the observed range.
-
-## Diagnostics: what should be checked before trusting the model?
-
-A geostatistical workflow should involve more than calculating a variogram, fitting a curve, and kriging. At minimum, inspect the following.
-
-### Map the raw observations
-
-Look for:
-
-- broad gradients;
-- clusters;
-- gaps;
-- boundaries;
-- isolated extreme values.
-
-A variogram plot alone cannot show where the problematic observations are located.
-
-### Examine possible trend
-
-Plot the response against:
-
-- $x$ coordinate;
-- $y$ coordinate;
-- important covariates.
-
-If a trend is present, model it before interpreting residual dependence.
-
-### Inspect directional dependence
-
-Compare directional variograms. A single omnidirectional variogram can hide anisotropy.
-
-### Check pair counts
-
-A striking point based on 4 pairs should not be given the same weight in interpretation as one based on 400 pairs.
-
-### Investigate outliers
-
-Because the empirical semivariogram uses squared differences,
-
 $$
-[Z(s_i)-Z(s_j)]^2,
+\mathrm{Var}\Bigl(\sum_ia_iZ(s_i)\Bigr)=-\sum_i\sum_ja_ia_j\gamma(s_i-s_j),
 $$
-
-a single extreme observation can affect many pairs and inflate several lag bins.
-
-### Check sensitivity to binning
-
-Changing lag width changes which pairs are grouped together. If conclusions change substantially under reasonable bin choices, the empirical spatial structure may be weak.
-
-### Check sensitivity to the model family
-
-If exponential, Gaussian, and spherical models produce very different predictions, model choice matters and should be reported.
-
-### Validate predictions
-
-Use cross-validation or held-out observations to examine:
-
-- prediction errors;
-- bias;
-- standardized errors;
-- whether uncertainty estimates are realistic.
-
-## Common mistakes
-
-### Treating the empirical variogram as the true variogram
 
-The empirical variogram is a noisy estimate from finite data. It should not be over-interpreted point by point.
+and a variance must not be negative. Take $\gamma(h)=h^4$, a smooth and rising curve, and three places at 0, 1 and 2 on a line with the weights $1,-2,1$. The two pairs at the distance 1 have $a_ia_j=-2$, and the pair at the distance 2 has $a_ia_j=1$. Each pair counts twice, so the variance of $Z(0)-2Z(1)+Z(2)$ would be $-2(-2\cdot1-2\cdot1+1\cdot16)=-24$. No field can do that. The three models above are safe for straight-line distances in the plane. With travel times or road distances even they can fail.
 
-### Fitting the variogram before removing a strong trend
+## What the nugget means
 
-This can cause the fitted dependence structure to absorb deterministic large-scale change.
+Two samples from practically the same spot may still differ, for two reasons. The laboratory makes errors, or the soil itself varies over centimeters. Both raise the curve at once, and the semivariogram cannot tell them apart.
 
-### Calling the exponential parameter $a$ the exact range
+Repeated measurements can. If the same soil is analysed twice and the errors are independent with variance $\tau^2$, the soil cancels in the difference, and half the mean squared difference estimates $\tau^2$ alone. What remains of the nugget is variation of the soil at distances shorter than those sampled. For a map it matters which it is. A laboratory error should be smoothed away, a real peak should not.
 
-For the exponential model, $a$ is a scale parameter. A commonly used practical range is approximately $3a$.
+## How far to trust the points
 
-### Ignoring anisotropy
+The bin means look like data for an ordinary regression. They are much less certain than they look.
 
-A good omnidirectional fit can still hide strong directional differences.
+For a single pair, $D=Z(s)-Z(t)$ has mean 0 and variance $2\gamma$. If it is normal, then $E[D^4]=3(2\gamma)^2$, and the half square $D^2/2$ has mean $\gamma$ and variance
 
-### Ignoring the sampling design
-
-The variogram cannot reliably characterize distances that are poorly represented by the sampling design.
-
-### Assuming a smooth-looking curve must be mathematically valid
-
-A covariance or variogram function must satisfy mathematical validity conditions so that it corresponds to a legitimate random field. Not every visually appealing curve is allowed.
-
-A covariance model must give a positive semidefinite matrix for every allowed set of sites: $a^\top Ca\geq0$ for every vector $a$. A semivariogram has the related conditional negative-semidefiniteness requirement $a^\top\Gamma a\leq0$ whenever $\sum_i a_i=0$. The latter follows from $\Gamma_{ij}=C(0)-C_{ij}$, since the constant part cancels on zero-sum vectors. These conditions ensure nonnegative variances for linear combinations and prediction errors. Validity depends on the spatial domain and dimension, so a formula valid in the plane is not automatically valid after substituting any network or spherical distance.
-
-### Confusing measurement error with process variation
-
-A nugget may contain measurement error, microscale spatial variation, or both. That distinction affects whether the goal is to predict:
-
-- the latent underlying process; or
-- a future noisy observation.
-
-### A Smooth Increasing Curve Can Still Be an Invalid Variogram
-
-Consider the apparently simple proposal $\gamma(h)=h^4$ at three equally spaced sites 0, 1, and 2. The pairwise semivariogram matrix would be
-
 $$
-\Gamma=\begin{bmatrix}0&1&16\\1&0&1\\16&1&0\end{bmatrix}.
+\frac{E[D^4]-(2\gamma)^2}{4}=\frac{3(2\gamma)^2-(2\gamma)^2}{4}=2\gamma^2 .
 $$
 
-Use the zero-sum coefficient vector $a=(1,-2,1)^\top$. Direct multiplication gives $a^\top\Gamma a=24>0$. However, a valid variogram requires that expression to be nonpositive for zero-sum $a$. Equivalently, the implied variance of $Z(0)-2Z(1)+Z(2)$ would be $-a^\top\Gamma a=-24$, which is impossible.
+The mean of $m$ independent pairs would have the standard error $\gamma\sqrt{2/m}$. This is why the fit measures misfits relative to the curve and counts them by the number of pairs. For our first five pairs it is 63% of $\gamma$, so the 1.9 is only a rough hint. For the 201 pairs in the last bin it would be 10%.
 
-Nonnegativity, smoothness, a zero value at the origin, and increasing dissimilarity are therefore insufficient. Validity constrains relationships across several sites simultaneously. Fitting an arbitrary polynomial to empirical variogram points can satisfy the visual requirements while violating these joint constraints. Restricting fitting to a valid model family protects the variances required by subsequent prediction; it does not guarantee that the family fits the scientific process well.
+But the pairs are not independent. Each sample belongs to 59 of them, and neighboring pairs see the same patch of soil. To find the real uncertainty, we drew 1000 other fields from the same model and sampled each at our 60 sites.
 
-## A compact worked example from data to interpretation
+![Empirical semivariograms of 40 simulated fields spread widely around the model curve; at 560 m nine out of ten lie between 1.6 and 4.9](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/spatial_statistics/geostatistics_spread.svg)
 
-Suppose an empirical variogram suggests:
+In the last bin the values scatter by about 35% instead of 10%. The 201 pairs are worth about as much as 16 independent ones. And a curve that rises or falls smoothly proves little, since neighboring points err together.
 
-- a jump near the origin of about 0.4;
-- increasing semivariance until roughly 40-60 m;
-- a plateau near 3.0.
+Our samples happen to follow the model closely, which is $c_0=0.2$, $c=2.8$ and $a=1.5$. Others are less lucky. We fitted the exponential curve to 500 of the simulated data sets. In about half of them the nugget came out as zero, although it is 0.2. The practical range, in truth 449 m, came out below about 210 m in a tenth of them, and about every seventh curve did not level off within 2 km. So 60 samples show that there is dependence over some hundred meters. They do not show whether it is 250 or 500 m.
 
-A reasonable initial interpretation is:
-
-### Nugget
-
-$$
-c_0\approx0.4.
-$$
+A fit by maximum likelihood uses the 60 values directly instead of binned pairs. It needs the assumption of a normal field, and it does not create information either.
 
-This suggests some unresolved microscale variation, measurement error, or both.
+## A trend, and directions
 
-### Sill
+So far the mean was constant. Let it now change with the place, $m(s)$. The expected half square then has a second part:
 
 $$
-c_0+c\approx3.0.
+\frac12E\bigl[(Z(s+h)-Z(s))^2\bigr]=\gamma(h)+\frac12\bigl(m(s+h)-m(s)\bigr)^2 .
 $$
 
-The overall variance level represented by the stationary model is about 3.
+Suppose we add a slope of 0.8 mg/kg per 100 m from west to east to our samples. For two places 300 m apart in that direction this contributes $\frac12\cdot2.4^2=2.88$, as much as the whole sill. And it grows with the square of the distance.
 
-### Partial sill
+![Left: with a slope added the semivariance climbs to 10 and does not level off; after removing a fitted plane it is back at the original points. Right: ellipses of equal correlation, 0.72 at 100 m along the flow and 0.37 across it](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/spatial_statistics/geostatistics_trend_and_direction.svg)
 
-$$
-c\approx3.0-0.4=2.6.
-$$
+The red curve suggests dependence over kilometers, but it only shows the slope. After a plane has been fitted and subtracted, the residuals show the old picture again. So look at the map first, plot the values against the coordinates and against anything that might drive them, such as height or land use, and calculate the semivariogram from what is left. The separation is never perfect. A fitted trend also swallows a bit of the real variation, and in a small field a gentle slope and a dependence with a long range look the same.
 
-About 2.6 variance units are therefore associated with spatially structured variation.
+The right panel shows the other broken assumption. Along a river or a groundwater flow, places influence each other further than across it. A simple model for such *anisotropy* uses a different scale for each direction. With $a=3$ along the flow and $a=1$ across it, two wells 100 m apart have the correlation $e^{-1/3}=0.72$ in the first case and $e^{-1}=0.37$ in the second. To look for this, calculate one semivariogram from the pairs that lie roughly in one direction and another from those across it. Each has far fewer pairs, so remember the gray curves above before you believe in a difference.
 
-### Practical range
+## Where to dig
 
-If an exponential model appears appropriate and dependence is effectively small by about 60 m, then
+The semivariogram can only describe distances that occur in the sample. A regular grid spreads the samples nicely, but no pair is closer than the grid spacing, and nothing is learned about the nugget. If all samples lie within one hectare, nothing is learned about 500 m. A useful design covers the whole field and adds a few samples very close to others. If one corner is sampled densely, its pairs dominate the short bins, and the curve describes that corner.
 
-$$
-3a\approx60,
-$$
+What a sample is counts too. A value averaged over a square of 20 m varies less than a spoonful of soil, and its semivariogram is lower. The [note on spatial data](https://github.com/djeada/Statistics-Notes/blob/main/notes/spatial_statistics/spatial_data_and_distance.md) explains this change of support. Do not mix the two in one analysis.
 
-so
+With the curve in hand we can return to the farmer. The [next note](https://github.com/djeada/Statistics-Notes/blob/main/notes/spatial_statistics/kriging.md) predicts the phosphorus between the samples and says how wrong the prediction may be.
 
-$$
-a\approx20.
-$$
+## Questions
 
-A candidate model is therefore
+**1.** An empirical semivariogram of nitrate in wells jumps to about 0.4 near the origin, rises until about 60 m, and stays near 3.0. Write down an exponential model. What correlation does it give for two readings 20 m apart?
 
-$$
-\gamma(h) = 0.4 + 2.6\left(1-e^{-\|h\|/20}\right).
-$$
+<details>
+<summary>Answer</summary>
 
-This is not a final model. It is an interpretable starting point that should be checked against the empirical variogram, directional behavior, trend, and predictive validation.
+The nugget is 0.4 and the sill 3.0, so the partial sill is 2.6. The practical range of 60 m is about $3a$, so $a=20$ m, and $\gamma(h)=0.4+2.6(1-e^{-h/20})$. The covariance at 20 m is $C(0)-\gamma(20)=2.6e^{-1}=0.96$, and the correlation $0.96/3.0=0.32$. That is a first sketch, to be compared with the points and with the map.
 
-## Worked Model: Distinguishing Trend, Spatial Variation, and Noise
+</details>
 
-Suppose observations along a transect follow
+**2.** An empirical semivariogram keeps rising over the whole range of distances. Name three explanations. How could you tell them apart?
 
-$$
-Y(s)=10+0.5s+U(s)+\epsilon(s),
-$$
+<details>
+<summary>Answer</summary>
 
-where $U$ is a zero-mean stationary field with covariance $4e^{-|h|/10}$. The measurement errors have mean zero and variance one, are independent across readings, and are independent of $U$. Coordinates are measured in meters, and field values are in a common measurement unit. The mean changes by $0.5h$ over a displacement $h$.
+There may be a trend in the mean, the field may be too small to show the sill, or the process may have none, like the random walk. A trend shows on the map and in plots against the coordinates, grows roughly with the square of the distance, and disappears from residuals. The other two cannot be told apart from inside the field. You need samples from a larger area.
 
-For distinct sites at distance $h>0$, the residual-observation semivariogram is
+</details>
 
-$$
-\gamma_{\mathrm{res}}(h)=1+4(1-e^{-h/10}).
-$$
+**3.** Three soil samples were each analysed twice, with the results (10, 12), (14, 13) and (8, 9). A semivariogram of single analyses from the same field has the nugget 1.6. How much of it is laboratory error?
 
-The structured field contributes $4(1-e^{-h/10})$ and the two independent measurement errors contribute one after division by two. Thus the nugget is one, the partial sill four, and the total sill five. The exponential scale is 10 m, with structured dependence reduced to about 5% by 30 m.
+<details>
+<summary>Answer</summary>
 
-Raw squared differences also contain the trend. Their expected half-square is
+The half squared differences are 2, 0.5 and 0.5, with the mean 1.0. So about 1.0 of the 1.6 is error of the laboratory and 0.6 is variation of the soil over very short distances. With three pairs the estimate has a relative standard error of $\sqrt{2/3}$, or 82%, so this is only a start. It also misses any error that both analyses share.
 
-$$
-\frac12E[(Y(s+h)-Y(s))^2]
-=1+4(1-e^{-h/10})+\frac12(0.5h)^2.
-$$
+</details>
 
-At 10 m, residual semivariance is approximately 3.528, but the raw half-squared difference has expectation 16.028 because the trend adds 12.5. At 30 m, the corresponding quantities are approximately 4.801 and 117.301. The residual model has almost reached its sill, while the raw differences keep increasing rapidly.
+**4.** The value 14 of sample D was typed as 41. What happens to the semivariogram of all 60 samples?
 
-A constant-mean variogram fit to those raw differences could respond by selecting a very long range or a much larger sill. That would misdescribe the source of change: broad mean variation would be absorbed into the dependence model. Fitting or otherwise accounting for the mean changes which differences are being pooled.
+<details>
+<summary>Answer</summary>
 
-In practice the trend coefficients and covariance parameters are unknown. One can begin with a scientifically justified mean, examine residual pair differences and directional behavior, and fit the mean and covariance more carefully through joint or iterative methods. The fitted residual variogram then estimates dependence remaining under that mean specification. Its uncertainty still reflects limited sampling geometry, and prediction should be checked on held-out observations with the same measurement support and target definition.
+Sample D takes part in 59 pairs, and each of them now has a squared difference of several hundred. The first bin mean jumps from 0.92 to 14.4, the second from 1.54 to 32.5, and all the others except the third to values between 11 and 21. (D has no partner at the distances of the third bin.) No curve is left to see. Squares make the estimate very sensitive to single values. Look at the map and at the single pairs before averaging.
 
-## Questions students should be able to answer
+</details>
 
-1. Why can a large-scale trend create an apparently long-range variogram?
-2. What does a small semivariogram value mean physically?
-3. Why is the squared difference divided by 2 in the semivariogram definition?
-4. What is the difference between nugget, partial sill, and sill?
-5. Why is the exponential scale parameter not an exact range?
-6. Why might a Gaussian variogram be appropriate for a smoother field?
-7. How can two pairs at the same distance have different dependence under anisotropy?
-8. Why are short-distance sample pairs important for estimating the nugget?
-9. Why are empirical variogram points not ordinary independent regression observations?
-10. Why does kriging need the complete covariance or variogram structure rather than only the distance to the prediction point?
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/spatial_statistics/geostatistics.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/spatial_statistics/geostatistics.ipynb).

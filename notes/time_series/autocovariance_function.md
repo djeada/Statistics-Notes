@@ -1,268 +1,234 @@
-# Autocovariance Functions and Coefficients
+# Autocovariance Function
 
-Take two observations from the same series, subtract the appropriate mean from each, and multiply the deviations. A positive product means that both observations are on the same side of their means; a negative product means that they are on opposite sides. **Autocovariance** is the expectation of this product for observations separated in time.
+You have read the noon temperature on 30 days in a row and want to know the average for this time of the year. The values scatter around it with a standard deviation of 2 °C. The usual formula promises a [standard error](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/standard_error_and_lln.md) of $2/\sqrt{30}=0.37$ °C.
 
-At lag 0, the two deviations are the same, so autocovariance reduces to variance. At a nonzero lag, it describes the direction and scale of linear association across that separation. It is a property of the joint process, rather than a regression coefficient or a causal effect.
+But a warm day is usually followed by another warm day. If the whole month happens to lie in a warm spell, all 30 readings are too high together, and the mean cannot repair that. For the weather in this note (it is invented) the true standard error is 0.83 °C, more than twice as much. To calculate it, one has to know how strongly the days are tied to each other. The *autocovariance function* contains just this information.
 
-A general process needs a covariance indexed by both dates. Weak stationarity makes a substantial simplification: pairs separated by the same lag share the same population covariance, regardless of where they occur in the record. We can then estimate a lag function from repeated pairs along one path, provided the dependence conditions allow the sample averages to be informative.
+## A covariance for every pair of days
 
-Autocovariance retains the measurement scale. Multiplying every observation by 10 multiplies each centered product by 100. Dividing by the lag-0 variance removes that scale and produces autocorrelation.
-
-## Worked calculation: a lagged covariance
-
-For $x=(1,2,4,3)$, the mean is $\bar x=2.5$, so the centered values are
+Let $X_t$ be the temperature on day $t$, with mean $\mu_t$. For two days $s$ and $t$ we can ask for the ordinary [covariance](https://github.com/djeada/Statistics-Notes/blob/main/notes/joint_distributions_and_covariance/covariance.md),
 
 $$
-z=(-1.5,-0.5,1.5,0.5).
+\gamma(s,t)=\mathrm{Cov}(X_s,X_t)=E\bigl[(X_s-\mu_s)(X_t-\mu_t)\bigr].
 $$
 
-Using the convention that divides by $n$, the lag-0 autocovariance is
+It is positive if the two days tend to lie on the same side of their means. "Auto" says that both variables come from the same series. For $s=t$ it is the variance.
+
+We observe each day only once, so a separate covariance for each pair could never be estimated. This changes if the process is [stationary](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/stationarity.md): the mean is the same at all times, and the covariance depends only on the distance $h$ between the days, called the *lag*. Then a single function remains,
 
 $$
-\hat\gamma(0)=\frac{1}{4}(2.25+0.25+2.25+0.25)=1.25.
+\gamma(h)=\mathrm{Cov}(X_t,X_{t+h}).
 $$
 
-At lag 1,
+Its value at lag 0 is the variance, and $\gamma(-h)=\gamma(h)$, since it does not matter which of the two days is named first. For our temperatures let
 
 $$
-\hat\gamma(1)=\frac{1}{4}\{(-1.5)(-0.5)+(-0.5)(1.5)+(1.5)(0.5)\}=0.1875.
+\gamma(h)=4\cdot0.7^{|h|},
 $$
 
-The lag-1 numerator is 0.75. Dividing it by the full sample size 4 gives 0.1875; dividing by the three available pairs gives 0.25. These are two conventions applied to the same observations, not contradictory arithmetic. Record the convention before checking software output. In both cases the product has squared data units, and converting it to an autocorrelation requires using the corresponding lag-0 estimate consistently.
+that is, 4 at lag 0, then 2.8, 1.96, 1.37 and so on, in squared degrees. An [autoregressive model](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autoregressive_models.md) produces such a function. Each day keeps on average 70% of yesterday's deviation from the mean.
 
-![Autocovariance of a simulated AR(1)](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/student/05_autocovariance_ar1.png)
+The covariances of $n$ days fill a matrix. For four days it is
 
-The figure shows the lag pattern of a simulated autoregressive series. Autocovariance describes how the series varies jointly with lagged versions of itself; its magnitude also reflects the variance scale of the observations.
+```math
+\Gamma_4=\begin{bmatrix}
+\gamma(0)&\gamma(1)&\gamma(2)&\gamma(3)\\
+\gamma(1)&\gamma(0)&\gamma(1)&\gamma(2)\\
+\gamma(2)&\gamma(1)&\gamma(0)&\gamma(1)\\
+\gamma(3)&\gamma(2)&\gamma(1)&\gamma(0)
+\end{bmatrix}
+=\begin{bmatrix}
+4&2.8&1.96&1.37\\
+2.8&4&2.8&1.96\\
+1.96&2.8&4&2.8\\
+1.37&1.96&2.8&4
+\end{bmatrix}.
+```
 
-An AR coefficient and an autocovariance play different roles. The coefficient specifies how a past value enters the model equation, while the autocovariance summarizes the joint variation implied by the complete model. Neither a large autocovariance nor its sign, on its own, identifies a causal influence.
+Stationarity can be seen in it: along each diagonal all entries are equal. The right picture shows a [random walk](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/random_walk.md) for comparison, whose steps have the variance 1. There $\gamma(s,t)$ is the smaller of $s$ and $t$. The covariance of neighbors grows from 1 to 6, so no function of the lag alone can describe it.
 
-## Random variables and realizations
+![Two covariance matrices for seven days as colored grids: for the temperatures every diagonal is constant, from 4.0 down to 0.5, for the random walk the numbers grow from 1 to 7 along the main diagonal](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/autocovariance_function_matrix.svg)
 
-A random variable (r.v.) maps outcomes in a probability space to real numbers. Random variables may be discrete or continuous.
+The numbers carry the unit of the data squared. In tenths of a degree every covariance would be 100 times as large. To compare the dependence in different series, one divides by $\gamma(0)$ and gets the [autocorrelation](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autocorrelation_function.md) $\rho(h)$, which is the subject of the next note. Here we need the scale, because we want a standard error in degrees.
 
-- A discrete random variable takes values from a countable set. For example, $X$ might take values in $\{45,36,27,\dots\}$.
-- A continuous random variable can take any value in a continuous range. For example, $Y$ might take values in $(10,60)$.
+## Which functions are possible
 
-A realization is a specific observed value of a random variable. Using the example supports above, possible observed values are $x=36$ and $y=30.29$. Lowercase letters distinguish these realized numbers from the random variables $X$ and $Y$ whose distributions describe the possible observations.
-
-## Covariance
-
-Covariance averages the product of two centered random quantities. Centering is essential: it separates their joint fluctuations from their typical levels. Without it, a large positive mean in each variable could make $E(XY)$ large even when the fluctuations are independent. The definition below subtracts those means before forming the product:
-
-$$
-\text{Cov}(X,Y)=E\left[(X-\mu_X)(Y-\mu_Y)\right],
-$$
-
-where $\mu_X=E[X]$ is the mean of $X$, $\mu_Y=E[Y]$ is the mean of $Y$, and $E[\cdot]$ denotes expectation.
-
-Covariance is symmetric:
-
-$$
-\text{Cov}(X,Y)=\text{Cov}(Y,X).
-$$
-
-Useful identities include:
-
-- $\text{Var}(X)=\text{Cov}(X,X)$
-- $\text{Cov}(X,Y)=E[XY]-E[X]E[Y]$
-- $\text{Var}(X)=E[X^2]-(E[X])^2$
-- $\text{Var}(a+bX)=b^2\text{Var}(X)$
-- $\text{Cov}(aX+bY,cZ+dW)=ac\,\text{Cov}(X,Z)+ad\,\text{Cov}(X,W)+bc\,\text{Cov}(Y,Z)+bd\,\text{Cov}(Y,W)$
-- $E\left(\sum_i X_i\right)=\sum_i E(X_i)$
-
-The sign of covariance describes the direction of a linear relationship:
-
-- If $\text{Cov}(X,Y)>0$, larger values of $X$ tend to occur with larger values of $Y$.
-- If $\text{Cov}(X,Y)<0$, larger values of $X$ tend to occur with smaller values of $Y$.
-- If $\text{Cov}(X,Y)=0$, there is no linear covariance between $X$ and $Y$, although a nonlinear relationship may still exist.
-
-Read each lagged pair as a point relative to the two mean lines. Points in the upper-right and lower-left regions make positive contributions because the centered values share a sign. Points in the other two regions make negative contributions. Their average determines covariance. A curved arrangement can contain strong dependence while these signed products cancel, so zero covariance does not establish independence.
-
-![Autocovariance geometry](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/dependence/01_autocovariance_geometry.png)
-
-### Estimation of Covariance
-
-For paired observations $(x_1,y_1),(x_2,y_2),\dots,(x_N,y_N)$, the usual sample covariance is
+Can we write down any numbers we like? Suppose someone claims that neighboring days have the correlation 0.8, and days further apart have none:
 
 $$
-s_{xy}=\frac{1}{N-1}\sum_{t=1}^{N}(x_t-\bar x)(y_t-\bar y),
+\gamma(0)=1,\qquad\gamma(1)=0.8,\qquad\gamma(2)=\gamma(3)=\ldots=0.
 $$
 
-where
-
-- $\bar x=\frac{1}{N}\sum_{t=1}^{N}x_t$ is the sample mean of $x$,
-- $\bar y=\frac{1}{N}\sum_{t=1}^{N}y_t$ is the sample mean of $y$,
-- $N$ is the number of paired observations.
-
-For ordinary paired data, every row contains two measured variables. For lag-$k$ pairs from a time series, the rows are constructed by matching $x_t$ to $x_{t-k}$. Those rows overlap and need not be independent. That is why the familiar covariance formula motivates autocovariance but does not automatically supply its finite-sample bias or uncertainty formulas.
-
-## Stochastic Processes
-
-A stochastic process is a collection of random variables indexed by time or another ordered set:
+Each value lies between $-1$ and 1, so nothing looks wrong. Now calculate the variance of $X_1-X_2+X_3$. By the rules for covariances every pair of days contributes the product of its weights times its covariance:
 
 $$
-\{X_t:t\in T\}.
+\mathrm{Var}(X_1-X_2+X_3)=3\gamma(0)-4\gamma(1)+2\gamma(2)=3-3.2=-0.2 .
 $$
 
-Here, $T$ is the index set, often representing time. In general, the distribution, mean, and variance of $X_t$ may depend on $t$. Stationarity introduces conditions under which these properties remain stable over time.
+A negative variance cannot exist, so no process has this autocovariance. The claim contradicts itself. If the middle day resembles both its neighbors that much, the neighbors must resemble each other as well.
 
-A time series is one realization of a stochastic process. For example, the random variables
+The general condition says that no weighted sum may have a negative variance. For any weights $a=(a_1,\ldots,a_n)$
 
-$$
-X_1,X_2,X_3,\dots
-$$
+```math
+\mathrm{Var}(a_1X_1+\ldots+a_nX_n)=\sum_{i=1}^n\sum_{j=1}^na_ia_j\gamma(i-j)=a^T\Gamma_na\geq0 .
+```
 
-might be observed as
+A matrix with this property is called *positive semidefinite*. It is equivalent to say that no eigenvalue is negative. The condition is not only necessary but also sufficient: for every symmetric function that passes the test for all $n$, there is a stationary process with this autocovariance. One can take normally distributed variables with the covariance matrices $\Gamma_n$.
 
-$$
-30,29,57,\dots
-$$
+This matters in practice, because every formula for prediction or simulation works with $\Gamma_n$. With an impossible matrix it may report negative error variances.
 
-A theoretical covariance concerns repeated possible realizations of the process at selected dates. A sample covariance averages products formed from the observed path. Equating those two operations requires a justification: stable moments and enough weakening of dependence for the time average to represent the expectation. An observed coefficient is therefore an estimate with sampling variation, not a directly observed population property.
+## Estimating it from eight days
 
-## Autocovariance Function
-
-The autocovariance function measures the covariance between two values of the same stochastic process at times $s$ and $t$:
+Here are eight of the readings, in °C:
 
 $$
-\gamma(s,t)=\text{Cov}(X_s,X_t)=E\left[(X_s-\mu_s)(X_t-\mu_t)\right].
+3,\ 5,\ 4,\ 6,\ 8,\ 7,\ 5,\ 2 .
 $$
 
-Here, $\mu_s=E[X_s]$ and $\mu_t=E[X_t]$ are the means at the two time points.
-
-Variance is a special case. When $s=t$,
+Their mean is 5, and the deviations $z_t=x_t-\bar x$ are $-2,0,-1,1,3,2,0,-3$. For the lag 1 we multiply each deviation by the next one and add:
 
 $$
-\gamma(t,t)=E\left[(X_t-\mu_t)^2\right]=\text{Var}(X_t)=\sigma_t^2.
+(-2)\cdot0+0\cdot(-1)+(-1)\cdot1+1\cdot3+3\cdot2+2\cdot0+0\cdot(-3)=8 .
 $$
 
-Thus, autocovariance extends the idea of variance from one time point to pairs of time points.
-
-## Lagged Autocovariance
-
-For a weakly stationary process, the covariance between $X_t$ and $X_{t+k}$ depends only on the lag $k$, not on the particular time $t$. The lag-$k$ autocovariance is therefore
+These are seven products, one fewer than there are days. For the lag 2 there are six, and so on. The *sample autocovariance* divides the sum by $n=8$ at every lag:
 
 $$
-\gamma_k=\gamma(k)=\text{Cov}(X_t,X_{t+k})=E\left[(X_t-\mu)(X_{t+k}-\mu)\right].
+\hat\gamma(h)=\frac1n\sum_{t=1}^{n-h}(x_t-\bar x)(x_{t+h}-\bar x).
 $$
 
-For example, a positive lag-2 covariance means that deviations two periods apart have a positive average product. It does not say that every pair moves together or that the earlier value causes the later value. For a real-valued weakly stationary series, covariance symmetry also gives $\gamma(-k)=\gamma(k)$. Autocovariance summarizes separation, while a predictive model must specify the direction of information use.
+| Lag $h$ | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Pairs | 8 | 7 | 6 | 5 | 4 | 3 | 2 | 1 |
+| Sum of products | 28 | 8 | −5 | −13 | −9 | −1 | 0 | 6 |
+| Divided by $n$ | 3.5 | 1.0 | −0.625 | −1.625 | −1.125 | −0.125 | 0 | 0.75 |
+| Divided by $n-h$ | 3.5 | 1.143 | −0.833 | −2.6 | −2.25 | −0.333 | 0 | 6.0 |
 
-### Autocovariance Coefficients
+```python
+import numpy as np
+from statsmodels.tsa.stattools import acovf
 
-For a time series $\{X_t\}$, the population autocovariance at lag $k$ is
+x = np.array([3, 5, 4, 6, 8, 7, 5, 2])
+print(acovf(x))                       # divided by n: 3.5, 1.0, -0.625, ...
+print(acovf(x, adjusted=True))        # divided by n - h: 3.5, 1.143, -0.833, ...
+```
 
-$$
-\gamma_k=\text{Cov}(X_t,X_{t+k})=E\left[(X_t-\mu)(X_{t+k}-\mu)\right].
-$$
+The estimate assumes that the series is stationary. The formula itself does not check this. It returns numbers for a random walk too, but they estimate nothing.
 
-For a weakly stationary process, $\mu$ is constant and $\gamma_k$ depends only on $k$.
+## Why divide by n and not by the number of pairs?
 
-A common sample estimator, denoted here by $c_k$, is
+An average of seven products should be divided by 7, one would think. Look at the last column to see what then happens. At lag 7 there is a single pair, the first day and the last, with the product $(-2)\cdot(-3)=6$. Divided by one pair, the covariance is 6.0. The variance is only 3.5. This would be a correlation of $6/3.5=1.71$.
 
-$$
-c_k=\frac{1}{N}\sum_{t=1}^{N-k}(x_t-\bar x)(x_{t+k}-\bar x),
-$$
+Division by $n$ makes such nonsense impossible. To see why, write the deviations into a matrix, each row shifted by one place and filled with zeros. For three values,
 
-where
+```math
+Z=\begin{bmatrix}
+z_1&z_2&z_3&0&0\\
+0&z_1&z_2&z_3&0\\
+0&0&z_1&z_2&z_3
+\end{bmatrix}.
+```
 
-$$
-\bar x=\frac{1}{N}\sum_{t=1}^{N}x_t.
-$$
-
-The summation uses only pairs whose two observations lie inside the record. At lag 1 there are $N-1$ such pairs; at lag $N-1$ there is just one. Large-lag estimates are therefore driven by very little direct information, even when the denominator convention continues to divide by $N$. A noisy isolated value far out in a correlogram should be interpreted with that shrinking pair count in mind.
-
-### Assumption of Weak Stationarity
-
-A process is weakly stationary when its mean is constant, its variance is finite and constant, and its autocovariance depends only on the lag. Under these conditions,
-
-$$
-\gamma_k=E\left[(X_t-\mu)(X_{t+k}-\mu)\right]=\text{Cov}(X_t,X_{t+k}).
-$$
-
-The sample autocovariance can then be used to estimate this lag-based dependence:
+Multiply row 1 by row 1 and you get $z_1^2+z_2^2+z_3^2$. Multiply row 1 by row 2 and you get $z_2z_1+z_3z_2$, the sum of products at lag 1. Rows 1 and 3 give the sum at lag 2. So $\frac1nZZ^T$ is exactly the matrix of the estimates $\hat\gamma(i-j)$. For any weights $a$
 
 $$
-c_k=\frac{1}{N}\sum_{t=1}^{N-k}(x_t-\bar x)(x_{t+k}-\bar x).
+a^T\Bigl(\frac1nZZ^T\Bigr)a=\frac1n\bigl(Z^Ta\bigr)^T\bigl(Z^Ta\bigr)\geq0,
 $$
 
-This estimate summarizes the direction and scale of linear dependence between observations separated by $k$ periods. To compare dependence across series with different units or variances, use autocorrelation instead.
+because the right side is a sum of squares. The estimated matrix is positive semidefinite for any data. The trick needs the same divisor in all entries. With $n-h$ it fails: for our eight days the smallest eigenvalue is $1.08$ after division by $n$, and $-2.90$ after division by the number of pairs.
 
-## Scale, denominator conventions, and model-implied covariance
+The price is a bias. At long lags the estimate is pulled toward zero. However, dividing by $n-h$ does not remove the bias either, because the deviations are taken from $\bar x$ and not from the unknown mean. The figure shows this for 50 days of our weather. For normally distributed values the average and the mean squared error of both estimates can be calculated exactly.
 
-The autocovariance at lag $h$ is
+![Left: the average estimates for 50 days run below the true autocovariance for both divisors and turn negative after lag 6; right: the typical error grows to 1.8 at lag 40 when divided by the number of pairs and falls to 0.4 when divided by n](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/autocovariance_function_divisor.svg)
 
-$$
-\gamma(h)=\text{Cov}(X_t,X_{t-h}).
-$$
+At lag 1 the truth is 2.80. Both estimates average about 2.3. At lag 30, where the truth is practically zero, the typical error is 0.55 with the divisor $n$ and 1.37 with $n-h$. So the simpler divisor also has the smaller error here. Software divides by $n$ unless you ask for something else.
 
-For a weakly stationary process, it depends on the lag rather than absolute time. Autocovariance has squared units: if temperature is measured in degrees Celsius, autocovariance is measured in degrees Celsius squared. Autocorrelation divides by the variance and is therefore dimensionless.
+Both curves carry another warning. The estimates are negative on average from lag 7 on, though the true function is always positive. A long negative stretch in the estimates may be nothing but the effect of subtracting $\bar x$.
 
-### Sample calculation
+## The variance of a mean
 
-For $x=(1,2,4,3)$, $\bar x=2.5$, and $z=(-1.5,-0.5,1.5,0.5)$. Using denominator $n=4$ gives
+Now to the standard error. The mean is a weighted sum with all weights equal to $1/n$, so its variance is the sum of all entries of $\Gamma_n$, divided by $n^2$. Count along the diagonals. The main diagonal has $n$ entries $\gamma(0)$, and the lag $h$ occurs $n-h$ times above it and $n-h$ times below:
 
 $$
-\hat\gamma(0)=1.25,\qquad \hat\gamma(1)=0.1875.
+\mathrm{Var}(\bar X)=\frac1{n^2}\Bigl(n\gamma(0)+2\sum_{h=1}^{n-1}(n-h)\gamma(h)\Bigr)
+=\frac1n\Bigl(\gamma(0)+2\sum_{h=1}^{n-1}\bigl(1-\tfrac hn\bigr)\gamma(h)\Bigr).
 $$
 
-The corresponding autocorrelation is
+If all $\gamma(h)$ except the first are zero, the familiar $\gamma(0)/n$ remains. For our 30 days the big bracket is 20.6 instead of 4, so the variance is $20.6/30=0.686$ and the standard error 0.83 °C.
+
+![Left: histogram of the means of 20,000 simulated months, much wider than the curve for the formula sigma over root n and matched by the curve with standard error 0.83; right: standard error against the number of days for phi 0.7, 0 and -0.5, three parallel lines in the long run](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/autocovariance_function_mean.svg)
+
+The consequence is serious. In 20,000 simulated months, the usual 95% t interval for the mean contained the true mean in only 58% of the cases.
+
+For long series the factor $1-h/n$ is close to 1 wherever $\gamma(h)$ is not negligible. Then the geometric series gives
 
 $$
-\hat\rho(1)=\frac{0.1875}{1.25}=0.15.
+\mathrm{Var}(\bar X)\approx\frac{\gamma(0)}n\Bigl(1+2\sum_{h=1}^\infty\phi^h\Bigr)=\frac{\gamma(0)}n\cdot\frac{1+\phi}{1-\phi}
+\qquad\text{for }\gamma(h)=\gamma(0)\phi^h .
 $$
 
-At larger lags, fewer observation pairs are available. One common convention divides by $n$ at every lag, while another divides by $n-h$. State the convention whenever values are reported or compared. The divisor-$n$ version has a useful structural property: it produces a nonnegative-definite sample autocovariance sequence. Dividing by $n-h$ adjusts for the number of pairs but does not generally retain that property, nor does it make the estimator exactly unbiased when the mean is estimated.
+With $\phi=0.7$ the last factor is $1.7/0.3=5.67$. A long record of dependent days is worth as much as a record of independent days that is 5.67 times shorter. For 30 days the exact calculation gives $4/0.686=5.8$ independent days.
 
-### AR(1) covariance recursion
+Dependence does not always hurt. For $\phi=-0.5$, where a high value tends to be followed by a low one, the factor is $0.5/1.5=1/3$. Neighboring errors cancel, and the mean is more precise than one of independent values. The sum over the lags decides, not the size of a single covariance.
 
-For the stationary AR(1) process
+## The same with real data
 
-$$
-X_t=\phi X_{t-1}+\varepsilon_t,\qquad |\phi|<1,
-$$
-
-with innovation variance $\sigma_\varepsilon^2$, the process variance is
+For data the $\gamma(h)$ have to be replaced by estimates. It would be natural to insert all of them, but the result is always the same: zero. The deviations add up to zero, and so does their square $(\sum z_t)^2$, which is the sum of the products of all pairs at all lags. One has to stop at some lag $m$. Weights that fall to zero linearly ensure that the result is never negative:
 
 $$
-\gamma(0)=\frac{\sigma_\varepsilon^2}{1-\phi^2}.
+\widehat{\mathrm{Var}}(\bar X)=\frac1n\Bigl(\hat\gamma(0)+2\sum_{h=1}^m\bigl(1-\tfrac h{m+1}\bigr)\hat\gamma(h)\Bigr).
 $$
 
-Its autocovariance then follows the recursion
+This is known as the *Newey-West* estimate. As an example take the yearly flow of the Nile at Aswan from 1871 to 1970, a data set that comes with statsmodels. The mean is 919 (in units of 100 million cubic meters), and $s/\sqrt n$ gives a standard error of 16.9.
 
-$$
-\gamma(h)=\phi^h\gamma(0),\qquad h\ge 0.
-$$
+```python
+import statsmodels.api as sm
 
-With $\phi=0.7$ and $\sigma_\varepsilon^2=1$,
+flow = sm.datasets.nile.load_pandas().data["volume"]
+fit = sm.OLS(flow, [1] * 100).fit(cov_type="HAC", cov_kwds={"maxlags": 4})
+print(fit.bse)   # 27.24
+```
 
-$$
-\gamma(0)=1.9608,\qquad \gamma(1)=1.3725,\qquad \gamma(2)=0.9608.
-$$
+With $m=4$ we get 27.2, with $m=10$ even 34.4, and at $m=20$ the value is 42.0. That it keeps growing is a bad sign. The formula needs autocovariances that die out within the first $m$ lags. For the Nile they stay positive for a long time, and the [next note](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autocorrelation_function.md) shows the reason: the level of the river dropped around 1898. Then there is no single mean whose error one could state. A random walk is the extreme case, in which the variance of $\bar X$ grows with every further observation.
 
-The covariance recursion follows because the new AR(1) shock is uncorrelated with the past observation. Multiplying $X_t=\phi X_{t-1}+\varepsilon_t$ by a centered earlier value leaves the earlier covariance multiplied by $\phi$. Iterating gives $\gamma(h)=\phi^{|h|}\gamma(0)$. The coefficient determines the rate and sign pattern of decay, while $\gamma(0)$ determines its scale. Rescaling the data changes the curve's height without changing that relative decay.
+Two different series can be treated in the same way. The *cross-covariance* $\gamma_{XY}(h)=\mathrm{Cov}(X_{t+h},Y_t)$ measures how $X$ follows $Y$ after $h$ steps. It is in general not symmetric in $h$, and some books define it with $X$ and $Y$ exchanged. State which series comes later. More about it is in [lesson 11](https://github.com/djeada/Statistics-Notes/blob/main/course/11-correlation-and-lagged-relationships/theory.md) of the course and in the note on [several series](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/multivariate_time_series.md).
 
-![AR(1) autocovariance](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/student/05_autocovariance_ar1.png)
+## Questions
 
-### Cross-covariance caution
+**1.** Dependence makes the mean of the 30 temperatures less precise. What does it do to the change from one day to the next, $X_{t+1}-X_t$?
 
-Cross-covariance is generally asymmetric in the lag: exchanging the two series reverses the timing convention. State whether $\gamma_{XY}(h)$ means pairing $X_t$ with $Y_{t-h}$ or with $Y_{t+h}$. Then check when each value was observed or published. Common trends, common seasonality, and delayed releases can create a convincing peak without identifying a causal direction or providing information that would have been available in a live forecast.
+<details>
+<summary>Answer</summary>
 
-A runnable companion is the [autocovariance notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/autocovariance_function.ipynb).
+$\mathrm{Var}(X_{t+1}-X_t)=2\gamma(0)-2\gamma(1)=8-5.6=2.4$, a standard deviation of 1.55 °C. For independent days it would be $\sqrt8=2.83$ °C. The common part of both days cancels in a difference and accumulates in a sum. So the same dependence hurts when you estimate a level and helps when you estimate a change.
 
-## Formula reference
+</details>
 
-| Quantity / model | General formula | Notes / special case |
-|---|---|---|
-| Covariance | $\mathrm{Cov}(X,Y)=E[(X-E[X])(Y-E[Y])]$ | Also $E[XY]-E[X]E[Y]$. |
-| General autocovariance | $\gamma(s,t)=\mathrm{Cov}(X_s,X_t)$ | May depend on both calendar times for a nonstationary process. |
-| Stationary autocovariance | $\gamma(h)=\mathrm{Cov}(X_t,X_{t-h})$ | Depends only on lag $h$ under weak stationarity. |
-| Variance | $\gamma(0)=\mathrm{Var}(X_t)$ | Lag 0 is the process variance. |
-| Symmetry | $\gamma(-h)=\gamma(h)$ | For a real-valued weakly stationary series. |
-| Autocorrelation | $\rho(h)=\gamma(h)/\gamma(0)$ | Unit-free normalization of autocovariance. |
-| Sample autocovariance, biased convention | $\hat\gamma(h)=n^{-1}\sum_{t=1}^{n-h}(x_t-\bar x)(x_{t+h}-\bar x)$ | Uses denominator $n$ at every lag. |
-| Sample autocovariance, pair-count convention | $\tilde\gamma(h)=(n-h)^{-1}\sum_{t=1}^{n-h}(x_t-\bar x)(x_{t+h}-\bar x)$ | Another common finite-sample convention. |
-| AR(1) variance | $\gamma(0)=\sigma_\varepsilon^2/(1-\phi^2)$ | Requires $\lvert\phi\rvert<1$. |
-| AR(1) autocovariance | $\gamma(h)=\phi^{\lvert h\rvert}\gamma(0)$ | Geometric decay. |
-| MA($q$) autocovariance | $\gamma(h)=\sigma_\varepsilon^2\sum_{j=0}^{q-h}\theta_j\theta_{j+h}$ for $0\le h\le q$ | Take $\theta_0=1$; $\gamma(h)=0$ for $\lvert h\rvert>q$. |
-| Cross-covariance | $\gamma_{XY}(h)=\mathrm{Cov}(X_t,Y_{t-h})$ | Lag sign convention must be stated explicitly. |
+**2.** You may take 30 readings, but not necessarily on consecutive days. What is the standard error of the mean if you read the thermometer every fifth day?
+
+<details>
+<summary>Answer</summary>
+
+The autocovariance of the new series is $\gamma(5h)=4\cdot(0.7^5)^h=4\cdot0.168^h$. The same formula with $\phi=0.168$ and $n=30$ gives 0.43 °C, close to the 0.37 °C of independent values and half as large as with consecutive days. The measurements cost the same but take five months, and then the season will no longer be constant.
+
+</details>
+
+**3.** Is $\gamma(0)=1$, $\gamma(1)=0.6$, $\gamma(h)=0$ for $h\geq2$ a possible autocovariance function?
+
+<details>
+<summary>Answer</summary>
+
+Three days do not reveal a problem: $\mathrm{Var}(X_1-X_2+X_3)=3-4\cdot0.6=0.6$. But take $n$ days with alternating signs. There are $n$ variances and $n-1$ neighboring pairs, so the variance is $n-1.2(n-1)=1.2-0.2n$. For $n=7$ it is $-0.2$. The function is impossible. With this argument any value of $\gamma(1)$ above $0.5$ can be refuted, if $n$ is large enough. The note on [moving average models](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/moving_average_models.md) finds the same limit from the other side.
+
+</details>
+
+**4.** The temperatures are converted to Fahrenheit, $F=1.8\thinspace C+32$. What happens to $\gamma(1)$, to the standard error of the mean, and to the 5.8 independent days?
+
+<details>
+<summary>Answer</summary>
+
+The constant 32 disappears in the deviations. Covariances are multiplied by $1.8^2=3.24$, so $\gamma(1)=9.07$. The standard error is multiplied by 1.8 and becomes 1.49 °F. The number of independent days is a ratio of two variances and stays 5.8.
+
+</details>
+
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/time_series/dependence_and_identification.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/autocovariance_function.ipynb).

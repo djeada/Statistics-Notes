@@ -1,78 +1,151 @@
-# Multiple Regression: Exercises
+# Multiple Linear Regression: Exercises
 
-Review the note [Multiple Linear Regression](../../notes/regression/multiple_regression.md) first. Problems 1, 2, 5 and 7 use the five-student data set from the note:
+These problems belong to the note [Multiple Linear Regression](https://github.com/djeada/Statistics-Notes/blob/main/notes/regression/multiple_regression.md). There is also a [notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/regression/multiple_regression.ipynb).
 
-| Student | Hours ($x_1$) | Attendance ($x_2$) | Score ($y$) |
-|---|---|---|---|
-| 1 | 2 | 70 | 65 |
-| 2 | 3 | 80 | 70 |
-| 3 | 5 | 60 | 75 |
-| 4 | 7 | 90 | 85 |
-| 5 | 9 | 95 | 95 |
+## 1. Four beds of tomatoes
 
-with $\sum x_1=26$, $\sum x_2=395$, $\sum y=390$, $\sum x_1^2=168$, $\sum x_2^2=32025$, $\sum x_1x_2=2165$, $\sum x_1y=2165$, $\sum x_2y=31325$, and $\mathrm{SST}=580$.
+Four beds get either no fertilizer or fertilizer ($x_1=0$ or 1) and either little or much water ($x_2=0$ or 1). The harvest in kilograms (invented) is
 
-## Problems
+| | little water | much water |
+|---|--:|--:|
+| no fertilizer | 3 | 5 |
+| fertilizer | 6 | 10 |
 
-1. Write the normal equations $\mathbf{X}^\top\mathbf{X}\hat{\boldsymbol\beta}=\mathbf{X}^\top\mathbf{y}$ explicitly (a $3\times3$ system) for the data above and verify that $\hat{\boldsymbol\beta}\approx(49.182,\ 3.7856,\ 0.1156)^\top$ satisfies the first row.
-2. Compute the centred sums $S_{11},S_{22},S_{12},S_{1y},S_{2y}$ and use the two-predictor closed form to obtain $\hat\beta_1$, $\hat\beta_2$, $\hat\beta_0$.
-3. For the balanced design $x_1=(0,0,1,1)$, $x_2=(0,1,0,1)$, $y=(3,5,6,10)$, compute $\hat\beta_0,\hat\beta_1,\hat\beta_2$, the residuals, SSE, SST, $R^2$ and adjusted $R^2$. Why are the hand calculations so easy here?
-4. For the same balanced data compute $F$ for the overall test and the $t$ statistic for $\hat\beta_1$. Give the degrees of freedom and comment on the power of the test.
-5. For the five-student data, SSE $\approx1.835$. Compute $R^2$, adjusted $R^2$, and $F$ for $H_0:\beta_1=\beta_2=0$. The critical value is $F_{0.95}(2,2)=19.0$. Decide.
-6. In problem 5 the individual statistic for $x_2$ is $t\approx2.54$ with $\mathrm{SE}(\hat\beta_2)\approx0.0454$ and $t_{0.975,2}=4.303$. Is $x_2$ significant? Reconcile this with the highly significant overall $F$.
-7. Regress $y$ on $x_1$ alone for the five-student data. Compare the slope with $\hat\beta_1=3.786$ from problem 2 and explain why they differ.
-8. (Conceptual) A model with $n=20$ and $p=5$ has $R^2=0.60$. Compute adjusted $R^2$ and the overall $F$. Then add a sixth predictor that raises $R^2$ to $0.61$ and recompute adjusted $R^2$. Should the predictor be kept?
-9. Compute the VIF for $r_{x_1x_2}=0.677$, $0.95$ and $0.99$, and the corresponding inflation of the standard error of $\hat\beta_1$.
-10. Take $x_1=(2,4,6,8)$, $x_2=(1,2,3,4)$, $y=(50,60,70,80)$. Show that $\mathbf{X}^\top\mathbf{X}$ is singular, and show that every pair $(\beta_1,\beta_2)$ with $\beta_1+\beta_2/2=5$ (and $\beta_0=40$) gives the same fit.
-11. (Conceptual) In the model $y=2+3x_1+1x_2+0.5x_1x_2+\varepsilon$ interpret the effect of a one-unit increase in $x_1$ when $x_2=0$ and when $x_2=4$. Why is the coefficient 3 not "the effect of $x_1$" in general?
+Fit $\hat y=b_0+b_1x_1+b_2x_2$, and calculate the residuals and $R^2$. Why can the coefficients be found here with two subtractions? What do the residuals reveal?
 
-## Solutions
+<details>
+<summary>Solution</summary>
 
-**Problem 1.** With $n=5$:
+In this design $x_1$ and $x_2$ are uncorrelated, $S_{12}=0$. So each coefficient is the same as in a simple regression, a difference of two means:
 
-$$
-\begin{pmatrix}5&26&395\\26&168&2165\\395&2165&32025\end{pmatrix}
-\begin{pmatrix}\hat\beta_0\\\hat\beta_1\\\hat\beta_2\end{pmatrix}=
-\begin{pmatrix}390\\2165\\31325\end{pmatrix}.
-$$
+```math
+b_1=\frac{6+10}2-\frac{3+5}2=4,\qquad b_2=\frac{5+10}2-\frac{3+6}2=3 .
+```
 
-First row: $5(49.182)+26(3.7856)+395(0.1156)=245.91+98.43+45.66=390.0$. ✓
+The intercept is $6-4\cdot0.5-3\cdot0.5=2.5$. The model predicts 2.5, 5.5, 6.5 and 9.5, and the residuals are $0.5,-0.5,-0.5,0.5$. With $\mathrm{SSE}=1$ and $\mathrm{SST}=9+1+0+16=26$ we get $R^2=0.96$.
 
-**Problem 2.** $\bar x_1=5.2$, $\bar x_2=79$, $\bar y=78$.
-$S_{11}=168-5(5.2)^2=32.8$; $S_{22}=32025-5(79)^2=820$; $S_{12}=2165-5(5.2)(79)=111$; $S_{1y}=2165-5(5.2)(78)=137$; $S_{2y}=31325-5(79)(78)=515$.
-$D=S_{11}S_{22}-S_{12}^2=26896-12321=14575$.
-$\hat\beta_1=(S_{1y}S_{22}-S_{12}S_{2y})/D=(112340-57165)/14575=55175/14575\approx3.7856$.
-$\hat\beta_2=(S_{2y}S_{11}-S_{12}S_{1y})/D=(16892-15207)/14575=1685/14575\approx0.1156$.
-$\hat\beta_0=78-3.7856(5.2)-0.1156(79)=78-19.685-9.133\approx49.182$.
+The residuals have a pattern. Water adds 2 kg without fertilizer and 4 kg with it, so the two help each other, and the model without an interaction cannot show this. Four beds cannot tell whether the pattern is real, because an interaction term would always make the fit perfect.
 
-**Problem 3.** $\bar x_1=\bar x_2=0.5$, $\bar y=6$. $S_{11}=S_{22}=1$ and $S_{12}=(-.5)(-.5)+(-.5)(.5)+(.5)(-.5)+(.5)(.5)=0$, so the predictors are orthogonal and each slope is a simple regression slope.
-$S_{1y}=(-.5)(-3)+(-.5)(-1)+(.5)(0)+(.5)(4)=4$, $S_{2y}=(-.5)(-3)+(.5)(-1)+(-.5)(0)+(.5)(4)=3$.
-$\hat\beta_1=4$, $\hat\beta_2=3$, $\hat\beta_0=6-4(.5)-3(.5)=2.5$.
-Fitted: $2.5,\ 5.5,\ 6.5,\ 9.5$; residuals: $0.5,\ -0.5,\ -0.5,\ 0.5$; $\mathrm{SSE}=1$.
-$\mathrm{SST}=9+1+0+16=26$, $R^2=1-1/26\approx0.962$.
-Adjusted $R^2=1-\dfrac{1/(4-2-1)}{26/3}=1-0.1154\approx0.885$.
-Because $S_{12}=0$ the normal equations decouple, so the coefficients do not depend on which other predictors are in the model.
+</details>
 
-**Problem 4.** $F=\dfrac{(26-1)/2}{1/1}=12.5$ on $(2,1)$ df. $s^2=1$, $\mathrm{SE}(\hat\beta_1)=s/\sqrt{S_{11}}=1$, so $t=4/1=4$ on $n-p-1=1$ df. With only one residual degree of freedom the critical values are enormous ($t_{0.975,1}=12.71$, $F_{0.95}(2,1)=199.5$), so the test has almost no power despite $R^2=0.96$: neither is significant.
+## 2. Do fire engines cause damage?
 
-**Problem 5.** $R^2=1-1.835/580=0.9968$.
-Adjusted $R^2=1-\dfrac{1.835/2}{580/4}=1-\dfrac{0.9177}{145}=0.9937$.
-$F=\dfrac{(580-1.835)/2}{1.835/2}=\dfrac{289.08}{0.9177}\approx315.0$. Since $315>19.0$ we reject $H_0$ (exact $p\approx0.003$): at least one slope is nonzero.
+In a town the damage of a fire rises with the number of fire engines that were sent: 5,000 euros more per engine. Suppose that at equal size of the fire each engine *reduces* the damage by 5,000 euros, that a fire that is larger by one unit causes 20,000 euros more damage, and that each additional engine goes with a fire that is larger by 0.5 units on average. Show that the figures fit together. What would you tell the mayor, who wants to send fewer engines?
 
-**Problem 6.** $t=0.1156/0.0454\approx2.54<4.303$, so $x_2$ is not significant at 5 % (exact $p\approx0.126$) once $x_1$ is in the model, while $x_1$ ($t\approx16.7$, $p\approx0.004$) is. There is no contradiction: $F$ tests whether *some* predictor helps, and $x_1$ alone gives that. The $t$ test for $x_2$ asks whether $x_2$ adds anything *beyond* $x_1$.
+<details>
+<summary>Solution</summary>
 
-**Problem 7.** Simple slope $=S_{1y}/S_{11}=137/32.8\approx4.177$, versus $3.786$. The predictors are correlated ($r\approx0.677$) and $x_2$ has a positive coefficient, so the simple regression slope absorbs part of the effect of attendance: $\text{simple slope}=\hat\beta_1+\hat\beta_2\cdot(S_{12}/S_{11})=3.7856+0.1156(111/32.8)=3.7856+0.3912=4.177$. This is the omitted-variable bias formula. Multiple-regression coefficients are *partial* effects, holding the other predictors fixed.
+In thousands of euros, the simple slope is the slope at equal size plus the detour through the size:
 
-**Problem 8.** $\text{Adj }R^2=1-(1-0.60)\dfrac{19}{14}=1-0.4(1.357)=0.457$.
-$F=\dfrac{0.60/5}{0.40/14}=\dfrac{0.12}{0.02857}=4.2$ (critical $F_{0.95}(5,14)\approx2.96$: significant).
-With six predictors: $\text{Adj }R^2=1-0.39\cdot\dfrac{19}{13}=1-0.570=0.430<0.457$. $R^2$ went up but adjusted $R^2$ fell, so the new predictor does not pay for the lost degree of freedom; do not keep it (on this criterion).
+```math
+-5+20\cdot0.5=+5 .
+```
 
-**Problem 9.** $\mathrm{VIF}=1/(1-r^2)$:
-- $r=0.677$: $1/(1-0.458)=1.85$; $\sqrt{\mathrm{VIF}}=1.36$.
-- $r=0.95$: $1/(1-0.9025)=10.26$; $\sqrt{\mathrm{VIF}}=3.20$.
-- $r=0.99$: $1/(1-0.9801)=50.3$; $\sqrt{\mathrm{VIF}}=7.09$.
-The standard error of $\hat\beta_1$ is multiplied by $\sqrt{\mathrm{VIF}}$ relative to the uncorrelated case.
+Both parts of the detour are positive. Large fires cause more damage, and more engines are sent to them. Together they outweigh the benefit of the engines and reverse the sign.
 
-**Problem 10.** Here $x_2=x_1/2$. Centred sums: $S_{11}=20$, $S_{22}=5$, $S_{12}=10$, so the $2\times2$ determinant $=20\cdot5-10^2=0$; equivalently the third column of $\mathbf{X}$ is a multiple of the second, the rank of $\mathbf{X}$ is $2<3$, and $\mathbf{X}^\top\mathbf{X}$ cannot be inverted. For any $(\beta_1,\beta_2)$: $\beta_1x_1+\beta_2x_2=(\beta_1+\beta_2/2)x_1$, so any pair with $\beta_1+\beta_2/2=5$ gives $\hat y=40+5x_1$, the same fitted values (and zero residuals). Only the combination $\gamma=\beta_1+\beta_2/2=5$ is identified; software typically returns the minimum-norm solution $(4,2)$.
+The mayor reads the slope as "one more engine causes 5,000 euros of damage". But the engines did not come at random. Somebody saw a large fire and sent many. For fires of equal size each engine is worth 5,000 euros. If the size of a fire is measured badly, only a part of the detour is removed, and the engines still look worse than they are.
 
-**Problem 11.** The effect of a unit increase in $x_1$ is $\partial y/\partial x_1=3+0.5x_2$: it equals $3$ at $x_2=0$ and $3+0.5(4)=5$ at $x_2=4$. In a model with an interaction the coefficient 3 is the effect of $x_1$ only at $x_2=0$ (which may be outside the data); the "effect of $x_1$" depends on the value of $x_2$. Centering $x_2$ makes the main effect interpretable at the mean of $x_2$.
+</details>
+
+## 3. A sixth predictor
+
+A model with 5 predictors and 20 observations has $R^2=0.60$. Calculate the adjusted $R^2$ and the overall $F$. A sixth predictor raises $R^2$ to 0.61. Does it earn its place?
+
+<details>
+<summary>Solution</summary>
+
+Dividing by the degrees of freedom, $20-5-1=14$ for the residuals and 19 for the total,
+
+```math
+R^2_{\text{adj}}=1-0.40\cdot\frac{19}{14}=0.46,\qquad F=\frac{0.60/5}{0.40/14}=4.2,
+```
+
+and the p-value from $F(5,14)$ is 0.015. The predictors as a group are useful.
+
+With the sixth the adjusted value is $1-0.39\cdot\frac{19}{13}=0.43$. It falls. The F test for this one predictor gives
+
+```math
+F=\frac{0.61-0.60}{0.39/13}=0.33,
+```
+
+or $|t|=0.58$, with the p-value 0.57.
+
+If the predictor was included to improve the predictions, leave it out. If it is a known confounder of the variable you are interested in, leave it *in*. Its place is then justified by knowledge of the subject and not by its p-value.
+
+</details>
+
+## 4. The coefficient that depends on the zero
+
+A model for the growth of a plant is $\hat y=2+3x_1+x_2+0.5x_1x_2$, with the fertilizer $x_1$ and the water $x_2$. What does one more unit of fertilizer bring at $x_2=0$ and at $x_2=4$? A colleague measures the water as the deviation from its mean 4, $w=x_2-4$. What is his equation? He finds another coefficient for the fertilizer and another p-value. Who is right?
+
+<details>
+<summary>Solution</summary>
+
+At a given amount of water the slope for fertilizer is $3+0.5x_2$, so 3 at $x_2=0$ and 5 at $x_2=4$.
+
+Replace $x_2$ by $w+4$:
+
+```math
+\hat y=2+3x_1+(w+4)+0.5x_1(w+4)=6+5x_1+w+0.5x_1w .
+```
+
+Both are right, because both equations give the same prediction for every plant. The "coefficient of the fertilizer" is its effect where the *other* variable is zero. For the first equation this means plants without water, for the second plants with average water.
+
+So do not report or test the coefficient of $x_1$ without saying where the zero of $x_2$ lies.
+
+</details>
+
+## 5. Pages and sheets
+
+A printer calculates the price of a book from the number of pages $x_1$ and the number of sheets $x_2$. All his books are printed on both sides, so $x_1=2x_2$, and the price is exactly $40+5x_1$ cents. Show that $\hat y=40+1000x_1-1990x_2$ fits just as well. Which predictions do $40+5x_1$, $40+10x_2$ and this equation make for a book of 100 pages printed on one side?
+
+<details>
+<summary>Solution</summary>
+
+With $x_1=2x_2$ we have $1000x_1-1990x_2=1000x_1-995x_1=5x_1$. In general all pairs with $b_1+b_2/2=5$ give the same prices for all books in the data. The least squares problem has infinitely many solutions, and the data do not choose between them.
+
+The unusual book has 100 pages on 100 sheets. The three equations predict 540, 1,040 and $-98{,}960$ cents. For a book that breaks the rule the choice is all that matters.
+
+With real, slightly noisy data the columns would not be exactly proportional. Then the program reports a unique solution without any warning, perhaps one with coefficients like 1,000 and $-1{,}990$, and enormous standard errors are the only sign of trouble.
+
+</details>
+
+## 6. What collinearity leaves alone
+
+Let two predictors be scaled so that $S_{11}=S_{22}=1$ and $S_{12}=r$. Then the variances of $b_1$ and $b_2$ are $\sigma^2/(1-r^2)$, and their covariance is $-r\sigma^2/(1-r^2)$. Calculate the VIF for $r=0.5$, 0.95 and 0.99. How precisely are the sum and the difference of the two coefficients known for $r=0.95$?
+
+<details>
+<summary>Solution</summary>
+
+| $r$ | VIF $=1/(1-r^2)$ | Standard error multiplied by |
+|--:|--:|--:|
+| 0.5 | 1.33 | 1.15 |
+| 0.95 | 10.3 | 3.2 |
+| 0.99 | 50.3 | 7.1 |
+
+A correlation of 0.5 is harmless. For $r=0.95$ one needs about ten times as many observations for the same precision as with uncorrelated predictors.
+
+For the sum and the difference, add the variances and twice the covariance with its sign:
+
+```math
+\mathrm{Var}(b_1+b_2)=\frac{2\sigma^2-2r\sigma^2}{1-r^2}=\frac{2\sigma^2}{1+r},\qquad\mathrm{Var}(b_1-b_2)=\frac{2\sigma^2}{1-r} .
+```
+
+For $r=0.95$ these are $1.03\sigma^2$ and $40\sigma^2$, against $2\sigma^2$ each for $r=0$. The sum is known even *better* than with uncorrelated predictors, and the difference hardly at all.
+
+</details>
+
+## 7. Good food in bad places
+
+In a city the quality of the food and the location of a restaurant are independent when it opens, and half of all restaurants are good in each respect. Those that have neither good food nor a good location soon close. A guide examines the restaurants that exist and finds: "In good locations the food is worse." Calculate the shares. What would happen in a regression of the food on the location with "still open" as a further predictor?
+
+<details>
+<summary>Solution</summary>
+
+Of four equally frequent kinds of restaurants three survive: good food in a good location, bad food in a good location, and good food in a bad location. So among the survivors the food is good in half of the good locations and in *all* bad ones. The guide has observed correctly.
+
+But the location does not spoil the food. Those with bad food in a bad location are missing from the picture. A relation between two independent causes has been created by looking only at cases with the same consequence.
+
+"Still open" is a consequence of both, like the weeks until the flat is let in the note. A regression with this predictor compares open restaurants with open ones and produces the same false relation. Without it, but with the closed restaurants in the data, the slope would be about zero.
+
+</details>

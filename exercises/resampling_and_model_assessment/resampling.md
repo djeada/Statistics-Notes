@@ -1,38 +1,114 @@
-# Resampling and Simulation: Exercises
+# Resampling: Exercises
 
-Read [Simulations in Statistical Inference](../../notes/resampling_and_model_assessment/resampling.md) first. Scripts: [resampling.py](../../scripts/resampling_and_model_assessment/resampling.py), [resampling_linear_regression_slope_estimates.py](../../scripts/resampling_and_model_assessment/resampling_linear_regression_slope_estimates.py).
+These problems belong to the note [Resampling](https://github.com/djeada/Statistics-Notes/blob/main/notes/resampling_and_model_assessment/resampling.md). There is also a [notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/resampling_and_model_assessment/resampling.ipynb).
 
-## Problems
+## 1. Three matches
 
-1. A population is normal with $\sigma=15$. What is the exact standard error of the sample mean for $n=30$? The Monte Carlo script with $B=1000$ reported 2.7208; what is the relative difference, and why is it not zero?
-2. The sample is $(2,4,6,8)$. Compute the plug-in (bootstrap) standard error of the mean, $\sqrt{\hat\sigma^2_{\text{plug-in}}/n}$, where $\hat\sigma^2_{\text{plug-in}}$ divides by $n$.
-3. A bootstrap with $B=2000$ gives $\hat\theta=10$, 2.5th percentile 8.5, 97.5th percentile 13.0, and bootstrap SE 1.2. Give the 95% normal, percentile and pivotal intervals.
-4. A sample has $\bar x=50$, $s=10$, $n=16$. Compute the 95% interval with $z$ and with $t$. Which is preferable and why?
-5. Data $x=(1,2,3,4)$, $y=(2.1,3.9,6.2,7.8)$. (a) Fit OLS and compute residuals. (b) Perform one residual-resampling replicate that draws residuals $(3,1,4,3)$ (1-based indices) and give $\hat b^*$.
-6. Using the same data, compute $\hat b^*$ for one pairs (case) replicate that draws observations $(1,2,2,4)$.
-7. Using the same data, compute $\hat b^*$ for one wild-bootstrap replicate with Rademacher multipliers $\eta=(+1,-1,-1,+1)$. Why do the multipliers need mean 0 and variance 1?
-8. Which of residual, pairs and wild bootstrap would you choose when the error variance grows with $x$? Why?
-9. Show that the probability an original observation is absent from a bootstrap sample tends to $e^{-1}$, and evaluate it for $n=10$.
-10. Name two situations in which the ordinary i.i.d. bootstrap is unreliable and say what to do instead.
+A team scored 0, 0 and 3 goals in its last three matches (invented). List the possible means of a bootstrap resample with their probabilities, and calculate the bootstrap standard error of the mean. Compare it with $s/\sqrt n$. What does the bootstrap say about the median?
 
-## Solutions
+<details>
+<summary>Solution</summary>
 
-**1.** $SE=\sigma/\sqrt n=15/\sqrt{30}=2.7386$. Relative difference $=(2.7386-2.7208)/2.7386\approx0.65\%$. The Monte Carlo SE is itself an estimate from $B=1000$ replicates, with relative standard error roughly $1/\sqrt{2(B-1)}\approx2.2\%$, so a difference of this size is expected.
+Each of the three draws gives the 3 with probability $\frac13$. Of the 27 equally likely resamples, 8 contain no 3, 12 contain one, 6 contain two and 1 contains three. The means are 0, 1, 2 and 3 with these frequencies.
 
-**2.** Deviations from $\bar x=5$: $-3,-1,1,3$; squares $9,1,1,9$; $\hat\sigma^2_{\text{plug-in}}=20/4=5$. $SE_{\text{boot}}=\sqrt{5/4}=1.118$ (the exact value for infinitely many resamples; the usual $s/\sqrt n=\sqrt{(20/3)/4}=1.291$ differs by the $n$ vs $n-1$ divisor).
+The variance of the three numbers with the divisor 3 is $(1+1+4)/3=2$, so the bootstrap standard error is $\sqrt{2/3}=0.82$. The usual formula has $s^2=6/2=3$ and gives $\sqrt{3/3}=1$. The bootstrap value is smaller by the factor $\sqrt{(n-1)/n}=\sqrt{2/3}$, which matters for three observations and hardly for fifty.
 
-**3.** Normal: $10\pm1.96\cdot1.2=[7.65,\,12.35]$. Percentile: $[8.5,\,13.0]$. Pivotal: $[2\cdot10-13.0,\;2\cdot10-8.5]=[7.0,\,11.5]$. The bootstrap distribution is right-skewed, so the pivotal interval moves left while the percentile interval extends right.
+The median of a resample is 3 if at least two draws are 3. This happens in 7 of 27 cases (26%), otherwise it is 0. No resample has the median 1 or 2, although these are perfectly possible results for a team. The bootstrap knows only the values it has seen.
 
-**4.** $SE=10/\sqrt{16}=2.5$. With $z$: $50\pm1.96\cdot2.5=[45.1,\,54.9]$. With $t_{15,0.975}=2.131$: $50\pm5.33=[44.67,\,55.33]$. The $t$ interval is preferable because $\sigma$ is estimated and $n$ is small; it is wider to compensate.
+</details>
 
-**5.** (a) $\bar x=2.5$, $\bar y=5$, $S_{xx}=2.25+0.25+0.25+2.25=5$. $S_{xy}=(-1.5)(-2.9)+(-0.5)(-1.1)+(0.5)(1.2)+(1.5)(2.8)=4.35+0.55+0.6+4.2=9.7$. $\hat b=9.7/5=1.94$, $\hat a=5-1.94\cdot2.5=0.15$. Fitted $(2.09,4.03,5.97,7.91)$; residuals $(0.01,-0.13,0.23,-0.11)$, which sum to 0. (b) Drawn residuals $(0.23,0.01,-0.11,0.23)$. Because $\hat b^*=\hat b+\sum(x_i-\bar x)e^*_i/S_{xx}$: $\sum=(-1.5)(0.23)+(-0.5)(0.01)+(0.5)(-0.11)+(1.5)(0.23)=-0.06$, so $\hat b^*=1.94-0.06/5=1.928$.
+## 2. A correlation above one
 
-**6.** Points $(1,2.1),(2,3.9),(2,3.9),(4,7.8)$. $\bar x=2.25$, $\bar y=4.425$, $S_{xx}=1.5625+0.0625+0.0625+3.0625=4.75$. $S_{xy}=(-1.25)(-2.325)+2(-0.25)(-0.525)+(1.75)(3.375)=2.90625+0.2625+5.90625=9.075$. $\hat b^*=9.075/4.75=1.911$.
+A sample has the correlation 0.90. The 2.5% and 97.5% quantiles of the resampled correlations are 0.60 and 0.97. Give the percentile interval and the basic interval. What is wrong with one of them? Repeat the basic interval on the scale $z=\frac12\ln\frac{1+r}{1-r}$, where the three numbers are 0.693 (for 0.60), 1.472 (for 0.90) and 2.092 (for 0.97).
 
-**7.** $e^*_i=\hat e_i\eta_i=(0.01,0.13,-0.23,-0.11)$. $\sum(x_i-\bar x)e^*_i=(-1.5)(0.01)+(-0.5)(0.13)+(0.5)(-0.23)+(1.5)(-0.11)=-0.36$, so $\hat b^*=1.94-0.36/5=1.868$. Mean 0 keeps the bootstrap errors centred (no induced bias); variance 1 makes $\operatorname{Var}(e^*_i\mid\text{data})=\hat e_i^2$, so each observation keeps its own squared residual as variance, preserving heteroscedasticity.
+<details>
+<summary>Solution</summary>
 
-**8.** Wild or pairs bootstrap. Residual resampling mixes residuals from all $x$ values, so it assigns the same error distribution everywhere and gives wrong variability for $\hat b$ under heteroscedasticity. Wild keeps $\hat e_i$ attached to its $x_i$; pairs resamples whole observations.
+The percentile interval is 0.60 to 0.97. The basic interval is $2\cdot0.90-0.97=0.83$ to $2\cdot0.90-0.60=1.20$. No correlation is larger than 1. The basic interval assumes that the error has the same distribution wherever the true value lies, but near 1 there is little room upwards.
 
-**9.** The probability one draw misses a given observation is $1-1/n$; over $n$ independent draws, $(1-1/n)^n\to e^{-1}\approx0.368$. For $n=10$: $0.9^{10}=0.349$. So a bootstrap sample contains about 63% of the distinct observations.
+On the $z$ scale the limits are $2\cdot1.472-2.092=0.852$ and $2\cdot1.472-0.693=2.251$. Transformed back with $r=\frac{e^{2z}-1}{e^{2z}+1}$ they are 0.69 and 0.98.
 
-**10.** (i) Dependent data (time series, spatial): resampling single observations destroys dependence; use block or model-based bootstrap. (ii) Extreme-value statistics such as the sample maximum, or very small $n$: the bootstrap distribution is discrete and does not approximate the sampling distribution; use parametric or other methods.
+The percentile interval is the same on both scales, since quantiles move along with the transformation. The basic interval depends on the scale, so whoever uses it has to choose one on which the scatter is about equal everywhere.
+
+</details>
+
+## 3. Seven tomato plants
+
+Three of seven tomato plants were chosen by lot and got a fertilizer. They bore 12, 15 and 17 fruits, the other four 9, 10, 11 and 13. Carry out the permutation test for the difference of the means by hand, two-sided. What would the one-sided p-value be, and when may it be used?
+
+<details>
+<summary>Solution</summary>
+
+There are $\binom73=35$ ways to choose three plants. The sum of all fruits is 87, so the sum of the three decides about the difference, and a larger sum means a larger difference. The actual sum is 44 and the difference $14.67-10.75=3.92$.
+
+A sum of 44 or more arises only from 17, 15, 12 and from 17, 15, 13. In the other direction we need a difference of $-3.92$ or less. The three smallest, 9, 10, 11, give $10-14.25=-4.25$, and the next choice, with the sum 32, gives $-3.08$, which is not enough. So 3 of 35 divisions are as extreme, and $p=0.086$.
+
+Here the two sides are not mirror images, because the groups differ in size. Therefore one has to count both and not double one. The one-sided value is $2/35=0.057$. It is allowed only if a harmful fertilizer was of no interest *before* the plants were counted.
+
+</details>
+
+## 4. Before and after
+
+Six people train their memory. Their test results change by $3,5,2,4,6$ and $-1$ points. A student puts the six results before and the six after into one bag and shuffles all twelve. What is wrong? Do the right test by hand.
+
+<details>
+<summary>Solution</summary>
+
+The bag ignores that the results come in pairs. People differ much more from each other than each one changes, and shuffling all twelve adds these differences to the noise.
+
+If the training has no effect and nothing else has changed, only the labels "before" and "after" within a person are exchangeable. Swapping them changes the sign of the difference. There are $2^6=64$ patterns of signs. The actual sum is 19. A sum of at least 19 arises when all signs are positive (21) or only the 1 is negative (19), and the same holds with all signs reversed. So $p=4/64=0.06$. If the last person had also improved, it would have been $2/64=0.03$.
+
+Even a small p-value would not prove that the *training* works. No lot decided who was tested when, and people do better at a test they know already.
+
+</details>
+
+## 5. No defects
+
+A factory checks 20 devices and finds no defect. A program calculates a bootstrap interval with 100,000 resamples for the share of defects: from 0% to 0%. "So we are 95% certain that there are no defects." What went wrong, and which upper limit is justified?
+
+<details>
+<summary>Solution</summary>
+
+Every resample of twenty good devices consists of good devices. The stand-in population contains no defect, so the bootstrap cannot imagine one.
+
+The exact calculation is short. If the share of defects is $p$, twenty good devices occur with probability $(1-p)^{20}$. This falls below 5% when $p$ is above $1-0.05^{1/20}=0.139$. So with 95% confidence we can only say that the share is at most about 14%.
+
+There is a handy approximation: after $n$ checks without a defect the limit is about $3/n$, here 15%, because $\ln0.05\approx-3$. To support "less than 1%" one needs about 300 devices without a defect.
+
+</details>
+
+## 6. What goes into the hat?
+
+What would you resample in each case? (a) The mean mark of the pupils of a country, from 20 schools drawn at random with 25 pupils each. (b) The mean difference between the left and the right shoe size of 40 people. (c) The mean waiting time in an office, from 500 customers who came one after the other on one day. (d) The difference between the mean yields of 10 fields with and 15 without irrigation.
+
+<details>
+<summary>Solution</summary>
+
+(a) Schools, each with its 25 pupils. Drawing from the 500 pupils would give a standard error that is far too small if schools differ.
+
+(b) People, that is, the 40 differences. Drawing left and right shoes separately would tear the pairs apart and make the result look much less certain than it is.
+
+(c) Blocks of customers who follow each other. When one waits long, so does the next. And all 500 belong to one day, so no resampling can tell how other days differ.
+
+(d) Ten from the ten and fifteen from the fifteen, separately, since the sizes of the groups were fixed. Mixing the two groups is right for a permutation test, where the hypothesis says that they do not differ. The bootstrap has to keep the difference, because it wants to know how accurate it is.
+
+</details>
+
+## 7. Litres per hundred kilometres
+
+A car used 8, 12 and 22 litres on trips of 100, 200 and 300 km. Estimate its consumption per 100 km and find the standard error with the jackknife. Why is the mean of the three consumptions, 8, 6 and 7.33, a different number?
+
+<details>
+<summary>Solution</summary>
+
+All together it used 42 litres on 600 km, which is 7 litres per 100 km. Without the first trip we get $34/5=6.80$, without the second $30/4=7.50$ and without the third $20/3=6.67$. Their average is 6.99, and
+
+```math
+SE_{jack}=\sqrt{\tfrac23\left(0.19^2+0.51^2+0.32^2\right)}=0.52 .
+```
+
+For a ratio of two sums there is no exact formula like $s/\sqrt n$, and the jackknife needed just three divisions.
+
+The mean of the three consumptions is 7.11. It gives every *trip* the same weight, while 7 gives every *kilometre* the same weight. For the cost of a year the second is right. If you ask what to expect of a randomly chosen trip, take the first.
+
+</details>

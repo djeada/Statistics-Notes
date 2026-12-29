@@ -1,568 +1,267 @@
 # Multiple Linear Regression
 
-Multiple linear regression is a statistical technique used to model the relationship between a single dependent variable and two or more independent variables. It extends the concept of simple linear regression by incorporating multiple predictors to explain the variability in the dependent variable. This method is widely used in fields such as economics, engineering, social sciences, and natural sciences to predict outcomes and understand the impact of various factors.
+In the note on [simple regression](https://github.com/djeada/Statistics-Notes/blob/main/notes/regression/simple_linear_regression.md) we compared eight made-up flats and found that a square metre costs 9 euros a month. Now we also learn how far each flat is from the centre of the town:
 
-## The Multiple Linear Regression Model
+| Size $x_1$ (m²) | 30 | 40 | 45 | 50 | 60 | 65 | 70 | 80 |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| Distance $x_2$ (km) | 1 | 4 | 2 | 5 | 4 | 3 | 5 | 8 |
+| Rent $y$ (euros per month) | 570 | 625 | 685 | 645 | 815 | 935 | 930 | 955 |
 
-The general form of the multiple linear regression model is:
+Fit a line for the rent against the distance alone, and something odd comes out: each kilometre away from the centre *raises* the rent by 43 euros. Do people pay to live far out?
 
-$$
-y = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \dots + \beta_p x_p + \varepsilon
-$$
+Of course not. The table shows what happens. The flats further out are larger. The simple regression gives the distance the credit for the square metres. And the regression on size alone has made the same kind of mistake in the other direction: the large flats lie far out, where rents are lower, and so space looked cheaper than it is.
 
-Where:
+*Multiple regression* takes several predictors at once and asks for each of them: what difference does it make among cases that are alike in the others?
 
-- $y$ is the dependent variable (response variable).
-- $x_1, x_2, \dots, x_p$ are the independent variables (predictor variables).
-- $\beta_0$ is the intercept term (the expected value of $y$ when all $x_j = 0$).
-- $\beta_1, \beta_2, \dots, \beta_p$ are the coefficients representing the change in $y$ for a one-unit change in $x_j$, holding all other variables constant.
-- $\varepsilon$ is the random error term, accounting for the variability in $y$ not explained by the linear relationship.
+## Compare like with like
 
-### Matrix Representation
+Before any theory, look at the table again. Two flats lie at 4 km. The one with 60 m² costs 190 euros more than the one with 40, which is 9.50 euros per square metre. Two flats lie at 5 km. Here 20 m² more cost 285 euros, or 14.25 per square metre. On average that makes 11.9 euros per square metre at equal distance. This is much more than the 9 euros of the simple line.
 
-In matrix notation, the model can be expressed as:
+Such direct comparisons are honest, but they use only four of the eight flats. With a third variable we would hardly find two flats that agree in everything. A model lets all flats take part:
 
 $$
-\mathbf{y} = \mathbf{X} \boldsymbol{\beta} + \boldsymbol{\varepsilon}
+Y_i=\beta_0+\beta_1x_{i1}+\beta_2x_{i2}+\varepsilon_i .
 $$
 
-Where:
+As before, $\beta_0+\beta_1x_1+\beta_2x_2$ is the mean rent of all flats with size $x_1$ and distance $x_2$, and $\varepsilon_i$ is the error with mean 0 and variance $\sigma^2$. The coefficient $\beta_1$ is the difference in mean rent between flats that differ by one square metre and have the *same distance*. The model claims that this difference is the same at every distance. That is an assumption, and we come back to it.
 
-- $\mathbf{y}$ is an $n \times 1$ vector of observations of the dependent variable.
-- $\mathbf{X}$ is an $n \times (p+1)$ matrix of independent variables, including a column of ones for the intercept.
-- $\boldsymbol{\beta}$ is a $(p+1) \times 1$ vector of coefficients.
-- $\boldsymbol{\varepsilon}$ is an $n \times 1$ vector of error terms.
+## The coefficients by hand
 
-## Assumptions of the Model
-
-For the multiple linear regression model to provide valid results, several key assumptions must be met:
-
-1. **Linearity in coefficients** means the conditional mean is a linear combination of specified columns of the design matrix. Those columns may include transformations, indicators, or interactions, so the modeled response need not be a straight-line function of every original predictor.
-2. **Independence** assumes that the observations are independent of one another.
-3. **Homoscedasticity** ensures that the variance of the error terms remains constant across all levels of the independent variables.
-4. **Conditional zero-mean errors** requires $E[\boldsymbol\varepsilon\mid\mathbf X]=0$ for the usual fixed-design unbiasedness argument. This implies appropriate zero correlations when moments exist; zero correlation alone is a weaker condition and does not generally imply a correct conditional mean.
-5. **Normality** requires that the error terms are normally distributed; it is needed only for exact small-sample $t$ and $F$ inference, not for unbiasedness of OLS.
-6. Finally, **no perfect multicollinearity** ensures that no predictor is an exact linear combination of the others (strong but imperfect collinearity is allowed, but inflates standard errors).
-
-## Estimation of Coefficients
-
-### Least Squares Method
-
-The coefficients $\boldsymbol{\beta}$ are estimated using the Ordinary Least Squares (OLS) method, which minimizes the sum of squared residuals (the differences between observed and predicted values of $y$).
-
-The objective is to find $\hat{\boldsymbol{\beta}}$ such that:
+Least squares again makes $\mathrm{SSE}=\sum(y_i-b_0-b_1x_{i1}-b_2x_{i2})^2$ as small as possible. As in simple regression, the solution passes through the point of means, here 55 m², 4 km and 770 euros. So we measure everything from the means and need only $b_1$ and $b_2$. Setting both derivatives to zero gives the *normal equations*
 
 $$
-\hat{\boldsymbol{\beta}} = \underset{\boldsymbol{\beta}}{\text{argmin}} \, (\mathbf{y} - \mathbf{X} \boldsymbol{\beta})^\top (\mathbf{y} - \mathbf{X} \boldsymbol{\beta})
+S_{11}b_1+S_{12}b_2=S_{1y},\qquad S_{12}b_1+S_{22}b_2=S_{2y},
 $$
 
-### Solution Using Matrix Algebra
+where $S_{12}=\sum(x_{i1}-\bar x_1)(x_{i2}-\bar x_2)$ and so on. The sums are
 
-By taking the derivative of the sum of squared residuals with respect to $\boldsymbol{\beta}$ and setting it to zero, we obtain the normal equations:
+| $S_{11}$ | $S_{12}$ | $S_{22}$ | $S_{1y}$ | $S_{2y}$ |
+|--:|--:|--:|--:|--:|
+| 1950 | 195 | 32 | 17,550 | 1380 |
 
-$$
-\mathbf{X}^\top \mathbf{X} \hat{\boldsymbol{\beta}} = \mathbf{X}^\top \mathbf{y}
-$$
-
-Solving for $\hat{\boldsymbol{\beta}}$:
+and the equations $1950b_1+195b_2=17{,}550$ and $195b_1+32b_2=1380$ have the solution
 
 $$
-\hat{\boldsymbol{\beta}} = (\mathbf{X}^\top \mathbf{X})^{-1} \mathbf{X}^\top \mathbf{y}
+b_1=\frac{17{,}550\cdot32-195\cdot1380}{1950\cdot32-195^2}=\frac{292{,}500}{24{,}375}=12,\qquad
+b_2=\frac{1950\cdot1380-195\cdot17{,}550}{24{,}375}=-30 .
 $$
 
-**Conditions for Invertibility**:
+With $b_0=770-12\cdot55+30\cdot4=230$ the fitted model is
 
-- The matrix $\mathbf{X}^\top \mathbf{X}$ must be invertible.
-- This requires that the columns of $\mathbf{X}$ are linearly independent (no perfect multicollinearity).
+$$
+\hat y=230+12x_1-30x_2 .
+$$
 
-The inverse formula expresses the mathematical solution. Numerical software usually solves least squares through a QR or singular-value decomposition rather than explicitly forming this inverse, which can worsen conditioning. A full-rank design identifies coefficients; positive residual degrees of freedom, $n>p+1$, are additionally needed to estimate the usual error variance from SSE.
+At equal distance a square metre costs 12 euros, and at equal size a kilometre lowers the rent by 30. The sign of the distance has turned round.
 
-## Interpretation of Coefficients
+![Left: rent against size with the distance written into each point; three parallel lines for 2, 5 and 8 km are steeper than the single dashed line. Right: rent against size after removing what distance predicts](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/regression/multiple_regression_flats.svg)
 
-- The **intercept ($\hat{\beta}_0$)** represents the expected value of $y$ when all independent variables are zero.
-- The **slope coefficients ($\hat{\beta}_j$)** indicate the expected change in $y$ for a one-unit increase in $x_j$, while holding all other variables constant.
+In the left panel each orange line shows the model for one distance. They have the slope 12. The small flats lie near the upper line and the largest near the lowest, so the dashed line through all of them is flatter.
 
-### What “holding the other predictors fixed” means
+## What "holding the others fixed" means
 
-For an additive model without interactions, the partial slope can be computed by removing the other predictors' linear contributions first. Regress $x_j$ on the remaining design columns and retain residuals $r_{x_j}$. Regress $y$ on those same columns and retain $r_y$. Then
+Nobody has held anything fixed. We observed eight flats. How can the calculation know what happens at constant distance?
+
+It uses the part of the size that the distance does *not* predict. Regress size on distance. The slope is $195/32=6.1$ m² per kilometre, and each flat has a residual: it is larger or smaller than expected for its distance. Regress the rent on the distance and take the residuals, too: the flat is dearer or cheaper than expected for its distance. The right panel plots one against the other. The slope of this simple regression is exactly 12.
+
+To see why, solve the second normal equation for $b_2$ and insert it into the first:
+
+$$
+b_1=\frac{S_{1y}-S_{12}S_{2y}/S_{22}}{S_{11}-S_{12}^2/S_{22}}=\frac{9140.6}{761.7}=12 .
+$$
+
+The denominator is the sum of squares of the residuals of size, and the numerator is their product with the residuals of rent. The general statement, for any number of predictors, is called the Frisch-Waugh-Lovell theorem.
+
+It also shows the price of the adjustment. The sizes vary by $S_{11}=1950$, but only $761.7$ of it, 39 percent, is left after removing what the distance predicts. The coefficient rests on this remainder. If nothing is left, there is nothing to compare.
+
+## Confounding
+
+The first normal equation, divided by $S_{11}$, connects the two results for size:
+
+$$
+\frac{S_{1y}}{S_{11}}=b_1+b_2\frac{S_{12}}{S_{11}},\qquad\text{in numbers}\qquad9=12-30\cdot0.1 .
+$$
+
+On the left is the slope of the simple regression. On the right, 0.1 is the slope of distance on size: a flat with 10 m² more is on average 1 km further out. So the simple slope is the slope at equal distance plus a detour through the omitted variable. In the same way, for the distance, $43.1=-30+12\cdot6.09$.
+
+The detour vanishes in two cases: if the omitted variable has no influence on the response ($b_2=0$), or if it is uncorrelated with the predictor ($S_{12}=0$). Otherwise the simple regression is off by the product, and the sign of the product tells the direction. This is a useful tool when a variable has *not* been measured. One can often guess the two signs.
+
+A variable that influences both the predictor and the response is a *confounder*. In an experiment, chance decides who gets which value of the predictor. Then nothing can be systematically correlated with it, not even causes that nobody thought of. A regression only adjusts for the variables that are in it.
+
+Should one therefore put in everything that was measured? No. What a variable does depends on its place among the causes.
+
+![Three diagrams with size and rent: distance as a common cause, the number of rooms on the way from size to rent, and the weeks until the flat is let as a consequence of both](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/regression/multiple_regression_roles.svg)
+
+The *distance* influences size (land is cheaper further out, so flats are larger) and rent. It belongs in the model. The *number of rooms* is a way in which size raises the rent. With the rooms in the model, the coefficient of size answers another question: what are more square metres worth without a further room? That may be interesting, but it is not the whole effect of size. The *weeks until the flat was let* are a consequence of size and rent. To compare only flats that took equally long creates a relation between size and rent that does not exist among all flats. Such a variable should stay out.
+
+The data cannot decide between these diagrams. That takes knowledge of the subject.
+
+## The matrix form
+
+With more predictors, writing out sums becomes tedious. Put the responses into a vector $y$ and the predictors into the *design matrix* $X$ with one row per flat, one column per predictor, and a first column of ones for the intercept:
 
 ```math
-\hat\beta_j=\frac{r_{x_j}^{\top}r_y}{r_{x_j}^{\top}r_{x_j}}.
+X=\begin{bmatrix}1&30&1\\1&40&4\\\vdots&\vdots&\vdots\\1&80&8\end{bmatrix},\qquad
+y=\begin{bmatrix}570\\625\\\vdots\\955\end{bmatrix},\qquad
+Y=X\beta+\varepsilon .
 ```
 
-This is the Frisch-Waugh-Lovell identity. It explains the conditional comparison: the coefficient uses variation in $x_j$ left after its linear association with the other predictors is removed. If almost no such variation remains, the denominator is small and the slope can be imprecise. If none remains, the coefficient is unidentified. The identity describes adjustment within a model; it does not establish that confounding has been eliminated or that a feasible intervention can vary one predictor while fixing all others.
+The predictions are $\hat y=Xb$. Whatever $b$ we choose, $Xb$ is a combination of the columns of $X$, so the possible predictions form a plane through the origin in a space with eight dimensions. The data $y$ do not lie in this plane. The closest point of the plane is the foot of the perpendicular. There the residual vector $y-Xb$ is at right angles to every column:
 
-## Assessing Model Fit
-
-### Coefficient of Determination ($R^2$)
-
-$$
-R^2 = 1 - \frac{\text{SSE}}{\text{SST}}
-$$
-
-- **SSE (Sum of Squared Errors, i.e. residuals)** $=\sum_i (y_i - \hat{y}_i)^2$ measures the unexplained variation in the model. (The simple linear regression note uses SSR for the *regression* sum of squares, so SSE is used here to avoid ambiguity.)
-- **SST (Total Sum of Squares)** $=\sum_i (y_i - \bar{y})^2$ captures the total variation in $y$.
-
-An $R^2$ value close to 1 indicates that the model captures most of the sample variability. Note that $R^2$ never decreases when a predictor is added, even a useless one, so it cannot be used alone to compare models with different numbers of predictors.
-
-### Adjusted $R^2$
-
-Adjusts $R^2$ for the number of predictors in the model:
-
-$$
-\text{Adjusted } R^2 = 1 - \frac{\text{SSE} / (n - p - 1)}{\text{SST} / (n - 1)}
-$$
-
-## Hypothesis Testing
-
-### Testing Individual Coefficients
-
-- **Null Hypothesis ($H_0$)**: $\beta_j = 0$
-- **Alternative Hypothesis ($H_a$)**: $\beta_j \neq 0$
-- **Test Statistic**:
-
-$$
-t_j = \frac{\hat{\beta}_j}{\text{SE}(\hat{\beta}_j)}
-$$
-
-- **Degrees of Freedom**: $n - p - 1$ (the statistic follows a $t_{n-p-1}$ distribution under $H_0$)
-- **Standard error**: $\text{SE}(\hat{\beta}_j) = s\sqrt{[(\mathbf{X}^\top\mathbf{X})^{-1}]_{jj}}$ with $s^2 = \text{SSE}/(n-p-1)$.
-
-### Testing Overall Model Significance
-
-- **Null Hypothesis ($H_0$)**: All slope coefficients $\beta_1,\ldots,\beta_p=0$; the intercept remains free.
-- **Alternative Hypothesis ($H_a$)**: At least one $\beta_j \neq 0$
-- **F-Statistic**:
-
-$$
-F = \frac{(\text{SST} - \text{SSE}) / p}{\text{SSE} / (n - p - 1)}
-$$
-
-- **Degrees of Freedom**: $p$ and $n - p - 1$
-- Equivalent form: $F = \dfrac{R^2/p}{(1-R^2)/(n-p-1)}$
-
-## Diagnosing Multicollinearity
-
-### Variance Inflation Factor (VIF)
-
-Measures how much the variance of an estimated coefficient increases due to multicollinearity:
-
-$$
-\text{VIF}_j = \frac{1}{1 - R_j^2}
-$$
-
-- $R_j^2$ is the $R^2$ from regressing $x_j$ on the other predictors.
-- A VIF value greater than 5 or 10 is a common rule of thumb for problematic multicollinearity. With exactly two predictors, $R_j^2 = r_{x_1x_2}^2$.
-
-Under homoscedastic errors, the conditional variance of a slope is $\sigma^2/[S_{x_jx_j}(1-R_j^2)]$. The VIF therefore compares it with the variance at the same predictor spread and error variance but zero linear predictability from the other predictors. It is a variance multiplier, not a bias measure. Removing a substantively necessary control merely to reduce VIF can change the target coefficient and introduce omitted-variable bias.
-
-### Remedies
-
-- **Remove variables** by excluding one of the correlated variables from the model.
-- **Combine variables** to create composite or aggregated variables that reduce redundancy.
-- **Regularization** techniques, such as ridge regression, can be applied to handle multicollinearity effectively.
-
-## Assumption Diagnostics
-
-### Residual Analysis
-
-- **Plot residuals vs. fitted values** to check for any patterns that may indicate non-linearity or heteroscedasticity.
-- **Normal Q-Q plot** to assess whether the residuals follow a normal distribution.
-  
-### Durbin-Watson Test
-
-Checks for autocorrelation in residuals:
-
-$$
-D = \frac{\sum_{i=2}^n (e_i - e_{i-1})^2}{\sum_{i=1}^n e_i^2}
-$$
-
-Values close to 2 indicate no first-order autocorrelation ($D \approx 2(1-\hat\rho_1)$); values near 0 suggest positive and values near 4 negative autocorrelation.
-
-The ordering of observations must be meaningful for this diagnostic, typically chronological. Reordering independent cross-sectional rows can change $D$ without changing the regression. A value near two does not rule out every form of dependence, and a formal Durbin-Watson test has assumptions beyond the descriptive formula, including restrictions involving lagged responses.
-
-## Extensions
-
-### Interaction Terms
-
-Include products of independent variables to model interactions:
-
-$$
-y = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \beta_3 (x_1 x_2) + \varepsilon
-$$
-
-Here the conditional slope for $x_1$ is $\beta_1+\beta_3x_2$. The coefficient $\beta_1$ alone describes that slope at $x_2=0$, not an effect constant across every value of $x_2$. Centering $x_2$ at a meaningful reference can make the main coefficient easier to interpret without changing the fitted interaction surface.
-
-### Polynomial Regression
-
-Model non-linear relationships by including polynomial terms:
-
-$$
-y = \beta_0 + \beta_1 x + \beta_2 x^2 + \dots + \beta_k x^k + \varepsilon
-$$
-
-### Regularization Techniques
-
-**Ridge Regression**: Adds an $L_2$ penalty $\lambda\sum_j \beta_j^2$ on large coefficients. The closed form below assumes centered (and typically standardized) predictors, a centered response, and no intercept column, since the intercept is not penalized.
-
-$$
-\hat{\boldsymbol{\beta}}_{\text{ridge}} = (\mathbf{X}^\top \mathbf{X} + \lambda \mathbf{I})^{-1} \mathbf{X}^\top \mathbf{y}
-$$
-
-**Lasso Regression**: Adds an $L_1$ penalty that encourages sparsity (some coefficients become exactly zero); there is no closed form.
-
-$$
-\text{Minimize } \sum_{i=1}^n (y_i - \hat{y}_i)^2 + \lambda \sum_{j=1}^p |\beta_j|
-$$
-
-## Example: Multicollinearity Between Variables
-
-Suppose we have the following data on the number of hours studied ($x_1$), the number of practice exams taken ($x_2$), and the test scores ($y$):
-
-| Hours Studied ($x_1$) | Practice Exams ($x_2$) | Test Score ($y$) |
-|---------------------------|----------------------------|-----------------------|
-| 2                         | 1                          | 50                    |
-| 4                         | 2                          | 60                    |
-| 6                         | 3                          | 70                    |
-| 8                         | 4                          | 80                    |
-
-### Observations
-
-Before proceeding, it's important to notice that $x_2$ is directly proportional to $x_1$:
-
-$$
-x_2 = \frac{1}{2} x_1
-$$
-
-This means that there is perfect multicollinearity between $x_1$ and $x_2$. In multiple linear regression, perfect multicollinearity causes the design matrix to be singular, making it impossible to uniquely estimate the regression coefficients for $x_1$ and $x_2$.
-
-### Implications of Multicollinearity
-
-When independent variables are perfectly correlated, the matrix $X^\top X$ (where $X$ is the design matrix) becomes singular (non-invertible). This prevents us from calculating the coefficients using the normal equation:
-
-$$
-\hat{\boldsymbol{\beta}} = (X^\top X)^{-1} X^\top \boldsymbol{y}
-$$
-
-### Adjusted Approach
-
-Given the perfect linear relationship between $x_1$ and $x_2$, we can simplify the model by combining $x_1$ and $x_2$ into a single variable or by using only one of them in the regression.
-
-#### Simplifying the Model
-
-Since $x_2 = \frac{1}{2} x_1$, we can express $y$ solely in terms of $x_1$:
-
-$$
-y = \beta_0 + \beta_1 x_1 + \beta_2 \left( \frac{1}{2} x_1 \right) = \beta_0 + \left( \beta_1 + \frac{\beta_2}{2} \right) x_1
-$$
-
-Let $\gamma = \beta_1 + \frac{\beta_2}{2}$. The model becomes:
-
-$$
-y = \beta_0 + \gamma x_1
-$$
-
-Only the combination $\gamma$ is identified by these observations. For example, $(\beta_1,\beta_2)=(5,0)$ and $(3,4)$ both give $\gamma=5$ and identical fitted values wherever $x_2=x_1/2$. Predictions away from that line would differ, but the observed data provide no basis for choosing between them. A generalized inverse can select one coefficient vector; it cannot create the missing information.
-
-Now, we can proceed with a simple linear regression of $y$ on $x_1$.
-
-### Step-by-Step Calculation
-
-#### 1. Calculate the Means
-
-Compute the mean of $x_1$ and $y$:
-
-$$
-\bar{x}_1 = \frac{2 + 4 + 6 + 8}{4} = \frac{20}{4} = 5
-$$
-
-$$
-\bar{y} = \frac{50 + 60 + 70 + 80}{4} = \frac{260}{4} = 65
-$$
-
-#### 2. Calculate the Sum of Squares
-
-Compute the sum of squares for $x_1$ and the cross-product of $x_1$ and $y$:
-
-$$
-SS_{x_1 x_1} = \sum_{i=1}^{n} (x_{1i} - \bar{x}_1)^2 = (2 - 5)^2 + (4 - 5)^2 + (6 - 5)^2 + (8 - 5)^2 = 20
-$$
-
-$$
-SS_{x_1 y} = \sum_{i=1}^{n} (x_{1i} - \bar{x}_1)(y_i - \bar{y}) = (2 - 5)(50 - 65) + (4 - 5)(60 - 65) + (6 - 5)(70 - 65) + (8 - 5)(80 - 65) = 100
-$$
-
-#### 3. Calculate the Regression Coefficients
-
-Compute the slope ($\hat{\gamma}$) and intercept ($\hat{\beta}_0$):
-
-$$
-\hat{\gamma} = \frac{SS_{x_1 y}}{SS_{x_1 x_1}} = \frac{100}{20} = 5
-$$
-
-$$
-\hat{\beta}_0 = \bar{y} - \hat{\gamma} \bar{x}_1 = 65 - (5)(5) = 40
-$$
-
-#### 4. Write the Regression Equation
-
-The best-fitting line is:
-
-$$
-\hat{y} = 40 + 5 x_1
-$$
-
-#### 5. Verify the Model with the Data
-
-Compute the predicted $y$ values using the regression equation:
-
-For $x_1 = 2$:
-
 $$
-\hat{y} = 40 + 5(2) = 50
+X^T(y-Xb)=0,\qquad\text{hence}\qquad X^TXb=X^Ty .
 $$
-
-For $x_1 = 4$:
-
-$$
-\hat{y} = 40 + 5(4) = 60
-$$
-
-For $x_1 = 6$:
-
-$$
-\hat{y} = 40 + 5(6) = 70
-$$
-
-For $x_1 = 8$:
-
-$$
-\hat{y} = 40 + 5(8) = 80
-$$
-
-The predicted values match the actual test scores perfectly.
-
-Plot:
-
-![Figure for 5. Verify the Model with the Data](https://github.com/user-attachments/assets/ee0c3bb1-ce28-4418-9bb9-def7d90f273e)
-
-## Example: No Perfect Multicollinearity
-
-Suppose we have the following data on the number of hours studied ($x_1$), attendance rate ($x_2$) as a percentage, and test scores ($y$):
-
-| Student ($i$) | Hours Studied ($x_{1i}$) | Attendance Rate ($x_{2i}$) | Test Score ($y_i$) |
-|-------------------|-------------------------------|---------------------------------|-------------------------|
-| 1                 | 2                             | 70                              | 65                      |
-| 2                 | 3                             | 80                              | 70                      |
-| 3                 | 5                             | 60                              | 75                      |
-| 4                 | 7                             | 90                              | 85                      |
-| 5                 | 9                             | 95                              | 95                      |
-
-### Objective
-
-We aim to fit a multiple linear regression model of the form:
-
-$$
-y = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \varepsilon
-$$
-
-where:
-
-- $y$ is the dependent variable (test score),
-- $x_1$ is the number of hours studied,
-- $x_2$ is the attendance rate,
-- $\varepsilon$ is the error term.
 
-### Step-by-Step Calculation
+These are the normal equations once more. For the flats,
 
-#### 1. Organize the Data
+```math
+\begin{bmatrix}8&440&32\\440&26150&1955\\32&1955&160\end{bmatrix}
+\begin{bmatrix}230\\12\\-30\end{bmatrix}=\begin{bmatrix}6160\\356350\\26020\end{bmatrix} .
+```
 
-First, compute the necessary sums and products:
+If no column is a combination of the others, $X^TX$ can be inverted and $b=(X^TX)^{-1}X^Ty$.
 
-| $i$ | $x_{1i}$ | $x_{2i}$ | $y_i$ | $x_{1i}^2$ | $x_{2i}^2$ | $x_{1i} x_{2i}$ | $x_{1i} y_i$ | $x_{2i} y_i$ |
-|---------|--------------|--------------|-----------|----------------|----------------|---------------------|------------------|------------------|
-| 1       | 2            | 70           | 65        | 4              | 4,900          | 140                 | 130              | 4,550            |
-| 2       | 3            | 80           | 70        | 9              | 6,400          | 240                 | 210              | 5,600            |
-| 3       | 5            | 60           | 75        | 25             | 3,600          | 300                 | 375              | 4,500            |
-| 4       | 7            | 90           | 85        | 49             | 8,100          | 630                 | 595              | 7,650            |
-| 5       | 9            | 95           | 95        | 81             | 9,025          | 855                 | 855              | 9,025            |
-| **Total** | **26**        | **395**       | **390**     | **168**          | **32,025**        | **2,165**           | **2,165**        | **31,325**       |
+The scatter of the estimates follows quickly. Insert $Y=X\beta+\varepsilon$ to get $b=\beta+(X^TX)^{-1}X^T\varepsilon$. The errors have mean zero, so $b$ is right on average, provided that the model contains the right variables. The errors are independent with variance $\sigma^2$, so the [covariance matrix](https://github.com/djeada/Statistics-Notes/blob/main/notes/joint_distributions_and_covariance/covariance.md) of $b$ is
 
-#### 2. Compute the Means
-
-$$
-\bar{x}_1 = \frac{\sum x_{1i}}{n} = \frac{26}{5} = 5.2
-$$
-
-$$
-\bar{x}_2 = \frac{\sum x_{2i}}{n} = \frac{395}{5} = 79
-$$
-
 $$
-\bar{y} = \frac{\sum y_i}{n} = \frac{390}{5} = 78
+(X^TX)^{-1}X^T\cdot\sigma^2I\cdot X(X^TX)^{-1}=\sigma^2(X^TX)^{-1} .
 $$
 
-#### 3. Compute Sum of Squares and Cross Products
+The standard error of $b_j$ is the square root of its diagonal entry, with $\sigma^2$ replaced by the estimate
 
-**Sum of Squares for $x_1$:**
-
 $$
-SS_{x_1 x_1} = \sum x_{1i}^2 - n \bar{x}_1^2 = 168 - 5 (5.2)^2 = 168 - 135.2 = 32.8
+s^2=\frac{\mathrm{SSE}}{n-k-1}=\frac{3750}{8-2-1}=750,\qquad s=27.4\text{ euros}.
 $$
-
-**Sum of Squares for $x_2$:**
 
-$$
-SS_{x_2 x_2} = \sum x_{2i}^2 - n \bar{x}_2^2 = 32{,}025 - 5 (79)^2 = 32{,}025 - 31{,}205 = 820
-$$
+Here $k$ is the number of predictors. One degree of freedom is spent for each of them and one for the intercept.
 
-**Sum of Cross Products between $x_1$ and $x_2$:**
+```python
+import numpy as np
+import statsmodels.api as sm
 
-$$
-SS_{x_1 x_2} = \sum x_{1i} x_{2i} - n \bar{x}_1 \bar{x}_2 = 2{,}165 - 5 (5.2)(79) = 2{,}165 - 2{,}054 = 111
-$$
+size = np.array([30, 40, 45, 50, 60, 65, 70, 80])
+distance = np.array([1, 4, 2, 5, 4, 3, 5, 8])
+rent = np.array([570, 625, 685, 645, 815, 935, 930, 955])
+X = np.column_stack([np.ones(8), size, distance])
+print(np.linalg.solve(X.T @ X, X.T @ rent))
+fit = sm.OLS(rent, X).fit()
+print("standard errors:", fit.bse.round(3))
+print("p-values:       ", fit.pvalues.round(4))
+```
 
-**Sum of Cross Products between $x_1$ and $y$:**
+```text
+[230.  12. -30.]
+standard errors: [37.312  0.992  7.746]
+p-values:        [0.0016 0.0001 0.0117]
+```
 
-$$
-SS_{x_1 y} = \sum x_{1i} y_i - n \bar{x}_1 \bar{y} = 2{,}165 - 5 (5.2)(78) = 2{,}165 - 2{,}028 = 137
-$$
+(Libraries avoid $X^TX$ and work on $X$ itself with a QR or singular value decomposition, because forming the product loses accuracy. For eight flats it does not matter.)
 
-**Sum of Cross Products between $x_2$ and $y$:**
+## Intervals and tests
 
-$$
-SS_{x_2 y} = \sum x_{2i} y_i - n \bar{x}_2 \bar{y} = 31{,}325 - 5 (79)(78) = 31{,}325 - 30{,}810 = 515
-$$
+If the errors are normal, $(b_j-\beta_j)/\mathrm{SE}(b_j)$ has a [t distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/student_t_distribution.md) with $n-k-1=5$ degrees of freedom and $t_{0.975,5}=2.571$:
 
-#### 4. Compute the Regression Coefficients
+| | estimate | SE | 95% interval | t | p-value |
+|---|--:|--:|---|--:|--:|
+| size (euros per m²) | 12 | 0.99 | 9.4 to 14.6 | 12.09 | 0.0001 |
+| distance (euros per km) | −30 | 7.75 | −50 to −10 | −3.87 | 0.012 |
 
-We use the formulas for multiple linear regression coefficients:
+The t test for the distance asks: do we need it, *if size is already in the model*? The answer depends on what else is in the model. In the regression with distance alone its p-value was 0.13.
 
-**Denominator (Determinant):**
+The *F test* compares two models of which one contains the other. If $q$ predictors are superfluous, leaving them out raises SSE only by chance. The statistic
 
 $$
-D = SS_{x_1 x_1} SS_{x_2 x_2} - (SS_{x_1 x_2})^2 = (32.8)(820) - (111)^2 = 26{,}896 - 12{,}321 = 14{,}575
+F=\frac{(\mathrm{SSE}_{\text{small}}-\mathrm{SSE}_{\text{big}})/q}{\mathrm{SSE}_{\text{big}}/(n-k-1)}
 $$
 
-**Coefficient $\hat{\beta}_1$:**
+then has an [F distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/f_distribution.md) with $q$ and $n-k-1$ degrees of freedom. For the distance, $F=(15{,}000-3750)/750=15$. That is the square of $t=-3.87$, and the p-value is the same. Against a model without any predictor, whose SSE is $\mathrm{SST}=172{,}950$, we get $F=(169{,}200/2)/750=112.8$. This is the "overall F" in the output of most programs. It tests whether *all* slopes are zero. The [analysis of variance](https://github.com/djeada/Statistics-Notes/blob/main/notes/regression/analysis_of_variance.md) is built on the same comparison.
 
-$$
-\hat{\beta}_1 = \frac{SS_{x_1 y} SS_{x_2 x_2} - SS_{x_1 x_2} SS_{x_2 y}}{D}
-$$
+## How good is the fit?
 
-$$
-\hat{\beta}_1 = \frac{(137)(820) - (111)(515)}{14{,}575} = \frac{112{,}340 - 57{,}165}{14{,}575} = \frac{55{,}175}{14{,}575} \approx 3.786
-$$
+$R^2=1-3750/172{,}950=0.978$, up from 0.913 with size alone. But $R^2$ cannot fall when a predictor is added, because the bigger model could always choose the coefficient 0. Add a column of random numbers to our two predictors, and SSE drops by a fifth on average, and $R^2$ rises to 0.983. Whoever adds five columns to eight flats reaches $R^2=1$ and has learned nothing.
 
-**Coefficient $\hat{\beta}_2$:**
+The *adjusted* $R^2$ divides each sum of squares by its degrees of freedom:
 
 $$
-\hat{\beta}_2 = \frac{SS_{x_2 y} SS_{x_1 x_1} - SS_{x_1 x_2} SS_{x_1 y}}{D}
+R^2_{\text{adj}}=1-\frac{\mathrm{SSE}/(n-k-1)}{\mathrm{SST}/(n-1)}=1-\frac{750}{24{,}707}=0.970 .
 $$
 
-$$
-\hat{\beta}_2 = \frac{(515)(32.8) - (111)(137)}{14{,}575} = \frac{16{,}892 - 15{,}207}{14{,}575} = \frac{1{,}685}{14{,}575} \approx 0.116
-$$
+It falls if a new predictor does too little. But "too little" is a low bar: it rises whenever the new t value is larger than 1 in size, which happens to a useless variable here in 37 percent of cases. To choose a model for prediction, test it on data that were not used for the fit, as described in [validation and model selection](https://github.com/djeada/Statistics-Notes/blob/main/notes/resampling_and_model_assessment/validation_and_model_selection.md).
 
-**Intercept $\hat{\beta}_0$:**
+## Collinearity
 
-$$
-\hat{\beta}_0 = \bar{y} - \hat{\beta}_1 \bar{x}_1 - \hat{\beta}_2 \bar{x}_2
-$$
+What if two predictors nearly say the same? The variance of a coefficient can be written as
 
 $$
-\hat{\beta}_0 = 78 - (3.7856)(5.2) - (0.1156)(79) = 78 - 19.685 - 9.133 \approx 49.182
+\mathrm{Var}(b_j)=\frac{\sigma^2}{S_{jj}(1-R_j^2)},
 $$
 
-#### 5. Write the Regression Equation
+where $R_j^2$ comes from the regression of predictor $j$ on all others. $S_{jj}(1-R_j^2)$ is the remainder that we met above. The factor $1/(1-R_j^2)$ is the *variance inflation factor*, VIF. For the flats $R_1^2=0.61$ and $\mathrm{VIF}=2.56$. The standard error is $\sqrt{2.56}=1.6$ times what it would be with uncorrelated predictors. (It is nevertheless smaller than in the simple regression, 0.99 against 1.13, because the distance also explains a good part of the errors.)
 
-The estimated multiple linear regression model is:
+![500 simulated pairs of estimates; with uncorrelated predictors a small round cloud, with correlation 0.95 a long narrow cloud along the line on which the sum is 2](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/regression/multiple_regression_collinearity.svg)
 
-$$
-\hat{y} = 49.182 + 3.7856 x_1 + 0.1156 x_2
-$$
-
-#### 6. Interpret the Coefficients
+The figure shows simulated estimates of two coefficients whose true values are both 1, from 30 observations each. On the left the predictors are uncorrelated. On the right they have the correlation 0.95 and a VIF of 10. The single coefficients scatter three times as much, and some even have the wrong sign. Their *sum*, however, is as well known as ever. The data show clearly what the two do together, but not how to divide it between them.
 
-- The **intercept ($\hat\beta_0 = 49.182$)** represents the estimated test score when both hours studied and attendance rate are zero. While this value may not have practical significance, it is necessary for constructing the mathematical model.
-- The **coefficient of $x_1$ ($\hat\beta_1 = 3.786$)** suggests that for each additional hour studied, the test score increases by approximately 3.786 points, assuming the attendance rate remains constant.
-- The **attendance coefficient ($\hat\beta_2\approx0.116$)** associates a one-percentage-point attendance increase, such as 80% to 81%, with about 0.116 additional score points, holding study hours fixed. A relative 1% increase from 80% would be only 0.8 percentage point, so the distinction matters. These are fitted associations from five students, not established causal changes.
+In the extreme case one predictor is an exact function of the others. Enter the size in square metres and again in square feet, and the two columns are proportional. Then infinitely many pairs of coefficients give the same predictions, $X^TX$ has no inverse, and the question what a square foot costs at a fixed number of square metres has no answer. Some programs stop, some drop a column, and some silently pick one of the solutions.
 
-#### 7. Verify the Model with the Data
+What should one do about strong collinearity? Often nothing. Predictions within the range of the data do not suffer, and neither do the coefficients of other variables. If the single coefficients matter, one needs data in which the predictors vary separately. Leaving out one of the two makes the standard error small and the answer wrong if the variable was a confounder: 9 with a small standard error is not better than 12. *Ridge regression* accepts a small bias on purpose. It minimizes $\mathrm{SSE}+\lambda\sum b_j^2$ and has the solution $(X^TX+\lambda I)^{-1}X^Ty$ for centred and standardized predictors. The *lasso* uses $\lambda\sum|b_j|$ and sets some coefficients to exactly zero. Both help prediction, but their coefficients can no longer be read as differences between flats.
 
-Compute the predicted test scores ($\hat{y}_i$) and residuals ($e_i = y_i - \hat{y}_i$).
+## What "linear" allows
 
-**For Student 1:**
+The model has to be linear in the *coefficients*. The columns of $X$ may be anything that can be calculated: $x^2$ for a curve, $\log x$, or a column of zeros and ones for a balcony, whose coefficient is then the mean difference between flats with and without one.
 
-$$
-\hat{y}_1 = 49.182 + 3.7856 (2) + 0.1156 (70) = 49.182 + 7.571 + 8.092 = 64.845
-$$
+A product of two predictors is called an *interaction*. In
 
 $$
-e_1 = y_1 - \hat{y}_1 = 65 - 64.845 = 0.155
+Y=\beta_0+\beta_1x_1+\beta_2x_2+\beta_3x_1x_2+\varepsilon
 $$
 
-**For Student 2:**
+a square metre is worth $\beta_1+\beta_3x_2$, which may depend on the distance. The three lines in the figure would no longer be parallel. Note that $\beta_1$ alone now is the price of a square metre at distance 0, a different quantity from before. For our flats the estimate of $\beta_3$ is 0.09 with a standard error of 0.29. Eight flats cannot tell whether the lines are parallel.
 
-$$
-\hat{y}_2 = 49.182 + 3.7856 (3) + 0.1156 (80) = 49.182 + 11.357 + 9.248 = 69.787
-$$
+The other assumptions are those of the simple regression, and so are the checks. With several predictors one plots the residuals against the *fitted values* and against each predictor. For data in the order of time one also looks at neighbouring residuals. The Durbin-Watson statistic
 
 $$
-e_2 = y_2 - \hat{y}_2 = 70 - 69.787 = 0.213
+D=\frac{\sum_{i=2}^n(e_i-e_{i-1})^2}{\sum_{i=1}^ne_i^2}
 $$
 
-**For Student 3:**
+is near 2 if they are uncorrelated and near 0 if each resembles the one before. For flats without an order it means nothing. [Lesson 13](https://github.com/djeada/Statistics-Notes/blob/main/course/13-multiple-regression-and-confounding/theory.md) of the course applies all of this to advertising, and [lesson 15](https://github.com/djeada/Statistics-Notes/blob/main/course/15-residual-analysis-and-model-diagnostics/theory.md) treats the diagnostics.
 
-$$
-\hat{y}_3 = 49.182 + 3.7856 (5) + 0.1156 (60) = 49.182 + 18.928 + 6.936 = 75.046
-$$
+## Questions
 
-$$
-e_3 = y_3 - \hat{y}_3 = 75 - 75.046 = -0.046
-$$
+**1.** For a flat of 80 m² at 1 km from the centre the model predicts $230+960-30=1160$ euros. Both values occur in the table. Why should you be careful?
 
-**For Student 4:**
+<details>
+<summary>Answer</summary>
 
-$$
-\hat{y}_4 = 49.182 + 3.7856 (7) + 0.1156 (90) = 49.182 + 26.499 + 10.404 = 86.085
-$$
+Each value occurs, but not together. All large flats in the data are far out, so this is an extrapolation, although it does not look like one. The standard error of the mean rent is 46 euros there, against 22 for 80 m² at 8 km. And even the 46 assume that the model still holds for large flats in the centre.
 
-$$
-e_4 = y_4 - \hat{y}_4 = 85 - 86.085 = -1.085
-$$
+</details>
 
-**For Student 5:**
+**2.** Which is the more important predictor, distance with $-30$ or size with 12?
 
-$$
-\hat{y}_5 = 49.182 + 3.7856 (9) + 0.1156 (95) = 49.182 + 34.070 + 10.982 = 94.234
-$$
+<details>
+<summary>Answer</summary>
 
-$$
-e_5 = y_5 - \hat{y}_5 = 95 - 94.234 = 0.766
-$$
+The coefficients have different units and cannot be compared. Multiply each by the standard deviation of its predictor: a typical difference in size (16.7 m²) goes with 200 euros, a typical difference in distance (2.1 km) with 64. For these flats size matters more. In a town with a larger spread of distances the answer could be different, so it is a statement about the data and not about nature.
 
-The residuals are small, indicating a good fit of the model to the data. Their sum is zero (up to rounding), as it must be when the model has an intercept. Quantitatively, $\text{SSE} \approx 1.835$ and $\text{SST} = 580$, so
+</details>
 
-$$
-R^2 = 1 - \frac{1.835}{580} \approx 0.997, \qquad \text{Adjusted } R^2 = 1 - \frac{1.835/2}{580/4} \approx 0.994.
-$$
+**3.** A program reports p-values of 0.40 and 0.35 for two predictors and 0.0001 for the overall F test. Is something broken?
 
-Plot:
+<details>
+<summary>Answer</summary>
 
-![Figure for 7. Verify the Model with the Data](https://github.com/user-attachments/assets/4cd38537-ee4a-4c6c-b788-fa614394967c)
+No. Each t test asks whether one predictor is needed when the other is present. If the two are strongly correlated, each can replace the other, and neither is needed *in addition*. The F test asks whether both can go, and they cannot. This is the long narrow cloud in the figure: it excludes (0, 0) but not (0, 2) or (2, 0).
 
+</details>
 
-### Checking for Multicollinearity
+**4.** In a survey, people who drink more coffee have more heart disease. With the number of cigarettes in the model the coefficient of coffee falls almost to zero. What are the signs in the formula for the detour? Does this prove that coffee is harmless?
 
-Compute the correlation coefficient between $x_1$ and $x_2$:
+<details>
+<summary>Answer</summary>
 
-$$
-r_{x_1 x_2} = \frac{SS_{x_1 x_2}}{\sqrt{SS_{x_1 x_1} \times SS_{x_2 x_2}}}
-$$
+Smoking raises the risk ($b_2\gt0$), and smokers drink more coffee ($S_{12}\gt0$). The product is positive, so the simple slope was too large. The adjusted result speaks for coffee, but it is no proof. Other confounders may be missing in either direction, cigarettes are reported inaccurately, and "almost zero" needs an interval that shows which effects are still possible.
 
-$$
-r_{x_1 x_2} = \frac{111}{\sqrt{32.8 \times 820}} = \frac{111}{\sqrt{26{,}896}} = \frac{111}{164} \approx 0.677
-$$
+</details>
 
-A correlation coefficient of approximately 0.677 indicates a moderate correlation, not perfect multicollinearity. The corresponding variance inflation factor is $\text{VIF} = 1/(1-0.677^2) \approx 1.85$, well below the usual thresholds of 5 or 10.
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/regression/multiple_regression.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/regression/multiple_regression.ipynb).

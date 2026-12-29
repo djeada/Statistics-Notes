@@ -1,210 +1,200 @@
 # F Distribution
 
-The F-distribution, also known as the Fisher-Snedecor distribution, is a continuous probability distribution of the ratio $F=(U/d_1)/(V/d_2)$ of two independent chi-square variables $U\sim\chi^2(d_1)$ and $V\sim\chi^2(d_2)$, each divided by its degrees of freedom. It arises in hypothesis testing when comparing the variances of two normally distributed populations. The F-distribution is denoted as $X \sim F(d_1, d_2)$, where $d_1$ and $d_2$ are the degrees of freedom for the numerator and denominator, respectively.
+A coffee roaster has two filling machines and wants to know whether the new one fills more evenly than the old one. A few bags from each are weighed, in grams (made-up numbers):
 
-Both scaled chi-square variables have expectation one, so their ratio compares two variance estimates expressed on a common null scale. A denominator that happens to be small produces a large ratio; this explains the distribution's positive skew and its unbounded upper tail. The order of the degrees of freedom matters: if $F\sim F(d_1,d_2)$, then $1/F\sim F(d_2,d_1)$.
+| Machine | Weights | Mean | Sum of squared deviations | Sample variance |
+| --- | --- | --: | --: | --: |
+| old | 251, 248, 254, 247, 250, 256 | 251 | 60 | 60/5 = 12 |
+| new | 250, 249, 252, 250, 249 | 250 | 6 | 6/4 = 1.5 |
 
-## Probability Density Function (PDF)
+The variance of the old machine is eight times as large. That looks like a clear case. But a variance estimated from five or six bags is very uncertain, as the note on the [chi-square distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/chi_square_distribution.md) shows, and here two such estimates are divided by each other. How large does the ratio get when both machines are equally good?
 
-The PDF of an F-distribution is given by:
+The answer is the *F distribution*. It tells which ratios of two sample variances are ordinary. It has a second and even more important use. A comparison of several *means* can be turned into a ratio of two variances, and that is how the analysis of variance works.
 
-$$f(x) = \frac{\sqrt{\frac{(d_1x)^{d_1} \cdot d_2^{d_2}}{(d_1x + d_2)^{d_1 + d_2}}}}{xB(d_1/2, d_2/2)}$$
+## The ratio of two variances
 
-where $B(\cdot)$ is the beta function.
+Let the weights be independent and normal, with standard deviations $\sigma_1$ and $\sigma_2$. From the chi-square note we know that $U=d_1S_1^2/\sigma_1^2$ and $V=d_2S_2^2/\sigma_2^2$ have chi-square distributions with $d_1=n_1-1$ and $d_2=n_2-1$ degrees of freedom. If $\sigma_1=\sigma_2$, the unknown $\sigma$ cancels in the ratio:
 
-The density is defined for $x>0$ and is zero for $x<0$, with $d_1,d_2>0$. An equivalent form makes its dependence on $x$ easier to evaluate:
+$$
+F=\frac{S_1^2}{S_2^2}=\frac{U/d_1}{V/d_2} .
+$$
 
-```math
-f(x)=\frac{(d_1/d_2)^{d_1/2}}{B(d_1/2,d_2/2)}
-x^{d_1/2-1}\left(1+\frac{d_1x}{d_2}\right)^{-(d_1+d_2)/2}.
+The distribution of the right side, with independent $U\sim\chi^2(d_1)$ and $V\sim\chi^2(d_2)$, is called $F(d_1,d_2)$. The first number belongs to the numerator, the second to the denominator, and they must not be exchanged. For our machines it is $F(5,4)$.
+
+![Density of the ratio for two equally good machines with 5 and 4 degrees of freedom: a high peak below 1, a mean of 2, a long tail to the right, and our ratio of 8 just before the outer 2.5% that begins at 9.36](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/sampling_and_sampling_distributions/f_distribution_machines.svg)
+
+With equal machines, 95% of the ratios lie between 0.14 and 9.36. Our 8 is inside. So a ratio of eight can still be the work of chance. The probability of a ratio of 8 or more is 0.033. If a ratio of this size in the other direction would have surprised us as much, we must double it, which gives the two-sided p-value 0.066.
+
+## Deriving the density
+
+Consider the total $U+V$ and the *share* of the first part,
+
+$$
+Q=\frac{U}{U+V} .
+$$
+
+In the example, the old machine contributes $60/66=0.91$ of all squared deviations. The densities of $U$ and $V$ are proportional to $u^{a-1}e^{-u/2}$ and $v^{b-1}e^{-v/2}$ with $a=d_1/2$ and $b=d_2/2$. Write $u=qs$ and $v=(1-q)s$, where $s$ is the total. A small rectangle $dq\thinspace ds$ corresponds to an area $s\thinspace dq\thinspace ds$ in terms of $u$ and $v$, so the joint density of $q$ and $s$ is proportional to
+
+$$
+(qs)^{a-1}\bigl((1-q)s\bigr)^{b-1}e^{-s/2}\cdot s=q^{a-1}(1-q)^{b-1}\cdot s^{a+b-1}e^{-s/2} .
+$$
+
+It splits into a factor with $q$ alone and a factor with $s$ alone. The share is therefore independent of the total, and its density is proportional to $q^{a-1}(1-q)^{b-1}$. That is the [beta distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/continuous/beta_distribution.md) with the parameters $d_1/2$ and $d_2/2$.
+
+The ratio we want is a function of the share:
+
+$$
+F=\frac{d_2}{d_1}\cdot\frac{Q}{1-Q},\qquad Q=\frac{d_1F}{d_1F+d_2} .
+$$
+
+So every question about $F$ is a question about a share. $F\geq8$ means $Q\geq40/44=0.91$, and the beta distribution with parameters 2.5 and 2 gives this the probability 0.033, as above. Differentiating with respect to $x$ turns the density of $Q$ into that of $F$:
+
+$$
+f(x)=\frac{(d_1/d_2)^{d_1/2}}{B(d_1/2,d_2/2)}\thinspace x^{d_1/2-1}\left(1+\frac{d_1}{d_2}x\right)^{-(d_1+d_2)/2},\qquad x>0,
+$$
+
+where $B$ is the beta function.
+
+## What the shape tells
+
+![Densities of F with 2 and 6, 5 and 4, 5 and 50, and 50 and 50 degrees of freedom; only with many degrees of freedom on both sides do they concentrate around 1](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/sampling_and_sampling_distributions/f_distribution_densities.svg)
+
+One might expect a ratio of equal variances to be 1 on average. It is not. The numerator and the denominator are independent, and the chi-square note gives $E[1/V]=1/(d_2-2)$, so
+
+$$
+E[F]=E\left[\frac{U}{d_1}\right]\cdot E\left[\frac{d_2}{V}\right]=\frac{d_2}{d_2-2}\qquad\text{for }d_2>2 .
+$$
+
+For $F(5,4)$ the mean is 2. A denominator that happens to be close to zero makes the ratio enormous, and nothing on the other side can balance that. The number of degrees of freedom in the *denominator* decides how heavy the right tail is. For $d_2\leq2$ the mean is infinite, and for $d_2\leq4$, as in our example, the variance is. For $d_2>4$ it is
+
+$$
+\mathrm{Var}(F)=\frac{2d_2^2(d_1+d_2-2)}{d_1(d_2-2)^2(d_2-4)} .
+$$
+
+Exchanging numerator and denominator gives $1/F\sim F(d_2,d_1)$. A lower quantile of one distribution is therefore the reciprocal of an upper quantile of the other. The 0.975 quantile of $F(4,5)$ is 7.39, and $1/7.39=0.135$ is the 0.025 quantile of $F(5,4)$. Old tables print upper quantiles only for this reason.
+
+## How much better is the new machine?
+
+The p-value says little about the size of the difference. An interval says more. Whatever the true variances are, $(S_1^2/\sigma_1^2)/(S_2^2/\sigma_2^2)$ has the distribution $F(5,4)$ and lies between 0.135 and 9.36 with probability 0.95. Solve this for the true ratio:
+
+$$
+\frac{8}{9.36}=0.85\leq\frac{\sigma_1^2}{\sigma_2^2}\leq\frac{8}{0.135}=59 .
+$$
+
+```python
+import numpy as np
+from scipy.stats import f
+
+old = [251, 248, 254, 247, 250, 256]
+new = [250, 249, 252, 250, 249]
+ratio = np.var(old, ddof=1) / np.var(new, ddof=1)
+law = f(len(old) - 1, len(new) - 1)
+p = 2 * min(law.sf(ratio), law.cdf(ratio))
+print(f"ratio {ratio:.1f}, two-sided p-value {p:.3f}")
+print(f"95% interval {ratio / law.ppf(0.975):.2f} to {ratio / law.ppf(0.025):.1f}")
 ```
 
-It follows from the change of variables $Q=d_1F/(d_1F+d_2)$, for which $Q$ has a Beta$(d_1/2,d_2/2)$ distribution. The same transformation gives the CDF below.
+```text
+ratio 8.0, two-sided p-value 0.066
+95% interval 0.85 to 59.1
+```
 
-![Figure for Probability Density Function (PDF)](https://github.com/user-attachments/assets/6ff16820-c60b-4693-97c4-1061f45a3405)
+The old machine may be slightly better than the new one or scatter with 59 times its variance. The data favor the new machine, but eleven bags cannot settle the matter. It would take 11 bags from *each* machine to make a ratio of 4 significant at the 5% level, and 35 from each for a ratio of 2. Comparing spreads takes much more data than comparing means.
 
-### Why a Beta Function Appears
+## Comparing means with a ratio of variances
 
-Independent chi-square variables U and V are gamma variables with shapes $d_1/2,d_2/2$ and the same rate $1/2$. Transform them into a total $S=U+V$ and a fraction $Q=U/(U+V)$. The inverse transformation is $U=QS$, $V=(1-Q)S$, with Jacobian magnitude S.
+Three varieties of wheat are grown on three plots each. The yields (made up again) are 1, 3, 5 for variety A, 4, 5, 6 for B, and 5, 8, 8 for C.
 
-Substituting into their joint density separates a term proportional to $q^{d_1/2-1}(1-q)^{d_2/2-1}$ from a gamma density in S. Thus Q is Beta$(d_1/2,d_2/2)$ and is independent of S. Since
+![Yields of the three varieties as dots with their group means 3, 5 and 7 and the overall mean 5](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/sampling_and_sampling_distributions/f_distribution_groups.svg)
 
-$$
-F=\frac{d_2}{d_1}\frac{Q}{1-Q},
-\qquad
-Q=\frac{d_1F}{d_1F+d_2},
-$$
+The group means are 3, 5 and 7. Do the varieties differ, or do means of three plots scatter like this anyway?
 
-the F density and CDF follow by a monotone change of variables. In particular, $dq/df=d_1d_2/(d_1f+d_2)^2$. This derivative supplies the density's Jacobian factor; the CDF simply evaluates the beta CDF at the transformed threshold.
+Assume that all plots have the same variance $\sigma^2$ and that the varieties do not differ. Then there are two ways to estimate $\sigma^2$.
 
-For $F\sim F(d_1,d_2)$, taking a reciprocal swaps the two chi-square components, so $1/F\sim F(d_2,d_1)$. It also swaps the tails. Numerator and denominator degrees of freedom must follow their corresponding variance estimates when a ratio is reversed.
+The first looks *within* the groups. The squared deviations from the group means add up to $8+2+6=16$. Each group has lost one degree of freedom for its mean, so $9-3=6$ remain and the estimate is $16/6=2.67$.
 
-## Cumulative Distribution Function (CDF)
+The second looks *between* the groups. A mean of three plots has the variance $\sigma^2/3$. The three means 3, 5 and 7 have the sample variance 4, so $3\cdot4=12$ is also an estimate of $\sigma^2$, with 2 degrees of freedom.
 
-The CDF of an F-distribution can be expressed in terms of the regularized incomplete beta function, $I_x(a, b)$:
-
-$$F(x) = I_{\frac{d_1x}{d_1x + d_2}}\left(\frac{d_1}{2}, \frac{d_2}{2}\right)$$
-
-![Figure for Cumulative Distribution Function (CDF)](https://github.com/user-attachments/assets/88dc09c2-c964-4d41-9b4c-362914982f5a)
-
-## Expected Value and Variance
-
-The expected value (mean) of an F-distribution is given by:
-
-$$E[X] = \frac{d_2}{d_2 - 2}, \text{ for } d_2 > 2$$
-
-The variance of an F-distribution is given by:
-
-$$\text{Var}(X) = \begin{cases}
-  \frac{2d_2^2(d_1 + d_2 - 2)}{d_1(d_2 - 2)^2(d_2 - 4)}, & \text{if}\ d_2 > 4 \\
-  \infty, & \text{if}\ 2 < d_2 \le 4 \\
-  \text{undefined}, & \text{if}\ d_2 \le 2
-\end{cases}
-$$
-
-The CDF formula applies for $x\geq0$ and is zero below zero. Although the numerator degrees of freedom affect the shape, existence of the mean and variance is controlled by the denominator tail: $E[F]$ is finite only for $d_2>2$, and $E[F^2]$ only for $d_2>4$. The mean therefore need not equal one even though both scaled chi-square components have mean one; expectation does not pass through a ratio.
-
-### Why the Mean Is Greater Than One
-
-Although $E[U/d_1]=E[V/d_2]=1$, the expectation of their ratio is not the ratio of expectations. Independence allows
+If the varieties are equal, both numbers estimate the same thing, and their ratio
 
 $$
-E[F]=E[U/d_1]\,E[d_2/V]
-=\frac{d_2}{d_2-2},\qquad d_2>2.
+F=\frac{12}{2.67}=4.5
 $$
 
-The reciprocal gives disproportionate weight to small denominator values. For example, $F(5,10)$ has mean 1.25 and variance about 1.3542. A value of one is the equal-scale comparison point, but is not generally the distribution's mean.
+comes from $F(2,6)$. The two estimates are independent, because for normal data the means of the groups are independent of the deviations within them. If the varieties differ, the first estimate is not affected, but the second becomes too large. Only large ratios speak for a difference, so only the upper tail counts.
 
-More generally,
-
-$$
-E[F^r]
-=\left(\frac{d_2}{d_1}\right)^r
-\frac{\Gamma(d_1/2+r)\Gamma(d_2/2-r)}
-{\Gamma(d_1/2)\Gamma(d_2/2)},
-\qquad -\frac{d_1}{2}<r<\frac{d_2}{2}.
-$$
-
-The upper restriction comes from behavior near zero of the chi-square denominator. Equivalently, the F density's large-x tail is proportional to $x^{-d_2/2-1}$. Small denominator degrees of freedom therefore produce a particularly heavy right tail. For $d_2\leq2$ the first moment diverges; for $2<d_2\leq4$ the mean exists but the variance diverges.
-
-The [NIST F-distribution reference](https://www.itl.nist.gov/div898/handbook/eda/section3/eda3665.htm) gives the density and basic distributional quantities. These formulas describe a specific ratio law, not every statistic that happens to compare two positive quantities.
-
-## Example: Variability in Agricultural Yields
-
-An agronomist is assessing the variability in yield between two wheat varieties. Random samples yield the following data:
-
-- Wheat Type 1: Sample size (n1) = 15, Variance (variance1) = 20
-- Wheat Type 2: Sample size (n2) = 12, Variance (variance2) = 30
-
-To compare the variances, the agronomist employs an F-test.
-
-Given:
-
-- F-test formula: $F = \frac{\text{variance1}}{\text{variance2}}$
-
-I. Compute the F-statistic:
-
-The F-statistic is calculated as the ratio of the two sample variances.
-
-$$ F = \frac{20}{30} = \frac{2}{3} \approx 0.67 $$
-
-II. Determine the degrees of freedom (df) for the test:
-
-The degrees of freedom for each sample are calculated as the sample size minus one.
-
-- Degrees of freedom for Wheat Type 1 (df1): $n1 - 1 = 15 - 1 = 14$
-- Degrees of freedom for Wheat Type 2 (df2): $n2 - 1 = 12 - 1 = 11$
-
-III. Interpret:
-
-Under $H_0:\sigma_1^2=\sigma_2^2$, $F\sim F(14,11)$. Here $P(F\le 2/3)\approx 0.235$, so the two-sided p-value is $2\times0.235\approx 0.47$. The 95% acceptance region is $[0.32, 3.36]$, which contains $0.67$, so there is no evidence that the variances differ.
-
-This exact reference requires two independent samples from normal populations. Under the null, each sample variance divided by the common population variance is a scaled chi-square variable, and independence of the samples gives the required independent ratio. For the equal-tail two-sided test, compute $2\min\{P(F\leq f),P(F\geq f)\}$, capped at one. One should not use twice the upper tail automatically when the observed ratio is below one.
-
-The result fails to reject equality; it does not establish equal variances or a small difference. The classical variance-ratio test can be sensitive to non-normality. A scientifically meaningful variance comparison should therefore inspect the data distribution and distinguish this exact model from more robust procedures such as a Levene-type comparison.
-
-### Inverting the Variance-Ratio Pivot
-
-Let $\theta=\sigma_1^2/\sigma_2^2$ and $R=S_1^2/S_2^2$. For independent normal samples,
+For 2 degrees of freedom in the numerator the tail can be calculated by hand. $\chi^2(2)$ is an exponential distribution with $P(U>u)=e^{-u/2}$. The event $F>x$ means $U>2xV/d_2$. Average over $V$, using the moment generating function $E[e^{tV}]=(1-2t)^{-d_2/2}$ with $t=-x/d_2$:
 
 $$
-\frac R\theta
-=\frac{S_1^2/\sigma_1^2}{S_2^2/\sigma_2^2}
-\sim F(n_1-1,n_2-1).
+P(F>x)=E\left[e^{-xV/d_2}\right]=\left(1+\frac{2x}{d_2}\right)^{-d_2/2},\qquad P(F>4.5)=\left(1+\frac96\right)^{-3}=2.5^{-3}=0.064 .
 $$
 
-If $f_p$ denotes the p quantile of that F distribution, solving
-$f_{\alpha/2}\leq R/\theta\leq f_{1-\alpha/2}$ gives
+If the varieties were equal, group means as different as these would come up in 6.4% of such experiments. That is not much of a proof. The note on the [analysis of variance](https://github.com/djeada/Statistics-Notes/blob/main/notes/regression/analysis_of_variance.md) continues from here. In general, with $k$ groups, $N$ observations, the sum of squares between groups SSB and within groups SSW,
 
 $$
-\left[\frac R{f_{1-\alpha/2}},\frac R{f_{\alpha/2}}\right].
+F=\frac{\mathrm{SSB}/(k-1)}{\mathrm{SSW}/(N-k)}\sim F(k-1,N-k)\quad\text{if all means are equal}.
 $$
 
-For the wheat data, $R=2/3$, and the 2.5% and 97.5% quantiles of $F(14,11)$ are approximately 0.32314 and 3.35881. The 95% interval for the population variance ratio is approximately $(0.1985,2.0631)$. It contains one, agreeing with the equal-tail two-sided test, but also contains substantial inequality in either direction.
+## The same distribution, once fragile and once sturdy
 
-Reversing the comparison gives an observed ratio 1.5 with degrees of freedom 11 and 14. Its upper-tail probability is the same as the original ratio's lower-tail probability. One must reverse both the ratio and its reference degrees of freedom. The inferential target should remain attached to the original population labels.
+Both uses assume normal data. How much this matters differs completely. The figure shows simulations with exponential data in which all groups are really equal, so that a 5% test should give false alarms in 5% of the cases.
 
-## Why ANOVA Uses F to Test Means
+![False alarms with exponential data: the variance ratio starts at 18% with 5 observations per group and rises to 32% with 200, the analysis of variance stays between 4% and 5%](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/sampling_and_sampling_distributions/f_distribution_false_alarms.svg)
 
-For k independent normal groups with a common within-group variance, let N be the total sample size, $\bar X_j$ the group mean, and $\bar X$ the overall mean. Decompose the total variation into
+The analysis of variance hardly notices (each point rests on 20,000 repetitions). Its numerator is built from means, and means become normal by the [central limit theorem](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/central_limit_theorem.md). The ratio of two variances goes wrong in 18% of the cases with five observations per group and in 32% with 200. More data make it worse. Skewed data have a sample variance that scatters more than the chi-square distribution allows, and this never goes away.
 
-$$
-\mathrm{SS}_{\mathrm{between}}
-=\sum_{j=1}^k n_j(\bar X_j-\bar X)^2,
-\qquad
-\mathrm{SS}_{\mathrm{within}}
-=\sum_{j=1}^k\sum_i(X_{ij}-\bar X_j)^2.
-$$
+So do not use the variance ratio unless you have good reasons to believe in normal data. It is a particularly poor idea to use it as a preliminary test before comparing means, since it reacts to skewness more than to unequal variances. *Levene's test* (`scipy.stats.levene`) compares the average absolute deviations from the group medians and is much less sensitive. The analysis of variance has a weakness of its own. If the variances are unequal and the group sizes too, its error rate is no longer right.
 
-Under the null of equal population means, the two sums divided by $\sigma^2$ are independent chi-square variables with $k-1$ and $N-k$ degrees of freedom. They come from orthogonal normal directions: differences between fitted group means and residual variation within groups. Dividing by their degrees of freedom yields two estimates of the same variance under the null:
+## Relation to t and chi-square
 
-$$
-F=\frac{\mathrm{SS}_{\mathrm{between}}/(k-1)}
-{\mathrm{SS}_{\mathrm{within}}/(N-k)}
-\sim F(k-1,N-k).
-$$
+With one degree of freedom in the numerator, $U$ is the square of a standard normal variable. Then $F$ is the square of a [t variable](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/student_t_distribution.md): if $T\sim t(\nu)$, then $T^2\sim F(1,\nu)$. An analysis of variance with two groups and a two-sided t test with a pooled variance always give the same p-value. The F test loses the sign, but it can handle more than one difference at a time.
 
-When group means differ, the between-group term contains a systematic mean contribution and tends to increase. This is why a ratio built from sums of squares can test a hypothesis about means. The upper tail is relevant; an unusually small between-group variation does not support the alternative that some mean differs.
+If the denominator has very many degrees of freedom, $V/d_2$ is practically 1, and $d_1F$ is practically $\chi^2(d_1)$. The variance in the denominator is then as good as known.
 
-### A Three-Group Calculation
-
-Consider these nine observations:
-
-| Group | Observations | Group mean | Within-group squared deviations |
-|---|---|---:|---:|
-| A | 2, 3, 4 | 3 | 2 |
-| B | 4, 5, 6 | 5 | 2 |
-| C | 6, 7, 8 | 7 | 2 |
-
-The overall mean is five. Between-group variation is $3(3-5)^2+3(5-5)^2+3(7-5)^2=24$, while within-group variation is $2+2+2=6$. The resulting ANOVA table is
-
-| Source | Sum of squares | Degrees of freedom | Mean square | F |
-|---|---:|---:|---:|---:|
-| Between groups | 24 | 2 | 12 | 12 |
-| Within groups | 6 | 6 | 1 | |
-| Total | 30 | 8 | | |
-
-Under the normal common-variance null, $P(F(2,6)\geq12)=0.008$. This tests whether all three population means are equal; it does not establish that every pair differs. Further contrasts require their own stated hypotheses and, when appropriate, multiplicity handling. Causal interpretation additionally depends on the assignment and sampling design.
-
-The [NIST ANOVA explanation](https://www.itl.nist.gov/div898/handbook/prc/section4/prc433.htm) describes the mean-square ratio and its degrees of freedom. Its source-of-variation labels can differ from those used here, so the defining sums are more reliable than an abbreviation alone.
-
-## Regression Tests and the Connection to t
-
-For nested normal linear models, let the full design have p independent columns and let the restricted model impose q independent linear restrictions. Under the null, the increase in residual sum of squares, $\mathrm{RSS}_{\mathrm R}-\mathrm{RSS}_{\mathrm F}$, divided by $\sigma^2$ is chi-square with q degrees of freedom. It is independent of the full-model residual sum of squares. Hence
+In [regression](https://github.com/djeada/Statistics-Notes/blob/main/notes/regression/multiple_regression.md) the F distribution tests several coefficients at once. Fit a full model with $p$ coefficients and a simpler one in which $q$ of them are left out. The residual sum of squares SSE grows from the full to the simpler model. If the left-out coefficients are really zero and the errors are independent and normal with equal variance, then
 
 $$
-F=
-\frac{(\mathrm{RSS}_{\mathrm R}-\mathrm{RSS}_{\mathrm F})/q}
-{\mathrm{RSS}_{\mathrm F}/(n-p)}
-\sim F(q,n-p).
+F=\frac{(\mathrm{SSE}_{\text{simple}}-\mathrm{SSE}_{\text{full}})/q}{\mathrm{SSE}_{\text{full}}/(n-p)}\sim F(q,n-p) .
 $$
 
-The restrictions must be nested within the same fitted response problem, with the normal independent common-variance error model used in this exact derivation. Comparing residual sums from unrelated datasets or nonnested models does not produce this reference law.
+The numerator is again a second estimate of the error variance that becomes too large if the simple model is wrong. The simple model must be contained in the full one, and both must be fitted to the same data.
 
-With one restriction, the matching t statistic satisfies $F=T^2$: a squared standard normal numerator is $\chi^2(1)$, while its independent variance denominator remains scaled chi-square. Thus $T\sim t(\nu)$ implies $T^2\sim F(1,\nu)$. The upper-tail F test then matches the two-sided t test; squaring removes the sign of the estimated contrast.
+## Questions
 
-The two-sample pooled t test and a two-group ANOVA are one instance of this identity. A Welch statistic with approximate degrees of freedom should not be substituted into an exact pooled-ANOVA claim. The distributional construction, rather than the statistic's name, determines which relationship applies.
+**1.** A colleague always puts the larger variance on top and rejects if the ratio exceeds the 0.95 quantile. He claims to test at the 5% level. Is that right?
 
-## Applications
+<details>
+<summary>Answer</summary>
 
-F-distributions are primarily used in hypothesis testing, such as the F-test for testing the equality of the variances of two normally distributed populations, and in the analysis of variance (ANOVA) for comparing the means of multiple groups. They are also used in regression analysis to test the overall significance of a model and in constructing confidence intervals for the ratio of two population variances.
+No. By choosing the larger one *after* seeing the data he looks at both tails, and each of them has the probability 0.05. For equal sample sizes his error rate is exactly 10%. He needs the 0.975 quantile, or he has to fix in advance which variance goes on top.
+
+</details>
+
+**2.** Suppose the variance 1.5 of the new machine were not estimated from five bags but known from many thousands. What would the ratio of 8 mean then?
+
+<details>
+<summary>Answer</summary>
+
+Then $5\cdot8=40$ comes from a chi-square distribution with 5 degrees of freedom if the machines are equal. A value of 40 or more has the probability 0.00000015. With the uncertain denominator it was 0.033. Almost all the doubt in the example came from the four degrees of freedom of the second machine.
+
+</details>
+
+**3.** The yields of wheat have the sample variance 20 on 15 plots of one field and 30 on 12 plots of another. The two-sided p-value is 0.47 and the 95% interval for the ratio of the variances goes from 0.20 to 2.06. "So the fields are equally uneven." Do you agree?
+
+<details>
+<summary>Answer</summary>
+
+No. The interval contains 1, but also 0.2 and 2. The first field may have a fifth of the variance of the second, or twice as much. The data are compatible with equality and also with large differences. Failing to find a difference is not the same as showing that there is none.
+
+</details>
+
+**4.** In an analysis of variance with three groups of three, someone finds $F=0.01$. Is this an especially good confirmation that the means are equal?
+
+<details>
+<summary>Answer</summary>
+
+It is suspicious. If the means are equal, $F$ should be around 1. The probability of a value of 0.01 or less is $1-(1+0.02/6)^{-3}=0.01$. The group means are more alike than chance allows. Perhaps the groups were balanced on purpose, so that each contains a high and a low plot, and the observations are not independent. Or the wrong numbers were entered.
+
+</details>
+
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/sampling_and_sampling_distributions/f_distribution.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/sampling_and_sampling_distributions/f_distribution.ipynb).

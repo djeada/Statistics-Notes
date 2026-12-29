@@ -1,302 +1,187 @@
 # Geometric Probability
 
-Geometric probability describes random outcomes represented by locations, directions, lengths, or shapes. Under a uniform model, probability is proportional to the relevant geometric measure, such as length on a line or area in a plane. The sampling mechanism determines that measure: uniform angle, uniform radius, and uniform area are different models even when they generate points in the same disk.
+Two friends want to meet for lunch between noon and one o'clock. They have not agreed on a time. Each of them comes at a random moment, waits 15 minutes for the other, and leaves. How likely is it that they meet?
 
-For a region of finite positive measure sampled uniformly, divide the measure of the favorable subset by the measure of the whole region. If the density varies across the region, integrate that density instead. A larger area can then have less probability than a smaller area with higher density. State the uniformity assumption before using an area ratio.
+There is nothing to count here. A moment can be any point of an interval, and there are infinitely many. But we can draw a picture. Let one axis be the arrival of the first friend and the other axis that of the second. Every possible lunch hour is then a point of a square. The friends meet if the two times are less than 15 minutes apart, and these points form a band along the diagonal. If all points are equally likely, the probability is the share of the area that the band covers.
 
-## Example 1: Distance from a Corner in a Square
+## Probability as area
 
-Calculate the probability that a randomly chosen point inside a unit square is at a distance less than $r$ units from a specific corner (the origin).
-
-**Setup**:
-
-- Consider a unit square in the first quadrant of the Cartesian coordinate system, with vertices at $(0,0)$, $(1,0)$, $(0,1)$, and $(1,1)$.
-- Let $O$ denote the origin $(0,0)$.
-- Let $D$ be the distance from a point $(X, Y)$ inside the square to $O$.
-- We aim to find $P(D < r)$, the probability that $D < r$, where $0 \leq r \leq \sqrt{2}$ (for larger $r$ the probability is simply 1).
-
-![Figure for Example 1: Distance from a Corner in a Square](https://github.com/djeada/Statistics-Notes/assets/37275728/79a9a1dc-4716-46a1-8c6b-4d0a2da6f47c)
-
-| Term                           | Description                                                                                          |
-|---------------------------------|------------------------------------------------------------------------------------------------------|
-| **Sample Space ($S$)**      | All points $(X, Y)$ such that $0 \leq X \leq 1$ and $0 \leq Y \leq 1$.                    |
-| **Event ($E$)**             | All points $(X, Y)$ such that $D = \sqrt{X^2 + Y^2} < r$.                                    |
-
-Since the points are uniformly distributed over the square, the probability density function (PDF) of $(X, Y)$ is constant over $S$:
-
-$$f_{X,Y}(x, y) = \begin{cases}
-
-1, & \text{if } (x, y) \in S, \\
-
-0, & \text{otherwise}.
-
-\end{cases}$$
-
-### Probability Calculation
-
-The probability $P(D < r)$ is the ratio of the area of the region where $D < r$ (denoted as $A_E$) to the area of the square $A_S$:
-
-$$P(D < r) = \frac{A_E}{A_S}.$$
-
-Since $A_S = 1$ (unit square), $P(D < r) = A_E$.
-
-## Calculating $A_E$
-
-The calculation of $A_E$ depends on the value of $r$:
-
-| Case           | Range                                 |
-|----------------|---------------------------------------|
-| **Case 1**     | $0 \leq r \leq 1$                |
-| **Case 2**     | $1 < r \leq \sqrt{2}$            |
-| **Case 3**     | $r > \sqrt{2}$                   |
-
-### Case 1: $0 \leq r \leq 1$
-
-In this range, the quarter circle of radius $r$ lies entirely within the square.
-
-#### Calculation
-
-The area of a quarter circle of radius $r$ is:
-
-$$A_E = \frac{\pi r^2}{4}.$$
-
-#### Probability
-
-$$P(D < r) = A_E = \frac{\pi r^2}{4}.$$
-
-**Example**: For $r = 0.8$,
-
-$$P(D < 0.8) = \frac{\pi (0.8)^2}{4} = \frac{\pi \times 0.64}{4} = 0.16\pi \approx 0.5027.$$
-
-### Case 2: $1 < r \leq \sqrt{2}$
-
-In this range, the quarter circle extends beyond the square, and we need to calculate the portion of the circle that lies within the square.
-
-#### Visual Representation
-
-The overlapping area is the quarter circle minus the segments that lie outside the square (shaded regions beyond $x = 1$ and $y = 1$).
-
-#### Calculation
-
-I. **Compute the area of the quarter circle**:
-
-$$A_{\text{quarter}} = \frac{\pi r^2}{4}.$$
-
-II. **Compute the area outside the square but inside the quarter circle**:
-
-Due to symmetry, calculate the area in one of the regions (e.g., where $x > 1$) and double it.
-
-The two excluded pieces do not overlap when $r\leq\sqrt2$: having both $x>1$ and $y>1$ would require $x^2+y^2>2\geq r^2$. This justifies subtracting twice one piece without adding an overlap correction. At $r=1$, the second-case formula joins the quarter-circle area $\pi/4$; at $r=\sqrt2$, it gives one. These boundary checks help detect incorrect segment formulas.
-
-$$A_{\text{outside}} = 2 \int_{x=1}^{r} \sqrt{r^2 - x^2} \, dx.$$
-
-III. **Compute the integral**:
-
-Perform a substitution $x = r \sin \theta$:
-
-- $dx = r \cos \theta \, d\theta$.
-- When $x = 1$, $\theta = \arcsin \left( \frac{1}{r} \right)$.
-- When $x = r$, $\theta = \frac{\pi}{2}$.
-
-The integral becomes:
-
-$$\begin{aligned}
-
-A_{\text{outside}} &= 2 \int_{\theta_1}^{\frac{\pi}{2}} \sqrt{r^2 - r^2 \sin^2 \theta} \cdot r \cos \theta \, d\theta \\
-
-&= 2 r^2 \int_{\theta_1}^{\frac{\pi}{2}} \cos^2 \theta \, d\theta \\
-
-&= 2 r^2 \left[ \frac{\theta}{2} + \frac{\sin 2\theta}{4} \right]_{\theta_1}^{\frac{\pi}{2}} \\
-
-&= 2 r^2 \left( \frac{\pi}{4} - \frac{\theta_1}{2} - \frac{\sin 2\theta_1}{4} \right).
-
-\end{aligned}$$
-
-IV. **Compute $A_E$**:
-
-$$\begin{aligned}
-
-A_E &= A_{\text{quarter}} - A_{\text{outside}} \\
-
-&= \frac{\pi r^2}{4} - 2 r^2 \left( \frac{\pi}{4} - \frac{\theta_1}{2} - \frac{\sin 2\theta_1}{4} \right) \\
-
-&= \frac{\pi r^2}{4} - r^2 \left( \frac{\pi}{2} - \theta_1 - \frac{\sin 2\theta_1}{2} \right) \\
-
-&= r^2 \left( \theta_1 + \frac{\sin 2\theta_1}{2} - \frac{\pi}{4} \right).
-
-\end{aligned}$$
-
-V. **Simplify using trigonometric identities**:
+A point is chosen *uniformly* from a region $S$ if equally large parts of $S$ are hit equally often, wherever they lie and whatever shape they have. Then for a part $A$
 
 $$
-\theta_1 = \arcsin \left( \frac{1}{r} \right)
+P(A)=\frac{\text{area of }A}{\text{area of }S} .
 $$
 
+On a line the length takes the place of the area, and in space the volume. This is the formula "favorable by possible" from the [first note](https://github.com/djeada/Statistics-Notes/blob/main/notes/probability/introduction_to_probability.md), with measuring instead of counting.
+
+For the two friends take the hour as the unit. Let $X$ and $Y$ be the two arrival times, uniform between 0 and 1 and independent. They miss each other if $|X-Y|>\frac14$. In the square these are two triangles in the corners, with legs of length $\frac34$. Put together they are a square with the side $\frac34$. So
+
 $$
-\sin 2\theta_1 = 2 \sin \theta_1 \cos \theta_1 = 2 \cdot \frac{1}{r} \cdot \sqrt{1 - \left( \frac{1}{r} \right)^2} = \frac{2 \sqrt{r^2 - 1}}{r^2}
+P(\text{they meet})=1-\left(\frac34\right)^2=\frac7{16}\approx0.438 .
 $$
 
-VI. **Final Expression for $A_E$**:
+![Two squares with a band around the diagonal. On the left the simulated points are spread evenly and the band holds 7/16 of the area. On the right the points crowd around 12:30, and more of them lie in the band](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/probability/geometric_probability_meeting.svg)
 
-$$A_E = r^2 \left( \arcsin \left( \frac{1}{r} \right) + \frac{\sqrt{r^2 - 1}}{r^2} - \frac{\pi}{4} \right).$$
+If each waits for a share $w$ of the hour, it is $1-(1-w)^2$. For an even chance they need $(1-w)^2=\frac12$, so $w=1-\sqrt{1/2}\approx0.293$, which is about 17.6 minutes.
 
-#### Probability
+Is a wait of exactly 15 minutes enough? The question has no influence on the result. The points with $|X-Y|=\frac14$ form two line segments, and a line has no area. In such models we may write $<$ or $\leq$ as we like.
 
-$$P(D < r) = A_E = r^2 \left( \arcsin \left( \frac{1}{r} \right) + \frac{\sqrt{r^2 - 1}}{r^2} - \frac{\pi}{4} \right).$$
+## Uniform is an assumption
 
-**Example**: For $r = 1.2$,
+The area is the probability only because all moments were taken to be equally likely. Real friends are more likely to come around half past twelve. Suppose that the density of each arrival time rises in a straight line from 0 at noon to its peak at 12:30 and falls back to 0 at one o'clock. The band is still the same, but its middle is now more valuable than its ends. The probability is no longer the area of the band but the volume above it, the integral of the joint density:
 
-I. Compute $\arcsin \left( \frac{1}{1.2} \right)$:
+$$
+P(A)=\iint_Af(x,y)\thinspace dx\thinspace dy .
+$$
 
-$$\arcsin \left( \frac{1}{1.2} \right) \approx \arcsin(0.8333) \approx 0.9851.$$
+It is $115/192\approx0.599$ here (right panel). A small region with high density can be more probable than a large one with low density. When somebody says "at random" without saying how, a piece of information is missing. The end of this note shows how much that can matter.
 
-II. Compute $\sqrt{(1.2)^2 - 1}$:
+## Distance from a corner
 
-$$\sqrt{1.44 - 1} = \sqrt{0.44} \approx 0.6633.$$
+A point is chosen uniformly from a square with side 1. How likely is it that it lies within the distance $r$ of the lower left corner?
 
-III. Compute $A_E$:
+![Left: a quarter circle with radius 0.8 inside the unit square. Right: a circle with radius 1.2 is cut off by the square, and the area is divided into a sector and two right triangles](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/probability/geometric_probability_corner.svg)
 
-$$\begin{aligned}
+Up to $r=1$ the event is a quarter of a disk, and the probability is $\pi r^2/4$. For $r=0.8$ this is $0.16\pi\approx0.503$. For $r=1$ it is $\pi/4\approx0.785$, which means that one can measure $\pi$ by throwing random points into a square and counting.
 
-A_E &\approx (1.2)^2 \left( 0.9851 + \frac{0.6633}{(1.2)^2} - \frac{\pi}{4} \right) \\
+For a radius between 1 and $\sqrt2$, the arc leaves the square. No integral is needed if we cut the region along the two lines from the corner to the points where the arc meets the sides. Two right triangles appear. Their long leg is 1 and their hypotenuse is $r$, so by Pythagoras the short leg is $\sqrt{r^2-1}$. Both together have the area $\sqrt{r^2-1}$. Between them lies a sector. The angle of each triangle at the corner is $\arccos(1/r)$, so $\frac\pi2-2\arccos(1/r)$ is left for the sector, and a sector with the angle $\varphi$ has the area $\frac12r^2\varphi$. Hence
 
-&= 1.44 \left( 0.9851 + \frac{0.6633}{1.44} - 0.7854 \right) \\
+$$
+P(D<r)=\sqrt{r^2-1}+\frac{r^2}2\left(\frac\pi2-2\arccos\frac1r\right)\qquad\text{for }1\leq r\leq\sqrt2 .
+$$
 
-&= 1.44 \left( 0.9851 + 0.4606 - 0.7854 \right) \\
+For $r=1.2$ the triangles contribute $\sqrt{0.44}=0.6633$. The angle is $1.5708-2\cdot0.5857=0.3994$ and the sector $0.72\cdot0.3994=0.2876$. Together this is $0.951$.
 
-&= 1.44 \times 0.6603 \approx 0.9509.
+A formula with several cases should be tested where the cases meet. At $r=1$ the triangles vanish and $\pi/4$ remains, as before. At $r=\sqrt2$ the triangles fill the square, the angle is 0, and the probability is 1. It stays 1 for every larger $r$.
 
-\end{aligned}$$
+## Buffon's needle
 
-So, $P(D < 1.2) \approx 95.1\%$.
+A floor is made of boards of width $d$. A needle of length $\ell$, not longer than $d$, falls on it. How likely is it to lie across a joint between two boards? The Count of Buffon asked this in the 18th century. The answer contains $\pi$, although there is no circle in sight.
 
-### Case 3: $r > \sqrt{2}$
+Two numbers describe how the needle lies. One is the distance $x$ of its center from the nearest joint, between 0 and $d/2$. The other is the angle $\theta$ between needle and joints, from 0 to 90 degrees, or $\frac\pi2$. We assume that both are uniform and independent. Again each throw is a point in a rectangle, here with the area $\frac d2\cdot\frac\pi2$.
 
-For $r > \sqrt{2}$, the entire square lies within the circle of radius $r$ centered at the origin. Thus, every point in the square satisfies $D < r$.
+From its center, the needle reaches $\frac\ell2\sin\theta$ in the direction across the boards. It crosses the joint if this is at least $x$. So the event is the region below the curve $x=\frac\ell2\sin\theta$, and its area is
 
-#### Probability
+$$
+\int_0^{\pi/2}\frac\ell2\sin\theta\thinspace d\theta=\frac\ell2\Bigl(\cos0-\cos\frac\pi2\Bigr)=\frac\ell2 .
+$$
 
-$$P(D < r) = 1.$$
+Dividing by the area of the rectangle gives
 
-## Example 2: Probability of a Random Chord in a Circle Being Longer Than the Radius
+$$
+P(\text{crosses})=\frac{\ell/2}{\pi d/4}=\frac{2\ell}{\pi d} .
+$$
 
-Calculate the probability that a randomly drawn chord in a circle is longer than the radius of the circle.
+![Left: 60 simulated needles on a floor with parallel lines, 39 of them cross a line. Right: the rectangle of all angles and distances, with the region of the crossing needles under a sine curve](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/probability/geometric_probability_buffon.svg)
 
-**Setup**:
+The figure shows the case $\ell=d=1$. If the needle is as long as the boards are wide, the probability is $2/\pi\approx0.637$.
 
-- Consider a circle with radius $R$ centered at the origin $(0, 0)$.
-- A chord is drawn at random within the circle.
-- We aim to find $P(L > R)$, the probability that the length $L$ of the chord exceeds $R$.
+**Where does the $\pi$ come from?** A second derivation shows the circle, and it needs no integral. Ask for the average *number* of crossings. Think of a wire as made of many tiny straight pieces. Each has the same average number of crossings, wherever it is in the wire and however the wire is bent, and averages may be added even if the pieces depend on each other. So the average number of crossings is proportional to the length: $c\ell$ with some constant $c$. To find $c$, bend a wire into a circle with the diameter $d$. However it falls, it meets the joints in exactly two points (or touches two neighboring ones). Its length is $\pi d$, so $c\pi d=2$ and $c=\frac2{\pi d}$. A straight needle that is not longer than $d$ crosses at most once, and then the average number of crossings is the probability of a crossing.
 
-### Understanding the Problem
+**A slow way to $\pi$.** Throw $n$ needles with $\ell=d$, count the hits, and $2n/\text{hits}$ estimates $\pi$. Our simulation of 10,000 throws had 6,437 hits, which gives $3.107$. That is not bad luck. The [standard error](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/standard_error_and_lln.md) of the estimate is $0.024$ for this $n$, and it falls only with $\sqrt n$. Each further decimal place costs a hundred times as many needles. As a method to calculate a number, chance is the last resort. When no formula exists, it is often the only one, and the course lesson on [Monte Carlo simulation](https://github.com/djeada/Statistics-Notes/blob/main/course/20-monte-carlo-simulation/theory.md) shows how it is used.
 
-The problem is known as Bertrand's Paradox, which arises because the probability depends on how "at random" is defined when selecting chords in a circle. There are multiple methods to select a chord at random:
+## Bertrand's paradox
 
-| Method                      | Description                                                                             |
-|-----------------------------|-----------------------------------------------------------------------------------------|
-| **Random Endpoints Method**  | Choose two independent uniform random points on the circumference and draw the chord between them. |
-| **Random Radial Point Method** | Choose a radius at random, choose a point uniformly along it, and draw the chord perpendicular to the radius through that point. |
-| **Random Midpoint Method**   | Choose a point uniformly at random inside the disk as the midpoint of the chord.        |
+Draw a random chord in a circle of radius $R$. How likely is it to be longer than the side of the equilateral triangle that fits into the circle? Joseph Bertrand asked this in 1889 and gave three answers.
 
-Each method is well defined, but they yield different probabilities for $P(L > R)$: $\frac{2}{3}$ for random endpoints, $\frac{\sqrt{3}}{2}\approx 0.866$ for the random radial point, and $\frac{3}{4}$ for the random midpoint. Which one is "correct" depends on the physical mechanism that is meant by "at random". We'll use the **Random Midpoint Method** for this example.
+First some geometry. A chord at the distance $t$ from the center has the length $2\sqrt{R^2-t^2}$. The side of the triangle is $\sqrt3R$. The chord is longer if $4(R^2-t^2)>3R^2$, that is, if $t<\frac R2$. A chord is long when it passes close to the center.
 
-| Term                           | Description                                                                                                  |
-|---------------------------------|--------------------------------------------------------------------------------------------------------------|
-| **Sample Space ($S$)**      | All points $(X, Y)$ inside the circle $x^2 + y^2 \leq R^2$, representing possible midpoints of chords. |
-| **Event ($E$)**             | All midpoints $(X, Y)$ such that the corresponding chord has length $L > R$.                         |
+1. *Two random points on the circle.* Put a corner of the triangle at the first point. Its three corners divide the circle into three equal arcs. The chord is longer than the side if the second point falls on the opposite arc. The probability is $\frac13$.
+2. *A random point on a radius.* Choose a direction, then a distance $t$ uniformly between 0 and $R$, and draw the chord at a right angle to the radius. The probability of $t<\frac R2$ is $\frac12$.
+3. *A random midpoint.* Choose the midpoint of the chord uniformly from the disk. It must lie in the inner disk with half the radius, which has a quarter of the area. The probability is $\frac14$.
 
-#### Relation Between Midpoint and Chord Length
+![Ninety random chords for each of the three methods, with the inscribed triangle. Chords longer than the side of the triangle are orange. The third method leaves the middle of the circle rather empty](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/probability/geometric_probability_bertrand.svg)
 
-A chord's length $L$ is related to its distance $d$ from the center of the circle:
+All three calculations are right, and the pictures show that the chords really are different. The methods spread the distance $t$ differently, and with that every probability changes:
 
-$$L = 2 \sqrt{R^2 - d^2}.$$
+| Method | $P(\text{distance}\leq t)$ | Longer than $\sqrt3R$ | Longer than $R$ |
+|---|:-:|--:|--:|
+| two random endpoints | $\frac2\pi\arcsin\frac tR$ | 1/3 | 2/3 ≈ 0.667 |
+| random point on a radius | $\frac tR$ | 1/2 | $\frac{\sqrt3}2$ ≈ 0.866 |
+| random midpoint | $\frac{t^2}{R^2}$ | 1/4 | 3/4 = 0.750 |
 
-For the chord to have $L > R$:
+(A chord is longer than $R$ if $t<\frac{\sqrt3}2R$.) A simulation agrees with all three:
 
-$$2 \sqrt{R^2 - d^2} > R \implies \sqrt{R^2 - d^2} > \frac{R}{2} \implies R^2 - d^2 > \left( \frac{R}{2} \right)^2 \implies d^2 < \left( \frac{R\sqrt{3}}{2} \right)^2.$$
+```python
+import numpy as np
 
-Thus, the event $E$ corresponds to all midpoints within a circle of radius $\frac{R\sqrt{3}}{2}$ centered at the origin.
+rng = np.random.default_rng(1)
+n = 1_000_000
 
-### Probability Calculation
+endpoints = np.cos(rng.uniform(0, np.pi, n) / 2)  # from the angle between the two points
+radius = rng.uniform(0, 1, n)
+midpoint = np.hypot(*rng.uniform(-1, 1, (2, n)))
+midpoint = midpoint[midpoint < 1]  # keep the points inside the disk
 
-I. **Area of the Inner Circle ($A_E$)**:
+for distance in (endpoints, radius, midpoint):
+    print(f"{np.mean(distance < 0.5):.2f}")
+```
 
-$$A_E = \pi \left( \frac{R\sqrt{3}}{2} \right)^2 = \pi \left( \frac{R^2 \times 3}{4} \right) = \frac{3\pi R^2}{4}.$$
+```text
+0.33
+0.50
+0.25
+```
 
-II. **Area of the Entire Circle ($A_S$)**:
+So there is no paradox in the theory, only a gap in the question. "A random chord" does not name an experiment. As soon as somebody says how the chord is made, there is one answer. For a spinner that is turned twice it is the first. Now throw long straws from far away onto a floor on which a small circle is drawn. As with Buffon's needles, the distance of the center from the straw is then uniform, and the straws that hit the circle follow the second method. In 1973 the physicist Edwin Jaynes argued that this is also the only one of the three whose answer stays the same when the circle is moved a little or made smaller. That is a good reason to prefer it for straws. It is not a law for all chords.
 
-$$A_S = \pi R^2.$$
+The lesson reaches far beyond circles. "I know nothing, so I take all possibilities as equally likely" does not determine a model, because one has to say equally likely *in what*: angle, distance or area.
 
-III. **Probability**:
+## No uniform choice from everything
 
-$$P(L > R) = \frac{A_E}{A_S} = \frac{\frac{3\pi R^2}{4}}{\pi R^2} = \frac{3}{4}.$$
+The formula divides by the area of $S$, so this must be finite. There is no uniform choice from the whole plane or from the whole number line. It fails for the same reason as the uniform choice from all whole numbers in the note on the [axioms](https://github.com/djeada/Statistics-Notes/blob/main/notes/probability/axioms_of_probability.md): infinitely many unit squares would need equal probabilities with the sum 1. For quantities without a natural limit one needs a density that falls off, such as the [normal distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/continuous/normal_distribution.md).
 
-Therefore, the probability that a randomly drawn chord (using the Random Midpoint Method) is longer than the radius of the circle is $\frac{3}{4}$ or 75%.
+## Questions
 
-For uniform midpoint area, the distance $D$ of the midpoint from the center has CDF $P(D\leq d)=d^2/R^2$ and density $2d/R^2$ on $[0,R]$. A thin ring farther from the center has more area, so its radius is more likely. The random-radial-point method instead makes $D$ uniform on $[0,R]$, producing $P(D<\sqrt3R/2)=\sqrt3/2$.
+**1.** $X$ and $Y$ are independent and uniform between 0 and 1. How likely is $X+Y<1$? And that both are less than $\frac12$?
 
-For random endpoints, the smaller angle $\Theta$ between them is uniform on $[0,\pi]$ and $L=2R\sin(\Theta/2)$. The condition $L>R$ becomes $\Theta>\pi/3$, whose probability is $2/3$. These derivations show that the disagreement comes from different probability laws, not inconsistent rules. The familiar classical Bertrand problem often uses the side length of an inscribed equilateral triangle as its threshold; this example uses the radius, so its numerical probabilities differ from those commonly quoted for that threshold.
+<details>
+<summary>Answer</summary>
 
-## Example 3: Probability That the Sum of Two Random Numbers Is Less Than 1
+The points with $x+y<1$ lie below the diagonal from the upper left to the lower right corner, which cuts the square in half. The probability is $\frac12$, and replacing $X$ by $1-X$ and $Y$ by $1-Y$ swaps the halves, so this could also be seen without a drawing. The second region is a square with side $\frac12$. Its probability is $\frac14$.
 
-Calculate the probability that the sum of two independent random numbers $X$ and $Y$, each uniformly distributed between 0 and 1, is less than 1.
+</details>
 
-**Setup**:
+**2.** A machine cuts square tiles with a random size between 0 and 1. What is the probability that a tile has a side shorter than $\frac12$, if (a) the side, (b) the area is uniform?
 
-- Random variables $X$ and $Y$ are independent and uniformly distributed on the interval [0, 1].
-- We aim to find $P(X + Y < 1)$.
+<details>
+<summary>Answer</summary>
 
-### Mathematical Formulation
+(a) $\frac12$. (b) The side is shorter than $\frac12$ if the area is less than $\frac14$, so $\frac14$. Side and area cannot both be uniform. This is Bertrand's paradox without a circle, and here too only the machine can tell.
 
-#### Joint Probability Density Function
+</details>
 
-Since $X$ and $Y$ are independent and uniformly distributed, their joint PDF is:
+**3.** In 1901 Mario Lazzarini reported that he had thrown 3,408 needles, with $\ell=\frac56d$, and had counted 1,808 hits. That gives $\pi\approx3.1415929$, right to six decimals. What do you think of it?
 
-$$f_{X,Y}(x, y) = \begin{cases}
+<details>
+<summary>Answer</summary>
 
-1, & \text{if } 0 \leq x \leq 1, \, 0 \leq y \leq 1, \\
+The estimate is $\frac{2\ell n}{d\cdot\text{hits}}=\frac53\cdot\frac{3408}{1808}=\frac{355}{113}$, a famous fraction for $\pi$. The probability of a hit is $\frac{5}{3\pi}\approx0.53$, and with 3,408 throws the standard error of the estimate is about $0.05$. One hit more or less changes the result by $0.002$. To land within $0.0000003$ of $\pi$ takes an incredible stroke of luck, or a number of throws that was chosen with the result in view. If one stops whenever the count fits, the result says nothing about chance.
 
-0, & \text{otherwise}.
+</details>
 
-\end{cases}$$
+**4.** A needle is twice as long as the boards are wide. The formula gives $2\ell/(\pi d)=4/\pi\approx1.27$. What does this number mean?
 
-| Term                           | Description                                                                                      |
-|---------------------------------|--------------------------------------------------------------------------------------------------|
-| **Sample Space ($S$)**      | The unit square in the $xy$-plane where $0 \leq x \leq 1$ and $0 \leq y \leq 1$.     |
-| **Event ($E$)**             | The set of points where $x + y < 1$.                                                        |
+<details>
+<summary>Answer</summary>
 
-### Probability Calculation
+It cannot be a probability. It is the average number of joints that the needle crosses, for which the derivation with the wire holds at any length. A long needle can cross two joints, so the probability of at least one crossing is smaller. A longer integral gives $0.837$ for it.
 
-The probability $P(X + Y < 1)$ is the area under the joint PDF over the region $E$:
+</details>
 
-$$P(X + Y < 1) = \iint_E f_{X,Y}(x, y) \, dx \, dy = \iint_E 1 \, dx \, dy = \text{Area of } E.$$
+**5.** Three friends arrive uniformly and independently within the hour. How likely is it that all three arrivals lie within 15 minutes?
 
-#### Geometric Interpretation
+<details>
+<summary>Answer</summary>
 
-The region $E$ is a right triangle within the unit square bounded by $x = 0$, $y = 0$, and $x + y = 1$.
+Let $t$ be the time of the first arrival. There are three choices for who it is. The two others must come in the following quarter of an hour, each with probability $\frac14$. That holds for $t$ up to $\frac34$. Later only $1-t$ is left of the hour. So
 
-#### Calculating the Area
+```math
+3\int_0^{3/4}\left(\frac14\right)^2dt+3\int_{3/4}^1(1-t)^2\thinspace dt=\frac9{64}+\frac1{64}=\frac5{32}\approx0.156 .
+```
 
-I. **Set Up the Integral**:
+For two friends the same method gives $2\cdot\frac34\cdot\frac14+\frac1{16}=\frac7{16}$, as before.
 
-$$P(X + Y < 1) = \int_{x=0}^{1} \int_{y=0}^{1 - x} dy \, dx.$$
+</details>
 
-II. **Evaluate the Inner Integral**:
-
-$$\int_{y=0}^{1 - x} dy = (1 - x) - 0 = 1 - x.$$
-
-III. **Evaluate the Outer Integral**:
-
-$$P(X + Y < 1) = \int_{x=0}^{1} (1 - x) \, dx.$$
-
-IV. **Compute the Integral**:
-
-$$P(X + Y < 1) = \int_{x=0}^{1} (1 - x)dx$$
-
-$$= \left[ x - \frac{x^2}{2} \right]_{0}^{1} $$
-
-$$= \left( 1 - \frac{1}{2} \right) - \left( 0 - 0 \right) = \frac{1}{2} $$
-
-Therefore, the probability that the sum of two independent uniform random variables on [0, 1] is less than 1 is $\frac{1}{2}$ or 50%.
-
-The line $x+y=1$ has area zero, so replacing the strict inequality by $X+Y\leq1$ leaves the probability unchanged in this continuous model. The transformation $(x,y)\mapsto(1-x,1-y)$ also maps the below-line triangle to the above-line triangle and preserves uniform area. This symmetry provides an independent check of the integral.
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/probability/geometric_probability.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/probability/geometric_probability.ipynb).

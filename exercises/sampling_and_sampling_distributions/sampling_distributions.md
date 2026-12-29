@@ -1,36 +1,128 @@
-# Sampling Distributions Exercises
+# Sampling Distributions: Exercises
 
-Read the note first: [Sampling Distributions](../../notes/sampling_and_sampling_distributions/sampling_distributions.md). Solutions are at the end of this file.
+These problems belong to the note [Sampling Distributions](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/sampling_distributions.md). There is also a [notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/sampling_and_sampling_distributions/sampling_distributions.ipynb).
 
-## Problems
+## 1. A majority among five friends
 
-1. A normal population has $\mu=50$ and $\sigma=10$. For samples of size $n=25$, give the mean and standard error of $\bar X$ and compute $P(\bar X>52)$.
-2. The estimator $\hat\sigma^2=\frac1n\sum(X_i-\bar X)^2$ satisfies $E[\hat\sigma^2]=\frac{n-1}{n}\sigma^2$. For $n=10$ and $\sigma^2=25$, find its bias. How would you remove the bias?
-3. Estimator $T_1$ is unbiased with variance $4$. Estimator $T_2$ has bias $0.5$ and variance $1$. Compare their mean squared errors ($\mathrm{MSE}=\mathrm{Var}+\mathrm{Bias}^2$).
-4. In a population $40\%$ have a trait. For a sample of $n=100$, find the mean and standard error of the sample proportion $\hat p$ and approximate $P(\hat p>0.5)$.
-5. A population takes values $1,2,3$ with equal probability. List the sampling distribution of $\bar X$ for samples of size $n=2$ drawn with replacement, then verify $E[\bar X]=\mu$ and $\operatorname{Var}(\bar X)=\sigma^2/n$.
-6. Now draw $n=2$ without replacement from $\{1,2,3,4\}$. Enumerate the six samples, find $\operatorname{Var}(\bar X)$ and compare with $\sigma^2/n$ and with $\frac{\sigma^2}{n}\cdot\frac{N-n}{N-1}$.
-7. A skewed population is sampled with $n=2$ and with $n=200$. Which features of the sampling distribution of $\bar X$ change with $n$, and which stay the same? Does the histogram of one observed sample have to look like the sampling distribution?
-8. For a normal population with $\sigma^2=4$ and $n=11$, find $E[S^2]$, $\operatorname{Var}(S^2)$ and $P(S^2>6)$. (Use $(n-1)S^2/\sigma^2\sim\chi^2_{n-1}$.)
-9. Describe a simulation that approximates the standard error of the sample median for a given population model.
+In a town 40% of the people are in favor of a new bridge. You ask five of them at random. What is the sampling distribution of the number in favor? How often does your little poll show a majority for the bridge? For 101 people this happens with probability 0.02. What has changed?
 
-## Solutions
+<details>
+<summary>Solution</summary>
 
-**1.** $E[\bar X]=50$, $SE=10/\sqrt{25}=2$. Because the population is normal, $\bar X\sim N(50,2^2)$ exactly. $z=(52-50)/2=1$, so $P(\bar X>52)=1-\Phi(1)=0.1587$.
+The number of supporters is binomial with $n=5$ and $p=0.4$:
 
-**2.** $E[\hat\sigma^2]=\frac{9}{10}\cdot25=22.5$, so $\operatorname{Bias}=22.5-25=-2.5$ (it underestimates). Multiplying by $n/(n-1)$ gives the unbiased sample variance $S^2=\frac1{n-1}\sum(X_i-\bar X)^2$.
+| In favor | 0 | 1 | 2 | 3 | 4 | 5 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Probability | 0.078 | 0.259 | 0.346 | 0.230 | 0.077 | 0.010 |
 
-**3.** $\mathrm{MSE}(T_1)=4+0=4$. $\mathrm{MSE}(T_2)=1+0.5^2=1.25$. The biased estimator has far smaller MSE, illustrating that unbiasedness alone does not make an estimator better.
+Three or more have the probability $0.230+0.077+0.010=0.317$. Nearly one of three such polls gets the majority wrong, without any mistake by the person who asks.
 
-**4.** $E[\hat p]=0.4$, $SE=\sqrt{0.4\cdot0.6/100}=\sqrt{0.0024}=0.0490$. $z=(0.5-0.4)/0.0490=2.04$, $P(\hat p>0.5)\approx1-\Phi(2.04)=0.0206$ (normal approximation, no continuity correction).
+The town is the same in both cases, and both polls are right on average. What changed is the spread. The standard error of the share is $\sqrt{0.4\cdot0.6/5}=0.22$ for five people and 0.049 for 101. The distance of 0.10 between the truth and a majority is less than half a standard error in the first case and two in the second.
 
-**5.** The 9 equally likely ordered samples give means: $1$ (once: $(1,1)$), $1.5$ (twice), $2$ (three times), $2.5$ (twice), $3$ (once). So $P(\bar X=1,1.5,2,2.5,3)=\tfrac19,\tfrac29,\tfrac39,\tfrac29,\tfrac19$.
-$E[\bar X]=\frac{1+3+6+5+3}{9}=2=\mu$. $E[\bar X^2]=\frac{1+4.5+12+12.5+9}{9}=\frac{39}{9}$, so $\operatorname{Var}=\frac{39}{9}-4=\frac{3}{9}=\frac13$. Population: $\mu=2$, $\sigma^2=\frac{(1+0+1)}{3}=\frac23$, and $\sigma^2/n=\frac13$. ✓
+</details>
 
-**6.** Population: $\mu=2.5$, $\sigma^2=\frac{2.25+0.25+0.25+2.25}{4}=1.25$. Sample means: $(1,2)\to1.5$, $(1,3)\to2$, $(1,4)\to2.5$, $(2,3)\to2.5$, $(2,4)\to3$, $(3,4)\to3.5$. Mean of the means $=15/6=2.5$. Squared deviations: $1,0.25,0,0,0.25,1$, sum $2.5$, so $\operatorname{Var}(\bar X)=2.5/6=0.4167$. Compare: $\sigma^2/n=0.625$; with correction $0.625\cdot\frac{4-2}{4-1}=0.625\cdot\frac23=0.4167$ ✓. Sampling without replacement from a finite population reduces the variance.
+## 2. Which spread is which?
 
-**7.** The location ($E[\bar X]=\mu$) stays the same. The spread ($\sigma/\sqrt n$) shrinks with $n$, and the shape moves toward normal (CLT): visibly skewed for $n=2$, nearly symmetric for $n=200$. A histogram of one sample estimates the population distribution (which does not change with $n$ and stays skewed); it is not the sampling distribution of $\bar X$.
+The waiting times at a clinic are strongly skewed, with mean 20 and standard deviation 15 minutes. A student has three histograms on her desk and has forgotten to label them. One shows all 9,000 waiting times of last year, one shows a random sample of 200 of them, and one shows the means of 1,000 such samples. Their standard deviations are 14.2, 1.1 and 15.0. Which is which, and which of them look skewed?
 
-**8.** $E[S^2]=\sigma^2=4$. $\operatorname{Var}(S^2)=\frac{2\sigma^4}{n-1}=\frac{2\cdot16}{10}=3.2$ (SD $1.79$). For $P(S^2>6)$: $(n-1)S^2/\sigma^2=10\cdot6/4=15$, so $P=P(\chi^2_{10}>15)\approx0.132$.
+<details>
+<summary>Solution</summary>
 
-**9.** Choose a population model (e.g. $N(0,1)$ or an estimated distribution). Repeat $B$ times (say $B=10{,}000$): draw a sample of size $n$, compute its median. The standard deviation of the $B$ medians approximates $SE(\text{median})$; their histogram approximates the sampling distribution. (For $N(0,1)$ this is close to $1.253/\sqrt n$.)
+The means must have the standard deviation $15/\sqrt{200}=1.06$, so 1.1 belongs to them. The value 15.0 is that of the population. The sample of 200 imitates the population and has nearly the same spread, 14.2.
+
+The population and the sample are skewed, with a long tail to the right. The histogram of the means is nearly symmetric. A larger sample would make the first two histograms even more alike, and it would not make either of them narrower. Only the histogram of the means would shrink.
+
+</details>
+
+## 3. Three tickets
+
+A box contains three tickets with the numbers 1, 2 and 3. You draw one, put it back, and draw again. Write down all possible samples and find the sampling distribution of the sample variance $S^2$ (with the divisor $n-1=1$). Is it unbiased for $\sigma^2$? Is $S$ unbiased for $\sigma$?
+
+<details>
+<summary>Solution</summary>
+
+There are nine equally likely pairs. For two numbers $S^2$ is half their squared difference.
+
+| Pairs | $S^2$ | Probability |
+| --- | ---: | ---: |
+| (1,1), (2,2), (3,3) | 0 | 3/9 |
+| (1,2), (2,1), (2,3), (3,2) | 0.5 | 4/9 |
+| (1,3), (3,1) | 2 | 2/9 |
+
+The average is $(4\cdot0.5+2\cdot2)/9=2/3$. The variance of the box is $\sigma^2=(1+0+1)/3=2/3$ as well, so $S^2$ is unbiased.
+
+The average of $S$ is $(4\cdot0.707+2\cdot1.414)/9=0.63$, while $\sigma=\sqrt{2/3}=0.82$. So $S$ is too small on average. Unbiasedness does not survive a square root. The root pulls large values down more than small ones, and the average of the roots is therefore below the root of the average.
+
+</details>
+
+## 4. Ten blocks
+
+An analyst has 1,000 independent measurements. To see how reliable their mean is, he cuts the data into ten blocks of 100, calculates the ten block means, and finds that they have the standard deviation 3.1. He reports 3.1 as the standard error of the overall mean. What is wrong, and what should he report? When is his idea of using blocks really useful?
+
+<details>
+<summary>Solution</summary>
+
+The ten block means are ten draws from the sampling distribution for $n=100$. Their spread estimates the standard error of a mean of *100* values. The overall mean is the average of ten independent block means, so its standard error is $3.1/\sqrt{10}=0.98$. He overstated the uncertainty by a factor of three.
+
+For independent data the blocks are a detour, since $s/\sqrt{1{,}000}$ does the same with less error of its own. They are useful when neighboring measurements resemble each other, as in a time series. If the blocks are much longer than the memory of the series, the block means are nearly independent, and $3.1/\sqrt{10}$ is right where $s/\sqrt n$ is too small.
+
+</details>
+
+## 5. Numbered taxis
+
+The taxis of a town carry the numbers 1 to $N$. You note five different taxis at random, and the largest number is 60. The average of the largest of $n$ numbers drawn without replacement is $\frac{n}{n+1}(N+1)$. Give an unbiased estimate of $N$. A friend prefers twice the mean of the five numbers minus 1. Is that also unbiased? Find five numbers for which it is absurd.
+
+<details>
+<summary>Solution</summary>
+
+If $M$ is the largest number, then $\frac{n+1}{n}M-1$ has the average $N$. Here it is $\frac65\cdot60-1=71$.
+
+The mean of the numbers 1 to $N$ is $(N+1)/2$, so $2\bar X-1$ also has the average $N$. Both estimates are right on average. But take the numbers 4, 9, 12, 20 and 60 with the mean 21. The friend gets $2\cdot21-1=41$, although he has seen taxi number 60.
+
+His estimate also varies more. The gap between the largest number and $N$ is of the order $N/n$, while the mean has an error of the order $N/\sqrt n$. Being unbiased says where the center of a sampling distribution is and nothing about its width.
+
+</details>
+
+## 6. Unbiased and useless
+
+Light bulbs last an exponentially distributed time with an unknown mean $\theta$. You switch on $n$ bulbs together and stop when the first one fails, at time $M$. Show that $nM$ is an unbiased estimate of $\theta$. Then find its standard error and compare it with that of the mean lifetime of all $n$ bulbs.
+
+<details>
+<summary>Solution</summary>
+
+The first failure is later than $m$ only if all $n$ bulbs last longer than $m$:
+
+```math
+P(M>m)=\left(e^{-m/\theta}\right)^n=e^{-nm/\theta} .
+```
+
+So $M$ is exponential with mean $\theta/n$, and $nM$ is exponential with mean $\theta$. It is unbiased. But the standard deviation of an exponential variable equals its mean, so the standard error of $nM$ is $\theta$, whatever $n$ is. With 1,000 bulbs the estimate is exactly as uncertain as with one.
+
+The mean of all lifetimes has the standard error $\theta/\sqrt n$, for 100 bulbs a tenth of $\theta$. The price is that we have to wait until the last bulb fails. In practice one stops after a certain number of failures. The precision then depends on the number of *failures* that were seen, not on the number of bulbs.
+
+</details>
+
+## 7. A standard error without a formula
+
+You have 25 waiting times from an exponential distribution with mean 1 and use their median. Find its standard error with a simulation of 20,000 samples. How many digits of the result can be trusted, and does the median estimate the mean?
+
+<details>
+<summary>Solution</summary>
+
+```python
+import numpy as np
+
+rng = np.random.default_rng(6)
+medians = np.median(rng.exponential(size=(20_000, 25)), axis=1)
+print(f"average {medians.mean():.2f}, standard error {medians.std():.3f}")
+```
+
+```text
+average 0.71, standard error 0.203
+```
+
+A standard deviation that is calculated from $B$ nearly normal values is uncertain by a share of about $1/\sqrt{2B}$, here $1/200$. So the third decimal may be off by one or so. The size of the sample, 25, has nothing to do with this precision, only the number of repetitions has.
+
+The medians center near 0.7 and not near 1. The median of the population is $\ln2=0.69$. If you want the mean of a skewed population, a small standard error of the median is no argument.
+
+</details>

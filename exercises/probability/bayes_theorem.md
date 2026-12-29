@@ -1,92 +1,118 @@
 # Bayes' Theorem: Exercises
 
-Practice for the note [Bayes' Theorem](../../notes/probability/bayes_theorem.md).
+These problems belong to the note [Bayes' Theorem](https://github.com/djeada/Statistics-Notes/blob/main/notes/probability/bayes_theorem.md). There is also a [notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/probability/bayes_theorem.ipynb).
 
-## Problems
+## 1. Who made it?
 
-1. **Screening.** A disease has prevalence 1%. A test has sensitivity 90% and false positive rate 8%. Find $P(\text{disease}\mid+)$.
+Three machines make 50%, 30% and 20% of all parts, with 2%, 3% and 5% defective. A defective part is found. How probable is each machine? There is money to overhaul one machine, so that it makes no more defective parts. Which should it be?
 
-2. **Higher prevalence.** Repeat Problem 1 with prevalence 20% and explain why the answer changes so much.
+<details>
+<summary>Solution</summary>
 
-3. **Which machine?** Machines $M_1,M_2,M_3$ produce 50%, 30%, 20% of items with defect rates 2%, 3%, 5%. A defective item is found. Find the probability it came from each machine.
+In 1,000 parts there are $500\cdot0.02=10$ defective ones from the first machine, $300\cdot0.03=9$ from the second and $200\cdot0.05=10$ from the third, 29 together. The probabilities are $10/29=0.345$, $9/29=0.310$ and $0.345$.
 
-4. **Spam.** 40% of email is spam. The word "prize" appears in 50% of spam and 5% of non-spam. Find $P(\text{spam}\mid\text{"prize"})$.
+Overhauling the first or the third removes 10 of 29 defective parts, the second 9. So it hardly matters. The third machine has by far the worst rate, but it makes few parts. The first is the best machine and causes just as much waste. Look at the product of rate and share, and not at the rate alone.
 
-5. **Two tests.** Using the test of Problem 1 twice, with results independent given the true status, find $P(\text{disease}\mid++)$. Verify by updating sequentially.
+</details>
 
-6. **Natural frequencies.** Redo Problem 1 by imagining 10,000 people and counting.
+## 2. The blue cab
 
-7. **Prosecutor's fallacy.** A DNA profile matches a suspect; a random innocent person matches with probability $0.001$. The suspect was one of 100,000 equally likely candidates, exactly one of whom is guilty. Find $P(\text{guilty}\mid\text{match})$ and comment on the statement "there is a 99.9% chance he is guilty".
+In a town 85% of the cabs are green and 15% blue. After an accident at night a cab drove away. A witness says it was blue. Tests show that at night this witness names the right color in 80% of the cases, for both colors. How probable is a blue cab? (This problem comes from the psychologists Daniel Kahneman and Amos Tversky.) What if a second witness also says blue?
 
-8. **Monty Hall.** You pick door A. The host, who knows where the car is, opens door C showing a goat (choosing at random when he has a choice). Find the probability that the car is behind B.
+<details>
+<summary>Solution</summary>
 
-## Solutions
+In odds: before the statement $15:85$, and the likelihood ratio is $0.8/0.2=4$. So the odds become $60:85$, and the probability is $60/145=0.41$. The cab was more likely green, in spite of a good witness. Most people answer 80%, because they forget how rare blue cabs are.
 
-### Solution 1
+A second witness of the same quality multiplies by 4 again, which gives $240:85$ or $0.74$. This is allowed only if the two judged independently. If they talked before they were asked, or if a lamp made every green cab look blue, the second statement adds little or nothing, and we stay near $0.41$.
 
-Let $D$ = disease, $+$ = positive test.
+The prior also needs a thought. If mostly blue cabs drive in that quarter at night, 15% is the wrong number.
 
-$$P(+)=0.90(0.01)+0.08(0.99)=0.009+0.0792=0.0882.$$
+</details>
 
-$$P(D\mid+)=\frac{0.009}{0.0882}\approx0.102.$$
+## 3. How to improve a test
 
-Only about 10% of positives truly have the disease.
+One in 100 people of a screening has a disease. The test finds 90% of them and gives a false alarm for 8% of the healthy. (a) What does a positive result mean? (b) The laboratory can do one of three things: find all sick people, halve the false alarms, or offer the test only to a group in which one in 10 is ill. What does each do for a positive result?
 
-### Solution 2
+<details>
+<summary>Solution</summary>
 
-$$P(+)=0.90(0.20)+0.08(0.80)=0.18+0.064=0.244,\qquad P(D\mid+)=\frac{0.18}{0.244}\approx0.738.$$
+(a) Of 10,000 people, 100 are ill and 90 of these are positive. Of the 9,900 healthy ones 792 are positive. So $90/882=0.102$.
 
-The posterior depends on the prior. When the disease is rare, the large healthy population produces many false positives relative to the few true positives; at higher prevalence the true positives dominate.
+(b) Finding all sick people changes the 90 into 100, and $100/892=0.112$. That hardly helps. Halving the false alarms gives $90/(90+396)=0.185$. In a group with 10% ill, 900 of 1,000 sick people and 720 of 9,000 healthy ones are positive, and $900/1620=0.556$.
 
-### Solution 3
+For a rare disease the false alarms decide what a positive result means, and the group matters most. But the question was only about positive results. The 10 sick people whom the test misses care about the first improvement. And whoever restricts the screening to a risk group misses the sick people outside it.
 
-From the total probability $P(D)=0.029$:
+</details>
 
-$$P(M_1\mid D)=\frac{0.02(0.5)}{0.029}=\frac{0.010}{0.029}\approx0.345,$$
+## 4. Prize and meeting
 
-$$P(M_2\mid D)=\frac{0.009}{0.029}\approx0.310,\qquad P(M_3\mid D)=\frac{0.010}{0.029}\approx0.345.$$
+Of the mails you receive, 40% are spam. The word "prize" occurs in 50% of the spam and 5% of the other mails, the word "meeting" in 1% of the spam and 10% of the others. How probable is spam (a) if a mail contains "prize", (b) if it contains both? Which assumption do you need in (b), and when does it fail?
 
-These sum to 1. Machine 3 makes only 20% of items but accounts for about 34.5% of defects.
+<details>
+<summary>Solution</summary>
 
-### Solution 4
+The prior odds are $40:60=2:3$. The word "prize" has the likelihood ratio $0.50/0.05=10$ and "meeting" has $0.01/0.10=\frac1{10}$.
 
-$$P(\text{prize})=0.5(0.4)+0.05(0.6)=0.20+0.03=0.23,$$
+(a) $20:3$, so $20/23=0.87$. (b) The two factors cancel, and we are back at $2:3$, which is $0.40$.
 
-$$P(\text{spam}\mid\text{prize})=\frac{0.20}{0.23}\approx0.870.$$
+In (b) the words must be conditionally independent: among spam mails, those with "prize" contain "meeting" as often as the others, and the same among the good mails. A program that treats all words like this is called *naive Bayes*. It fails when words come together. "Prize", "winner" and "congratulations" are one piece of evidence and not three. Multiplying their ratios gives probabilities like $0.99999$ that are far too certain, although the decision, spam or not, is often still right.
 
-### Solution 5
+</details>
 
-Joint likelihoods: $P(++\mid D)=0.9^2=0.81$ and $P(++\mid D^c)=0.08^2=0.0064$.
+## 5. The lost keys
 
-$$P(D\mid++)=\frac{0.81(0.01)}{0.81(0.01)+0.0064(0.99)}=\frac{0.0081}{0.0081+0.006336}=\frac{0.0081}{0.014436}\approx0.561.$$
+Your keys are in your coat with probability $0.6$ or in your bag with probability $0.4$. If you search the right place, you find them with probability $0.8$. You search the coat and find nothing. Where are the keys now? You search the coat again, in vain. And now? Where should you have searched the second time?
 
-Sequential check: after the first positive, the posterior is $0.102$ (odds $0.102/0.898\approx0.1136$). The likelihood ratio of a positive is $0.9/0.08=11.25$, so the new odds are $0.1136\times11.25\approx1.278$ and the probability is $1.278/2.278\approx0.561$.
+<details>
+<summary>Solution</summary>
 
-### Solution 6
+"Nothing found in the coat" has probability $0.2$ if they are there and 1 if they are in the bag. So
 
-Out of 10,000 people: 100 have the disease, 9,900 do not.
+```math
+P(\text{coat}\mid\text{not found})=\frac{0.6\cdot0.2}{0.6\cdot0.2+0.4\cdot1}=\frac{0.12}{0.52}=0.231 .
+```
 
-- Diseased who test positive: $0.9\times100=90$.
-- Healthy who test positive: $0.08\times9900=792$.
+After a second vain search the odds $12:40$ are multiplied by $0.2$ once more: $2.4:40$, or $0.057$.
 
-$$P(D\mid+)=\frac{90}{90+792}=\frac{90}{882}\approx0.102.$$
+The second search should have been in the bag. There it succeeds with probability $0.769\cdot0.8=0.62$, compared with $0.231\cdot0.8=0.18$ in the coat. Finding nothing is evidence too. It is strong if the search was careful, and it is worthless if one hardly looked. Search teams for lost ships and planes keep a map of such probabilities and update it after every day at sea.
 
-### Solution 7
+</details>
 
-Prior $P(G)=10^{-5}$, $P(\text{match}\mid G)=1$, $P(\text{match}\mid G^c)=0.001$.
+## 6. The lazy host
 
-$$P(G\mid\text{match})=\frac{1\cdot10^{-5}}{10^{-5}+0.001(1-10^{-5})}\approx\frac{0.00001}{0.0010100}\approx0.0099.$$
+In the game with three doors you pick door 1. The host knows where the car is and always opens another door with a goat. But if he has the choice, he always takes door 3, because it is next to him. How good is switching if he opens door 3? And if he opens door 2? And on average over many games?
 
-Equivalently, among 100,000 people we expect about $100$ innocent matches plus the guilty one, so the chance that a matching person is guilty is about $1/101\approx1\%$. The statement "99.9% chance of guilt" confuses $P(\text{match}\mid\text{innocent})=0.001$ with $P(\text{innocent}\mid\text{match})$ and ignores the prior.
+<details>
+<summary>Solution</summary>
 
-### Solution 8
+| car behind | probability | he opens |
+|---|--:|---|
+| 1 | $\frac13$ | 3 (he has the choice) |
+| 2 | $\frac13$ | 3 (he must) |
+| 3 | $\frac13$ | 2 (he must) |
 
-Let the car be behind A, B, or C with probability $1/3$ each. Likelihood that the host opens C:
+If he opens door 3, the car is behind 1 or 2, with equal weights. Switching wins with probability $\frac12$. If he opens door 2, he had to, and the car is certainly behind 3. Switching wins with probability 1.
 
-- car at A: host chooses between B and C at random, $P=\frac12$;
-- car at B: host must open C, $P=1$;
-- car at C: host cannot open C, $P=0$.
+He opens door 3 in two thirds of the games, so the average is $\frac23\cdot\frac12+\frac13\cdot1=\frac23$, as with the usual host. The habit of the host gives us information in some games and takes it away in others. It cannot change the average, because whoever always switches wins exactly when the first pick was wrong.
 
-$$P(\text{car at B}\mid\text{host opens C})=\frac{\frac13\cdot1}{\frac13\cdot\frac12+\frac13\cdot1+\frac13\cdot0}=\frac{1}{1.5}=\frac23.$$
+</details>
 
-Switching wins with probability $2/3$, staying with $1/3$.
+## 7. How many positive tests?
+
+A disease has prior probability 1%. A positive test has the likelihood ratio $11.25$, and repeated tests are independent given the state of the person. How many positive results in a row are needed until the disease has a probability of more than 99%? Find a rule for other numbers. What does a single negative result with the ratio $0.109$ do in between?
+
+<details>
+<summary>Solution</summary>
+
+The odds must rise from $1:99$ to more than $99:1$, by a factor of more than $99\cdot99=9801$. Since $11.25^3=1424$ and $11.25^4=16018$, four tests are needed. On the way the probability is $0.102$, $0.561$, $0.935$ and $0.994$.
+
+Logarithms turn the products into sums. The number of tests is the smallest whole number above
+
+```math
+\frac{\ln9801}{\ln11.25}=\frac{9.19}{2.42}=3.80 .
+```
+
+So each result adds a fixed amount to the logarithm of the odds: a positive one $+2.42$, a negative one $\ln0.109=-2.22$. A negative result takes back a little less than one positive result has given. This is why the logarithm is a natural scale for evidence. It is also the scale on which [logistic regression](https://github.com/djeada/Statistics-Notes/blob/main/notes/regression/logistic_regression.md) adds up the contributions of its variables.
+
+</details>

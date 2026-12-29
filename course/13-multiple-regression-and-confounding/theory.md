@@ -26,16 +26,16 @@ freedom $n-k-1$. `X` must be a block of adjacent columns.
 A **confounder** $z$ influences both the predictor $x$ and the outcome $y$. If you regress $y$ on $x$ alone, the slope absorbs
 part of $z$'s effect. There is an exact identity for OLS:
 
-$$
+```math
 \hat b_{\text{simple}} = \hat\beta_x + \hat\beta_z\,\hat\delta,
-$$
+```
 
 where $\hat\beta_x,\hat\beta_z$ come from the regression of $y$ on both $x$ and $z$, and $\hat\delta$ is the slope of the
 regression of $z$ on $x$. With several omitted variables, add one term $\hat\beta_j\hat\delta_j$ for each. The bias is large
 when the omitted variable matters a lot for $y$ ($\beta_z$ large) **and** is strongly tied to $x$ ($\delta$ large).
 
 **Worked example.** Six weeks: $z$ (holiday) $=0,0,0,1,1,1$, $x$ (ad spend) $=1,2,3,3,4,5$, $y=2,3,5,10,10,12$. The simple regression
-gives slope $2.7$. The regression on both gives $\hat y = 0.83 + 1.25\,x + 4.83\,z$ ($R^2=0.988$, adjusted $0.979$). The slope of $z$
+gives slope $2.7$. The regression on both gives $\hat y = 0.83 + 1.25\thinspace x + 4.83\thinspace z$ ($R^2=0.988$, adjusted $0.979$). The slope of $z$
 on $x$ is $\hat\delta = 0.3$, and $1.25 + 4.83\cdot 0.3 = 2.7$ exactly. More than half of the simple slope was the
 holiday, not the advertising.
 
@@ -48,12 +48,12 @@ be positive even though the price effect holding the season fixed is negative (S
 $R^2$ never decreases when you add a variable, even a random one, because OLS can always fit a little noise. **Adjusted**
 $R^2$ charges for each parameter:
 
-$$
+```math
 R^2_{\text{adj}} = 1 - (1-R^2)\,\frac{n-1}{n-k-1}.
-$$
+```
 
 For the six-week example: $1-(1-0.9877)\cdot 5/3 = 0.979$. Use it (or a holdout error) to compare models with a different number of
-predictors. The standard error of a coefficient gives the interval $\hat\beta_j \pm t_{n-k-1,\,0.975}\,\mathrm{SE}_j$ and the
+predictors. The standard error of a coefficient gives the interval $\hat\beta_j \pm t_{n-k-1,\thinspace 0.975}\thinspace \mathrm{SE}_j$ and the
 $t$-statistic $\hat\beta_j/\mathrm{SE}_j$; $|t|<2$ means "not distinguishable from 0".
 
 ## Collinearity

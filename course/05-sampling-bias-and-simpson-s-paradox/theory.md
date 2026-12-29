@@ -12,9 +12,9 @@ one group while every subgroup favours the other. Both failures come from compar
 Let a population split into segments $k=1,\dots,K$ (device, hospital, age band). If segment $k$ contains a fraction $w_k$ of the sessions and has conversion rate $p_k$,
 then by the law of total probability
 
-$$
+```math
 p = \sum_{k=1}^{K} w_k\,p_k, \qquad w_k = \frac{n_k}{n}.
-$$
+```
 
 The pooled rate is the segment rates **weighted by the traffic mix**. Two variants have comparable pooled rates only if they have the same mix $w_k$. If variant B has more
 of the high-converting segment in its mix, its pooled rate is higher even when B is worse inside every segment.
@@ -29,7 +29,7 @@ Toy example (conversions / sessions):
 | B | 270/1000 = 27% | 6/100 = 6% | 276/1100 = 25.1% |
 
 A beats B on desktop (34% vs 27%) and on mobile (10% vs 6%), but B beats A pooled (25.1% vs 12.2%). The reason is the mix: A has only 9% desktop sessions,
-B has 91%. Standardising both to a 50/50 mix gives A $0.5\cdot0.34+0.5\cdot0.10=22.0%$ and B $0.5\cdot0.27+0.5\cdot0.06=16.5%$: A is clearly better.
+B has 91%. Standardising both to a 50/50 mix gives A $0.5\cdot0.34+0.5\cdot0.10=22.0$% and B $0.5\cdot0.27+0.5\cdot0.06=16.5$%: A is clearly better.
 Note that *no arithmetic is wrong*; the paradox is that the pooled number answers a question nobody asked ("which variant did better on whatever traffic it happened to get?").
 
 The reversal needs two ingredients: the segment variable must **change the outcome rate** a lot (desktop converts much better), and it must be **unevenly distributed across the
@@ -46,13 +46,13 @@ assignment and everything else (see [A/B testing](../19-a-b-testing-and-effect-s
 
 ## Standardisation and tests
 
-**Direct standardisation** reports $\sum_k w_k^{*}\,p_{k}$ with one common reference mix $w^*$ for all groups. A within-segment comparison of proportions uses the two-proportion $z$-test
+**Direct standardisation** reports $\sum_k w_k^{\ast}\thinspace p_{k}$ with one common reference mix $w^{\ast}$ for all groups. A within-segment comparison of proportions uses the two-proportion $z$-test
 
-$$
+```math
 z=\frac{\hat p_A-\hat p_B}{\sqrt{\hat p\,(1-\hat p)\,(1/n_A+1/n_B)}},\qquad \hat p=\frac{x_A+x_B}{n_A+n_B},
-$$
+```
 
-with a two-sided p-value $2\,(1-\Phi(|z|))$ (Excel `NORMSDIST`). Mantel-Haenszel and logistic regression with the segment as a covariate generalise this to many segments and continuous confounders.
+with a two-sided p-value $2\thinspace (1-\Phi(|z|))$ (Excel `NORMSDIST`). Mantel-Haenszel and logistic regression with the segment as a covariate generalise this to many segments and continuous confounders.
 A small $p$ in the pooled table does not rescue a biased comparison: bias is not reduced by sample size.
 
 ## Selection and survivorship bias

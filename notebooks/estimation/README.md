@@ -1,3 +1,3 @@
-# Estimation Notebooks
+# Estimation: Notebooks
 
-Interactive companions for [`notes/estimation`](../../notes/estimation/README.md). `point_estimation.ipynb` connects method of moments and maximum likelihood with repeated-sampling bias, variance, and MSE.
+Each notebook belongs to the note of the same name in [`notes/estimation/`](../../notes/estimation/README.md) and goes one step further. It asks you to guess first, then to run the experiment and compare.

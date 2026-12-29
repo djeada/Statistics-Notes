@@ -1,111 +1,155 @@
 # Descriptive Statistics: Exercises
 
-Practice for the note [Descriptive Statistics](../../notes/foundations/descriptive_statistics.md). Try each problem before opening the solutions. Unless stated otherwise, quartiles use the convention of the note: the one-based position $r=1+(n-1)\frac{P}{100}$ with linear interpolation.
+These problems belong to the note [Descriptive Statistics](https://github.com/djeada/Statistics-Notes/blob/main/notes/foundations/descriptive_statistics.md). There is also a [notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/foundations/descriptive_statistics.ipynb). Quartiles follow the convention of the note, position $h=1+(n-1)p$ in the sorted list.
 
-## Problems
+## 1. Twelve opinions
 
-1. **Frequency table.** Twelve students rated a lecture on a 1-5 scale: $3,4,2,3,5,4,3,2,4,3,5,3$. Build a table with frequency, relative frequency, and cumulative relative frequency for each rating.
+Twelve students rate a lecture from 1 (bad) to 5 (good):
 
-2. **Mean, median, mode.** Find the mean, median, and mode of $4,8,6,5,3,8,9,7$.
+$$
+3,\quad 4,\quad 2,\quad 3,\quad 5,\quad 4,\quad 3,\quad 2,\quad 4,\quad 3,\quad 5,\quad 3
+$$
 
-3. **Weighted mean.** A course grade is 50% exam, 30% project, and 20% homework. A student scores 80 on the exam, 90 on the project, and 70 on homework. Find the course grade.
+Make a table with frequencies, relative and cumulative relative frequencies. Read the median and the mode off the table. Then calculate the mean. Which of the three assumes most about the ratings?
 
-4. **Geometric mean.** An investment grows by factors $1.10$, $0.95$, and $1.20$ in three consecutive years. Find the geometric mean growth factor, the average yearly growth rate, and compare it with the arithmetic mean of the factors.
+<details>
+<summary>Solution</summary>
 
-5. **Variance and standard deviation.** For the data $2,4,4,4,5,5,7,9$ compute the population variance and standard deviation, and then the sample variance and standard deviation.
+| rating | frequency | relative | cumulative |
+|--:|--:|--:|--:|
+| 1 | 0 | 0% | 0% |
+| 2 | 2 | 16.7% | 16.7% |
+| 3 | 5 | 41.7% | 58.3% |
+| 4 | 3 | 25.0% | 83.3% |
+| 5 | 2 | 16.7% | 100% |
 
-6. **Quartiles and outliers.** For the data $12,15,11,18,20,14,16,13,19$ find $Q_1$, $Q_2$, $Q_3$, the IQR, and the $1.5\,\mathrm{IQR}$ fences. Then a tenth value, $40$, is added. Recompute the quartiles, the fences, the mean, and the median, and decide whether $40$ is flagged as an outlier.
+The cumulative share passes 50% at the rating 3, so the median is 3. The mode is 3 as well. The mean is $(2\cdot2+5\cdot3+3\cdot4+2\cdot5)/12=41/12=3.42$.
 
-7. **Standardizing.** Anna scored 78 on an exam with mean 70 and standard deviation 8. Ben scored 85 on a different exam with mean 78 and standard deviation 10. Who did better relative to their class?
+The mode needs only categories, and the median needs an order. The mean needs equal steps: it treats a 5 and a 3 as exactly as good as two 4s. For ratings nobody can check that.
 
-8. **Skewed data.** Annual incomes (in thousands) of six people are $30,32,35,36,38,400$. Compute the mean and median. Which better describes a typical person? How does the mean change if the value $400$ is removed?
+</details>
 
-9. **Linear transformation.** Every value in the data of Problem 5 is multiplied by 3 and then increased by 10. Find the new mean and the new population standard deviation without recomputing from scratch.
+## 2. Two numbers missing
 
-10. **Conceptual.** (a) Why does the sample variance divide by $n-1$ rather than $n$? (b) Name one situation where the mean is the right summary and one where the median is. (c) Can the standard deviation be negative? Can it be zero?
+Of five whole numbers you know the mean 8, the median 6 and the only mode, 5. What are the smallest and the largest value that the biggest number can have?
 
-## Solutions
+<details>
+<summary>Solution</summary>
 
-### Solution 1
+The median is the third number in the sorted list, so two numbers are at most 6 and two at least 6. The mode 5 must appear twice, and there is room for that only below the median: 5, 5, 6, $a$, $b$. The sum is $5\cdot8=40$, so $a+b=24$. Neither can be 6, or 6 would be as frequent as 5, and they must differ from each other for the same reason.
 
-$n=12$. Counting each rating: 2 appears 2 times, 3 appears 5 times, 4 appears 3 times, 5 appears 2 times. The frequencies add to $2+5+3+2=12$.
+The biggest number is therefore at least 13 (with 11) and at most 17 (with 7).
 
-| Rating | Frequency | Relative frequency | Cumulative relative frequency |
-| ---: | ---: | ---: | ---: |
-| 2 | 2 | $2/12\approx16.7\%$ | $16.7\%$ |
-| 3 | 5 | $5/12\approx41.7\%$ | $58.3\%$ |
-| 4 | 3 | $3/12=25.0\%$ | $83.3\%$ |
-| 5 | 2 | $2/12\approx16.7\%$ | $100\%$ |
+</details>
 
-### Solution 2
+## 3. Which average?
 
-Sum: $4+8+6+5+3+8+9+7=50$, and $n=8$, so the mean is $50/8=6.25$.
+(a) A course grade consists of 50% exam, 30% project and 20% homework. A student has 80, 90 and 70 points. (b) An investment grows by the factors 1.10, 0.95 and 1.20 in three years. What is the average growth per year? (c) A driver always fills up for 40 euros, once at 1.60 and once at 2.00 euros per litre. What did a litre cost on average?
 
-Sorted: $3,4,5,6,7,8,8,9$. With $n=8$ the median is the average of the 4th and 5th values: $(6+7)/2=6.5$.
+<details>
+<summary>Solution</summary>
 
-The value 8 appears twice and every other value once, so the mode is $8$.
+Ask each time what the total is.
 
-### Solution 3
+(a) The weights are given: $0.5\cdot80+0.3\cdot90+0.2\cdot70=81$ points.
 
-$$\bar{x}_w=\frac{0.5(80)+0.3(90)+0.2(70)}{0.5+0.3+0.2}=\frac{40+27+14}{1}=81.$$
+(b) Growth factors are multiplied, and the total growth is $1.10\cdot0.95\cdot1.20=1.254$. The constant factor with the same effect is the geometric mean $\sqrt[3]{1.254}=1.0784$, a growth of 7.84% per year. The arithmetic mean 1.0833 would promise $1.0833^3=1.271$, which is more than there is.
 
-### Solution 4
+(c) The totals are 80 euros and $40/1.60+40/2.00=25+20=45$ litres, so a litre cost $80/45=1.78$ euros and not 1.80. The same money buys more of the cheap petrol, so the cheap price counts more. Somebody who always buys 40 *litres* does pay 1.80 on average.
 
-$$G=\sqrt[3]{1.10\times0.95\times1.20}=\sqrt[3]{1.254}\approx1.0784.$$
+</details>
 
-The average yearly growth is therefore about $7.84\%$. The arithmetic mean of the factors is $(1.10+0.95+1.20)/3=3.25/3\approx1.0833$, which is slightly larger, as expected ($G\le\bar{x}$). Only $G$ reproduces the total growth: $1.0784^3=1.254$.
+## 4. A moving fence
 
-### Solution 5
+Nine parcels weigh 12, 15, 11, 18, 20, 14, 16, 13 and 19 kg. Find the quartiles and the boxplot fences. Then a tenth parcel arrives. Is it flagged if it weighs 40 kg? And if it weighs 26 kg?
 
-Mean: $(2+4+4+4+5+5+7+9)/8=40/8=5$.
+<details>
+<summary>Solution</summary>
 
-Squared deviations: $(2-5)^2=9$, $(4-5)^2=1$ three times, $(5-5)^2=0$ twice, $(7-5)^2=4$, $(9-5)^2=16$. Sum: $9+3+0+4+16=32$.
+Sorted: 11, 12, 13, 14, 15, 16, 18, 19, 20. The positions are $h=1+8p=3$, 5 and 7, so $Q_1=13$, the median is 15 and $Q_3=18$. The IQR is 5 and the fences lie at $13-7.5=5.5$ and $18+7.5=25.5$.
 
-Population: $\sigma^2=32/8=4$, so $\sigma=2$.
+With a tenth parcel heavier than 20 kg the positions are $h=1+9p=3.25$, 5.5 and 7.75:
 
-Sample: $s^2=32/7\approx4.571$, so $s=\sqrt{4.571}\approx2.138$.
+```math
+Q_1=13+0.25\cdot1=13.25,\qquad Q_3=18+0.75\cdot1=18.75 ,
+```
 
-### Solution 6
+and the median is 15.5. The upper fence moves to $18.75+1.5\cdot5.5=27$. The quartiles do not depend on how heavy the tenth parcel is. So 40 kg is flagged. The 26 kg are not, although they lie beyond the old fence at 25.5. A value takes part in setting the limit by which it is judged. If new parcels are to be checked one by one, calculate the fence from the old ones and leave it there.
 
-Sorted ($n=9$): $11,12,13,14,15,16,18,19,20$.
+</details>
 
-- $Q_1$: $r=1+8(0.25)=3$, so $Q_1=x_{(3)}=13$.
-- $Q_2$: $r=1+8(0.5)=5$, so $Q_2=x_{(5)}=15$.
-- $Q_3$: $r=1+8(0.75)=7$, so $Q_3=x_{(7)}=18$.
-- $\mathrm{IQR}=18-13=5$. Fences: $13-1.5(5)=5.5$ and $18+1.5(5)=25.5$. All values lie inside.
+## 5. Zeros and hundreds
 
-With 40 added ($n=10$), sorted: $11,12,13,14,15,16,18,19,20,40$.
+A machine writes only 0 or 100. (a) In ten records there are five of each. Find the mean and the standard deviation, both with $n$ and with $n-1$. How many records lie near the mean? (b) Now a share $p$ of a long record is 100. Find the mean and the standard deviation (divided by $n$). For which $p$ is the spread largest?
 
-- $Q_1$: $r=1+9(0.25)=3.25$, so $Q_1=13+0.25(14-13)=13.25$.
-- $Q_2$: $r=5.5$, so the median is $15+0.5(16-15)=15.5$.
-- $Q_3$: $r=1+9(0.75)=7.75$, so $Q_3=18+0.75(19-18)=18.75$.
-- $\mathrm{IQR}=18.75-13.25=5.5$. Upper fence: $18.75+1.5(5.5)=27$. Since $40>27$, it **is** flagged.
-- Mean: the sum rises from 138 to 178, so the mean goes from $138/9\approx15.33$ to $178/10=17.8$. The median only moved from 15 to 15.5.
+<details>
+<summary>Solution</summary>
 
-### Solution 7
+(a) The mean is 50. Every record is exactly 50 away from it, so the mean squared distance is $50^2=2500$ and the root is 50. With $n-1$ we get $\sqrt{25000/9}=52.7$. No record lies near the mean.
 
-$$z_{\text{Anna}}=\frac{78-70}{8}=1.0,\qquad z_{\text{Ben}}=\frac{85-78}{10}=0.7.$$
+(b) The mean is $100p$. A share $p$ lies $100(1-p)$ above it and a share $1-p$ lies $100p$ below it, so
 
-Anna is 1.0 standard deviations above her class mean, Ben 0.7. Anna did better relative to her class even though Ben's raw score is higher.
+```math
+\sigma^2=p\cdot100^2(1-p)^2+(1-p)\cdot100^2p^2=100^2p(1-p) .
+```
 
-### Solution 8
+This is largest at $p=1/2$. For $p=0.1$ the mean is 10 and the standard deviation $100\sqrt{0.09}=30$. No data between 0 and 100 can have a larger standard deviation (divided by $n$) than 50, so somebody who reports 60 for a percentage has made a mistake.
 
-Sum: $30+32+35+36+38+400=571$, so the mean is $571/6\approx95.17$ thousand.
+</details>
 
-Sorted values are already in order; the median is $(35+36)/2=35.5$ thousand.
+## 6. The tallest bar
 
-The median describes a typical person far better: five of six people earn between 30 and 38, while the mean is pulled up by the single value 400. Removing 400: mean $=171/5=34.2$ thousand, close to the median, which confirms that the mean was driven by the extreme value.
+A library draws the ages of 90 visitors: 20 are under 10, 30 are from 10 to under 20, 40 are from 20 to under 60. In the picture the bars have the heights 20, 30 and 40, and the caption says: "Most of our visitors are adults, and few are children." What is wrong, and how should the bars look?
 
-### Solution 9
+<details>
+<summary>Solution</summary>
 
-For $y=ax+b$ the mean transforms as $\bar{y}=a\bar{x}+b$ and the standard deviation as $\sigma_y=|a|\sigma_x$ (the shift does not change spread).
+The last class is four times as wide as the others, so its bar has four times the width *and* the greatest height. The eye compares areas, and they stand in the ratio $200:300:1600$. To make the area show the count, divide by the width. The heights are then 2, 3 and 1 visitors per year of age.
 
-$$\bar{y}=3(5)+10=25,\qquad \sigma_y=3(2)=6.$$
+Now the picture shows a library full of children and teenagers. The caption is wrong as well: 50 of the 90 visitors are under 20.
 
-### Solution 10
+</details>
 
-(a) Deviations are measured from $\bar{x}$, which is itself computed from the same data, so they are on average slightly smaller than deviations from the true mean $\mu$. Dividing by $n-1$ compensates for this and makes $s^2$ an unbiased estimator of $\sigma^2$.
+## 7. Two groups become one
 
-(b) The mean is right when the total matters (revenue per customer, total cost divided by units) or for roughly symmetric data. The median is right for a "typical" value in strongly skewed data or data with outliers (incomes, house prices).
+Group A has 10 members, mean 20 and $s=3$. Group B has 15 members, mean 25 and $s=4$. Find the mean and the standard deviation $s$ of all 25 together, without the original data. Why is $s$ larger than in either group?
 
-(c) $s=\sqrt{s^2}\ge0$ is never negative. It equals 0 exactly when all observations are identical.
+<details>
+<summary>Solution</summary>
+
+The mean is $(10\cdot20+15\cdot25)/25=23$. For the spread we need the sum of squares around 23. The note splits such a sum for any centre $c$ into the squares around the group's own mean plus $n(\bar x-c)^2$:
+
+```math
+9\cdot3^2+10\cdot(20-23)^2=81+90=171,\qquad 14\cdot4^2+15\cdot(25-23)^2=224+60=284 .
+```
+
+Together that is 455, so $s^2=455/24=18.96$ and $s=4.35$.
+
+Of the 455, only $81+224=305$ come from differences within the groups. The other 150 exist because the groups have different means. Averaging the two standard deviations would lose exactly this part. The same split is the idea behind the [analysis of variance](https://github.com/djeada/Statistics-Notes/blob/main/notes/regression/analysis_of_variance.md).
+
+</details>
+
+## 8. The union and the management
+
+Six people work in a firm and earn 30, 32, 35, 36, 38 and 400 thousand a year. "Our average salary is 95,000", says the management. "35,500 is typical", says the union. (a) Check both. (b) Can the mean and the median lie as far apart as you like? Show that they never differ by more than one standard deviation (divided by $n$).
+
+<details>
+<summary>Solution</summary>
+
+(a) The mean is $571/6=95.2$ and the median $(35+36)/2=35.5$, so both are right. Nobody earns anything near 95. Without the 400 the mean is 34.2. The management's figure says what a head costs, the union's what people earn.
+
+(b) Call the median $m$. The distance between the two is the size of an average of differences, and this is at most the average of the plain distances:
+
+```math
+|\bar x-m|=\left|\frac1n\sum(x_i-m)\right|\leq\frac1n\sum|x_i-m| .
+```
+
+The median makes the sum of plain distances as small as possible, so it only grows if we replace $m$ by $\bar x$. And the mean of some numbers is never larger than the root of the mean of their squares (their variance would be negative otherwise). Hence
+
+```math
+|\bar x-m|\leq\frac1n\sum|x_i-\bar x|\leq\sqrt{\frac1n\sum(x_i-\bar x)^2} .
+```
+
+In the firm the chain reads $59.7\leq62.8\leq101.6\leq136.4$. The gap can grow without limit, but only if the spread grows with it.
+
+</details>

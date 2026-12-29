@@ -1,89 +1,133 @@
 # Axioms of Probability: Exercises
 
-Practice for the note [Axioms of Probability](../../notes/probability/axioms_of_probability.md).
+These problems belong to the note [Axioms of Probability](https://github.com/djeada/Statistics-Notes/blob/main/notes/probability/axioms_of_probability.md). There is also a [notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/probability/axioms_of_probability.ipynb).
 
-## Problems
+## 1. Can this be a model?
 
-1. **Valid assignments.** For $S=\{a,b,c\}$, which of the following are valid probability assignments? (i) $P(a)=0.5,P(b)=0.3,P(c)=0.3$; (ii) $P(a)=0.4,P(b)=0.6,P(c)=0$; (iii) $P(a)=0.7,P(b)=-0.1,P(c)=0.4$.
+An experiment has the outcomes $a$, $b$ and $c$. Which of these assignments are possible? Which can be repaired by multiplying all numbers by the same factor?
 
-2. **Complement rule.** Derive $P(A^c)=1-P(A)$ from the axioms, then compute the probability of not rolling a six on a fair die.
+(i) 0.5, 0.3, 0.3. (ii) 0.4, 0.6, 0. (iii) 0.7, $-0.1$, 0.4.
 
-3. **Addition rule.** Prove $P(A\cup B)=P(A)+P(B)-P(A\cap B)$ from the axioms. If $P(A)=0.5$, $P(B)=0.4$, $P(A\cap B)=0.2$, find $P(A\cup B)$, $P(\text{neither})$, and $P(A\text{ only})$.
+<details>
+<summary>Solution</summary>
 
-4. **Monotonicity.** Show that $A\subseteq B$ implies $P(A)\le P(B)$. If $P(B)=0.6$ and $P(B\setminus A)=0.25$, find $P(A)$.
+(i) The sum is 1.1, so it breaks the second axiom. Dividing by 1.1 repairs it and gives $5/11$, $3/11$ and $3/11$. The ratios stay as they were, only the total was wrong.
 
-5. **Cards.** Find $P(\text{spade or face card})$ for one draw from a standard deck.
+(ii) is possible. An outcome may have probability 0.
 
-6. **Dice.** Two fair dice are rolled. Find $P(\text{sum is even or sum}\ge10)$.
+(iii) adds up to 1 but has a negative number, which the first axiom forbids. No factor helps: a positive one leaves the sign, and a negative one spoils the other two.
 
-7. **Three events.** $P(A)=0.5$, $P(B)=0.4$, $P(C)=0.3$, $P(A\cap B)=0.2$, $P(A\cap C)=0.1$, $P(B\cap C)=0.15$, $P(A\cap B\cap C)=0.05$. Find $P(A\cup B\cup C)$.
+</details>
 
-8. **Bounds.** If $P(A)=0.6$ and $P(B)=0.7$, what are the smallest and largest possible values of $P(A\cap B)$?
+## 2. Dogs and cats
 
-9. **Exclusive versus independent.** Events $A$ and $B$ have $P(A)=0.3$ and $P(B)=0.5$ and are mutually exclusive. Can they be independent?
+In a village, 50% of the households have a dog, 40% have a cat, and 20% have both. How probable is it that a random household has (a) a dog or a cat, (b) neither, (c) only a dog, (d) exactly one kind of animal? Give a formula for (d) with $P(A)$, $P(B)$ and $P(A\cap B)$.
 
-## Solutions
+<details>
+<summary>Solution</summary>
 
-### Solution 1
+(a) $0.5+0.4-0.2=0.7$. (b) $1-0.7=0.3$. (c) The dog owners consist of those with and those without a cat, so $0.5-0.2=0.3$. (d) Only a cat is $0.4-0.2=0.2$, and together with (c) this makes $0.5$.
 
-Check nonnegativity and $P(S)=1$ (sum of outcome probabilities).
+In general, $P(A)+P(B)$ counts the overlap twice. For "at least one" we take it away once. For "exactly one" it must disappear altogether:
 
-(i) $0.5+0.3+0.3=1.1\neq1$: invalid.
-(ii) $0.4+0.6+0=1$, all nonnegative: valid (an outcome may have probability 0).
-(iii) Sum is $1.0$ but $P(b)=-0.1<0$: invalid.
+```math
+P(\text{exactly one})=P(A)+P(B)-2P(A\cap B)=0.5+0.4-0.4=0.5 .
+```
 
-### Solution 2
+</details>
 
-$A$ and $A^c$ are disjoint and $A\cup A^c=S$. By Axiom III, $P(A)+P(A^c)=P(S)$, and by Axiom II, $P(S)=1$. Hence $P(A^c)=1-P(A)$.
+## 3. Coffee, tea and cocoa
 
-Not rolling a six: $1-\frac16=\frac56$.
+A canteen asks 100 guests what they drink. 50 name coffee, 40 tea, 30 cocoa, 20 coffee and tea, 10 coffee and cocoa, 15 tea and cocoa, and 5 all three. How many drink none of these, and how many exactly one? Later the canteen corrects the last number to 12. What do you say?
 
-### Solution 3
+<details>
+<summary>Solution</summary>
 
-Write $A\cup B=A\cup(B\setminus A)$ as a disjoint union, and $B=(A\cap B)\cup(B\setminus A)$, also disjoint. By Axiom III:
+Inclusion-exclusion gives $50+40+30-20-10-15+5=80$ guests who drink at least one, so 20 drink none.
 
-$$P(A\cup B)=P(A)+P(B\setminus A),\qquad P(B)=P(A\cap B)+P(B\setminus A).$$
+Only coffee: $50-20-10+5=25$. The 5 were taken away twice, once with each pair, so they are added back once. Only tea: $40-20-15+5=10$. Only cocoa: $30-10-15+5=10$. Exactly one is $25+10+10=45$.
 
-Substituting $P(B\setminus A)=P(B)-P(A\cap B)$ into the first equation gives the addition rule.
+The correction is impossible. Everybody who drinks all three also drinks coffee and cocoa, and that number is only 10. The smaller event cannot have more members than the larger one.
 
-Numbers: $P(A\cup B)=0.5+0.4-0.2=0.7$. $P(\text{neither})=1-0.7=0.3$. $P(A\text{ only})=P(A)-P(A\cap B)=0.5-0.2=0.3$.
+</details>
 
-### Solution 4
+## 4. Drawing names
 
-If $A\subseteq B$ then $B=A\cup(B\setminus A)$, a disjoint union, so $P(B)=P(A)+P(B\setminus A)\ge P(A)$ because $P(B\setminus A)\ge0$ (Axiom I).
+Five friends write their names on slips and each draws one. Everybody buys a present for the person on the slip. If somebody draws the own name, all slips go back and the draw is repeated. (a) How probable is it that a draw succeeds? (b) How many draws are needed on average? (c) How probable is it that exactly one friend draws the own name?
 
-Numbers: $P(A)=P(B)-P(B\setminus A)=0.6-0.25=0.35$.
+<details>
+<summary>Solution</summary>
 
-### Solution 5
+(a) This is the opposite of "at least one own hat" in the note, so for five
 
-Spades: 13. Face cards: 12. Spade face cards: 3.
+```math
+P(\text{nobody})=\frac1{2!}-\frac1{3!}+\frac1{4!}-\frac1{5!}=\frac{60-20+5-1}{120}=\frac{44}{120}=0.367 .
+```
 
-$$P=\frac{13}{52}+\frac{12}{52}-\frac{3}{52}=\frac{22}{52}=\frac{11}{26}\approx0.423.$$
+(b) If each draw succeeds with probability $44/120$, about 44 of 120 draws succeed, which is one in $120/44=2.73$. So they need 2.73 draws on average, and with 500 friends it would be practically the same.
 
-### Solution 6
+(c) Choose the friend with the own name, 5 ways. The other four must all draw another name. For four people the same sum is $\frac12-\frac16+\frac1{24}=\frac9{24}$, so 9 of the 24 orders. That gives $5\cdot9/120=0.375$. Exactly one is slightly more probable than none.
 
-- Even sum: sums 2, 4, 6, 8, 10, 12 occur $1+3+5+5+3+1=18$ times, so $P=18/36$.
-- Sum $\ge10$: $3+2+1=6$ pairs, $P=6/36$.
-- Both: sums 10 and 12 occur $3+1=4$ times, $P=4/36$.
+</details>
 
-$$P=\frac{18}{36}+\frac{6}{36}-\frac{4}{36}=\frac{20}{36}=\frac59\approx0.556.$$
+## 5. Three alarm systems
 
-### Solution 7
+Two events $A$ and $B$ "disagree" if exactly one of them happens. Alarm systems A and B disagree on 4% of all nights, B and C on 3%. How often do A and C disagree at most, and how often at least? Prove your answer from the rules in the note.
 
-Inclusion-exclusion:
+<details>
+<summary>Solution</summary>
 
-$$P(A\cup B\cup C)=0.5+0.4+0.3-0.2-0.1-0.15+0.05.$$
+Suppose A and C disagree in some night. Then B, which is either on or off, cannot agree with both. So B disagrees with A or with C. As events:
 
-Singles: $1.2$. Pairs: $0.45$. Triple: $0.05$. Result: $1.2-0.45+0.05=0.8$.
+```math
+\lbrace A,C\text{ disagree}\rbrace\subseteq\lbrace A,B\text{ disagree}\rbrace\cup\lbrace B,C\text{ disagree}\rbrace .
+```
 
-### Solution 8
+The larger event is at least as probable, and a union has at most the sum of the probabilities. So A and C disagree on at most $4+3=7$% of the nights.
 
-Largest: $A\cap B\subseteq A$ and $\subseteq B$, so $P(A\cap B)\le\min(0.6,0.7)=0.6$ (attained when $A\subseteq B$).
+For the lower limit, exchange the roles: $P(A,B)\leq P(A,C)+P(C,B)$, writing $P(A,B)$ for the probability of a disagreement. That gives $P(A,C)\geq0.04-0.03=0.01$.
 
-Smallest: $P(A\cup B)\le1$, so $P(A\cap B)=P(A)+P(B)-P(A\cup B)\ge0.6+0.7-1=0.3$.
+This is the triangle inequality. The probability of a disagreement behaves like a distance between events: the way from A to C is never longer than the detour over B.
 
-Therefore $0.3\le P(A\cap B)\le0.6$.
+</details>
 
-### Solution 9
+## 6. Two bookmakers
 
-Mutually exclusive means $P(A\cap B)=0$. Independence would require $P(A\cap B)=P(A)P(B)=0.3\cdot0.5=0.15\neq0$. So they cannot be independent. In general, two events with positive probabilities are never both mutually exclusive and independent: knowing one occurred tells you the other did not.
+A match ends with a win, a draw or a loss. For a bet of 1 euro on the right result the bookmakers pay back:
+
+| | win | draw | loss |
+|---|--:|--:|--:|
+| Bookmaker 1 | 2.50 | 3.40 | 3.10 |
+| Bookmaker 2 | 2.30 | 3.70 | 3.30 |
+
+A payment of 2.50 means that a ticket worth 1 euro costs $1/2.50=0.40$ euros. Which "probabilities" do the bookmakers use? Can you win for certain?
+
+<details>
+<summary>Solution</summary>
+
+Bookmaker 1 sells the three tickets for $0.400+0.294+0.323=1.017$ euros, Bookmaker 2 for $0.435+0.270+0.303=1.008$. One of the three always pays exactly 1 euro. The sums above 1 break the second axiom on purpose, for the surplus is the profit of the house. So neither of them can be beaten alone.
+
+But take the best price for each result: a win at 2.50, a draw at 3.70, a loss at 3.30. The tickets cost
+
+```math
+\frac1{2.50}+\frac1{3.70}+\frac1{3.30}=0.400+0.270+0.303=0.973 .
+```
+
+That is less than 1. With 100 euros, bet 41.10 on a win, 27.77 on a draw and 31.13 on a loss. Every result pays 102.74 euros. Together the two bookmakers are like the friend in the note who contradicts himself. In practice such gaps are small and close quickly, and one must get both bets placed.
+
+</details>
+
+## 7. A random whole number after all
+
+There is no uniform choice from all positive whole numbers. Which of these are possible, with a suitable constant $c$? (a) $P(n)=c/2^n$, (b) $P(n)=c/n$, (c) $P(n)=c/(n(n+1))$. For (a), how probable is an even number? For (c), how probable is a number above 100?
+
+<details>
+<summary>Solution</summary>
+
+(a) $\frac12+\frac14+\frac18+\cdots=1$, so $c=1$. The even numbers have $\frac14+\frac1{16}+\frac1{64}+\cdots=\frac{1/4}{1-1/4}=\frac13$. The third axiom allows this endless sum. Of the even numbers, 2 alone has three quarters.
+
+(b) The sum $1+\frac12+\frac13+\frac14+\cdots$ grows without limit: $\frac13+\frac14>\frac12$, the next four terms are again more than $\frac12$, and so on. Whatever $c>0$ is, the total exceeds 1. No such model exists, although the single probabilities tend to 0.
+
+(c) Write $\frac1{n(n+1)}=\frac1n-\frac1{n+1}$. In the sum everything cancels except the first term, so the total is 1 and $c=1$. In the same way the numbers from 101 on add up to $1/101$, almost 1%. Compare (a), where the same event has probability $2^{-100}$. How fast the probabilities fall decides how often we meet huge numbers.
+
+</details>

@@ -25,7 +25,7 @@ The unweighted mean is a different statistic that over-represents low-traffic sl
 ### Worked example
 
 A night slot has 50 requests and 5 errors (10.0%); a day slot has 950 requests and 10 errors (1.05%). The mean of the two slot rates is 5.53%, the pooled rate is
-$15/1000=1.50%$: the naive average is 3.7 times too high. The same two slots with mean latency 90 ms (night) and 160 ms (day) give a weighted mean of 156.5 ms
+$15/1000=1.50$%: the naive average is 3.7 times too high. The same two slots with mean latency 90 ms (night) and 160 ms (day) give a weighted mean of 156.5 ms
 (the typical request saw a loaded system) against an unweighted 125.0 ms. In the data of this lesson, the pooled error rate and the mean of the interval rates differ in
 exactly this way.
 

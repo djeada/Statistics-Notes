@@ -23,7 +23,7 @@ Rows 1-112 are the training history (up to 2026-04-26); rows 113-140 are the hol
 2. Forecast all 28 holdout days with the **mean** of the training data. Compute MAE, RMSE and MAPE.
 3. Forecast the holdout with the **naive** method (the last training value, repeated). Compute MAE, RMSE, MAPE. Why is the result so poor?
 4. Forecast the holdout with **seasonal naive** (same weekday, last observed week). Compute MAE, RMSE, MAPE. Add the **drift** forecast and compare all four.
-5. Compute the skill of seasonal naive against naive and against the mean forecast: $1 - \text{MAE}_{snaive}/\text{MAE}_{other}$.
+5. Compute the skill of seasonal naive against naive and against the mean forecast: $1 - \text{MAE(seasonal naive)}/\text{MAE(other)}$.
 6. Compute the MASE of each method, using the in-sample mean of $|y_t - y_{t-7}|$ over the training period as the scale. What does a value above 1 mean?
 7. Now forecast each holdout day **one step ahead** with naive (yesterday) and seasonal naive (7 days ago). Compare MAE with the 28-day-ahead versions.
 8. Compute the seasonal naive absolute error by weekday. Which weekday is worst, and what in the training data explains it? Recompute the MAE without that weekday.

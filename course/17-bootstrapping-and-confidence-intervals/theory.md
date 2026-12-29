@@ -12,14 +12,14 @@ moves. It works for statistics that have no convenient formula (median, percenti
 
 Given data $x_1,\dots,x_n$ and a statistic $\hat\theta = T(x_1,\dots,x_n)$:
 
-1. Draw $n$ values **with replacement** from the data: a *resample* $x^*_1,\dots,x^*_n$ (some points appear twice, some not at all).
-2. Compute $\hat\theta^* = T(x^*_1,\dots,x^*_n)$.
-3. Repeat $B$ times to get $\hat\theta^*_1,\dots,\hat\theta^*_B$.
+1. Draw $n$ values **with replacement** from the data: a *resample* $x^{\ast}_1,\dots,x^{\ast}_n$ (some points appear twice, some not at all).
+2. Compute $\hat\theta^{\ast} = T(x^{\ast}_1,\dots,x^{\ast}_n)$.
+3. Repeat $B$ times to get $\hat\theta^{\ast}_1,\dots,\hat\theta^{\ast}_B$.
 
-The distribution of $\hat\theta^*$ approximates the sampling distribution of $\hat\theta$. Then:
+The distribution of $\hat\theta^{\ast}$ approximates the sampling distribution of $\hat\theta$. Then:
 
-- **bootstrap standard error**: $\widehat{SE}_{boot} = \text{sd}(\hat\theta^*_1,\dots,\hat\theta^*_B)$;
-- **percentile interval** with confidence $1-\alpha$: $[\,q_{\alpha/2},\ q_{1-\alpha/2}\,]$, the empirical quantiles of the $\hat\theta^*$ values.
+- **bootstrap standard error**: $\widehat{SE}_{boot} = \text{sd}(\hat\theta^{\ast}_1,\dots,\hat\theta^{\ast}_B)$;
+- **percentile interval** with confidence $1-\alpha$: $[\thinspace q_{\alpha/2},\ q_{1-\alpha/2}\thinspace ]$, the empirical quantiles of the $\hat\theta^{\ast}$ values.
 
 In a spreadsheet no `RAND` is needed: pre-generate an index table (row = resample, column = position, entry = which observation
 to take), look values up with `INDEX`, and use `AVERAGE`, `MEDIAN` or `PERCENTILE` on the resulting rows. That is exactly
@@ -27,15 +27,15 @@ what the *Resamples* sheet of the solution does, and why the answers never chang
 
 ## The classical interval for comparison
 
-For a mean, $\bar x \pm t_{n-1,\,1-\alpha/2}\; s/\sqrt n$ (`TINV(alpha, n-1)` in Excel and Sheets, which is two-sided).
+For a mean, $\bar x \pm t_{n-1,\thinspace 1-\alpha/2}\enspace  s/\sqrt n$ (`TINV(alpha, n-1)` in Excel and Sheets, which is two-sided).
 It assumes the sample mean is approximately normal and is **always symmetric** around $\bar x$.
 
 ## Worked example ($n = 5$, computed)
 
-Data $\{4, 6, 7, 9, 14\}$: $\bar x = 8$, $s = 3.808$, $s/\sqrt n = 1.703$, $t_{4,0.975} = 2.776$, so the t interval is
-$8 \pm 4.73 = [3.27,\ 12.73]$. Three example resamples: $\{7,4,7,14,9\}$ has mean 8.2, $\{14,14,6,9,4\}$ has mean 9.4,
-$\{4,6,6,7,9\}$ has mean 6.4. With $B = 2000$ resamples the bootstrap standard error is about 1.51 (the plug-in value is
-$\sqrt{(n-1)/n}\,s/\sqrt n = 1.52$) and the percentile interval is about $[5.4,\ 11.0]$. Notice what happened: the
+Data $\lbrace 4, 6, 7, 9, 14\rbrace$: $\bar x = 8$, $s = 3.808$, $s/\sqrt n = 1.703$, $t_{4,0.975} = 2.776$, so the t interval is
+$8 \pm 4.73 = [3.27,\ 12.73]$. Three example resamples: $\lbrace 7,4,7,14,9\rbrace$ has mean 8.2, $\lbrace 14,14,6,9,4\rbrace$ has mean 9.4,
+$\lbrace 4,6,6,7,9\rbrace$ has mean 6.4. With $B = 2000$ resamples the bootstrap standard error is about 1.51 (the plug-in value is
+$\sqrt{(n-1)/n}\thinspace s/\sqrt n = 1.52$) and the percentile interval is about $[5.4,\ 11.0]$. Notice what happened: the
 bootstrap interval is **narrower** than the t interval, and shifted up. With $n=5$ the percentile bootstrap does not pay the
 price for estimating $\sigma$ that the t quantile builds in, so it tends to be too optimistic. The bootstrap is not magic for tiny samples.
 

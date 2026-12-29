@@ -1,5 +1,3 @@
-# Extensions Scripts
+# Extensions: Scripts
 
-Runnable examples for [`notes/extensions`](../../notes/extensions/README.md).
-
-The extension layer contains perspectives that enrich the main curriculum without being prerequisites for every later unit. The current implementation compares Bayesian and frequentist workflows.
+Each script belongs to the note of the same name in [`notes/extensions/`](../../notes/extensions/README.md). It holds the data, prints the numbers that the note quotes, and draws its figures into [`assets/extensions/`](../../assets/extensions/).

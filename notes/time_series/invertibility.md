@@ -1,335 +1,187 @@
-# Invertibility in Time Series Models
+# Invertibility
 
-An MA(1) equation tells us how a current shock and a previous shock combine to form an observation. In practice, however, we observe the combination, not the shocks. To estimate residuals and forecast recursively, we need to work backward from observations to a plausible shock history. **Invertibility** is the condition that makes this past-based reconstruction stable.
+Two brooks (both invented) react differently to rain. In the *quick* one, a day of rain raises the level by 1 cm on the same day and by 0.5 cm on the next. In the *slow* one the ground holds the water back: 0.5 cm on the same day, 1 cm on the next.
 
-Stability matters because the available record begins at a finite date. A useful reconstruction gradually forgets an arbitrary starting guess for an unobserved shock. An unstable reconstruction magnifies that guess, so using more observations does not repair the problem.
-
-Invertibility also chooses among MA specifications that have the same covariance pattern. A parameter and its reciprocal can describe the same MA(1) autocorrelation after the shock variance is rescaled. The invertible form supplies a conventional, stable representation of that observed second-order behavior. It does not by itself identify a unique physical mechanism for generating the shocks.
-
-## Worked calculation: two MA(1) inverse filters
-
-For an MA(1),
-
-$$
-X_t=(1+\theta B)\varepsilon_t.
-$$
-
-If $\theta=0.5$, the inverse is
-
-$$
-\varepsilon_t=(1-0.5B+0.25B^2-0.125B^3+\cdots)X_t.
-$$
-
-For $\theta=0.5$, the coefficients attached to increasingly old observations shrink by a factor of one half. For $\theta=2$, they alternate and grow as $1,-2,4,-8,\ldots$. The issue is not that the second MA process has an infinite observation variance; a finite MA filter is stationary under weak-white-noise shocks. The issue is that this particular past-based inverse does not suppress the effect of a distant starting error.
-
-![Inverse-filter weights for invertible and non-invertible MA(1) parameters](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/student/08_invertibility_inverse_weights.png)
-
-## Recovering shocks from observations
-
-In time-series modeling, **invertibility** means that the innovation sequence can be recovered as a stable function of the observed series and its past values. The concept is especially important for moving-average models, whose equations use unobserved current and lagged shocks. For the uncentered case, subtract the process mean before applying the zero-mean inverse formulas below.
-
-## Intuition Behind Invertibility
-
-The forward equation is easy to evaluate if the shocks are supplied. The inverse must infer them from the observed mixtures. For MA(1), the recursion is $\hat Z_t=X_t-\beta\hat Z_{t-1}$. If two reconstructions start with different guesses, their difference at the next step is multiplied by $-\beta$. This gives a direct operational interpretation of the condition $|\beta|<1$: the initialization error fades rather than expands.
-
-A stable inverse makes estimated innovations reproducible when the initial guess or retained history changes. The representation convention also avoids reporting reciprocal parameter sets as distinct discoveries when they imply the same observed covariance function. These are related benefits, but neither means that the data reveal an unobserved shock without uncertainty: parameters and starting states still have to be estimated.
-
-## Mathematical Definition of Invertibility
-
-A process $\{X_t\}$ is invertible if its innovation $Z_t$ can be written as a convergent linear filter of present and past observations:
-
-$$
-Z_t=\sum_{k=0}^{\infty}\pi_kX_{t-k}.
-$$
-
-A common sufficient stability condition is absolute summability,
-
 $$
-\sum_{k=0}^{\infty}|\pi_k|<\infty.
+\text{quick: }X_t=10+w_t+0.5w_{t-1},\qquad\text{slow: }X_t=10+0.5w_t+w_{t-1},
 $$
 
-Absolute summability bounds the total influence of distant observed values and is a convenient sufficient stability condition. For a finite-order MA polynomial, roots outside the unit circle lead to inverse coefficients that decay geometrically. Near the boundary they can decay slowly, so a theoretically invertible model may still require a long initialization period before an estimated shock history becomes insensitive to starting values.
+where $w_t$ is the rain of day $t$ as a deviation from its average, white noise with the variance 1. You get the record of one gauge, a hundred years of daily levels, but not the rain. Can you find out which brook it was? And can you calculate the rain from the levels?
 
-## Why is Invertibility Important?
+The answers are no, and it depends. Both have to do with *invertibility*, a property of [moving average models](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/moving_average_models.md) that is often presented as a technical condition. It decides whether the present shock can be calculated from the present and the past.
 
-Invertibility provides a unique, stable representation of an MA process under the usual root convention. It makes the recovered innovations usable for residual diagnostics and recursive forecasting, and it avoids interpreting observationally equivalent coefficient sets as different models.
+## Two models, one autocorrelation function
 
-A non-invertible MA specification can still be written and numerically fitted, but it is not the canonical representation and can create identification and optimization problems. Software therefore commonly reports the invertible equivalent whenever one exists.
-
-Move the lagged-observation terms of the inverse equation to the other side and the MA process acquires an infinite autoregressive form. That does not make it a finite AR model: the inverse generally contains infinitely many lags. The distinction is between a finite shock response in the forward equation and an infinite but decaying observation history in the inverse.
-
-## General Conditions for Invertibility
-
-For an MA($q$),
-
-$$
-X_t=Z_t+\theta_1Z_{t-1}+\theta_2Z_{t-2}+\dots+\theta_qZ_{t-q},
-$$
-
-define the MA polynomial
-
-$$
-\theta(z)=1+\theta_1z+\theta_2z^2+\dots+\theta_qz^q.
-$$
-
-The process is invertible under the standard convention when every root of
-
-$$
-\theta(z)=0
-$$
-
-lies outside the unit circle. This root condition, rather than a separate bound on each individual coefficient, is the general criterion for MA($q$) models.
-
-## Example: MA(1) Process
-
-Consider
-
-$$
-X_t=Z_t+\beta Z_{t-1},
-$$
-
-where $Z_t$ is white noise with mean 0 and variance $\sigma_Z^2$.
-
-### Inversion Using Backward Substitution
-
-Rearrange the model as
-
-$$
-Z_t=X_t-\beta Z_{t-1}.
-$$
+Calculate the autocovariances. The variance is $1^2+0.5^2=1.25$ for the quick brook and $0.5^2+1^2=1.25$ for the slow one. Neighboring days share one day of rain, with the weights 0.5 and 1 in one case and 1 and 0.5 in the other. The covariance is 0.5 both times. Beyond that both are zero.
 
-Substitute the same relation for $Z_{t-1}$:
+![Left: the quick brook rises by 1 and then 0.5, the slow one by 0.5 and then 1; right: the autocorrelations of both levels are identical, 0.4 at lag 1 and zero afterwards](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/invertibility_brooks.svg)
 
-$$
-Z_t=X_t-\beta(X_{t-1}-\beta Z_{t-2})
-=X_t-\beta X_{t-1}+\beta^2Z_{t-2}.
-$$
+To compare them in the usual form, the newest shock must have the weight 1. For the slow brook take $v_t=0.5w_t$ as the shock. Then $X_t=10+v_t+2v_{t-1}$, with $\theta=2$ and the shock variance $0.25$. The quick brook has $\theta=0.5$ and the variance 1.
 
-Repeating the substitution gives
+In general the models with $(\theta,\sigma^2)$ and $(1/\theta,\theta^2\sigma^2)$ belong together. Insert the second pair into the formulas of the MA(1):
 
 $$
-Z_t=X_t-\beta X_{t-1}+\beta^2X_{t-2}-\beta^3X_{t-3}+\dots.
+\theta^2\sigma^2\Bigl(1+\frac1{\theta^2}\Bigr)=\sigma^2(1+\theta^2),\qquad\theta^2\sigma^2\cdot\frac1\theta=\sigma^2\theta .
 $$
 
-Equivalently,
-
-$$
-Z_t=\sum_{k=0}^{\infty}(-\beta)^kX_{t-k}.
-$$
+These are the variance and the covariance of the first pair. If the rain is normally distributed, the autocovariances determine everything about the levels, so the two records follow exactly the same law. No amount of data can separate them.
 
-At each substitution, one more observed value enters and the unrecovered shock is pushed one date farther into the past. Its coefficient becomes another power of $-\beta$. With $|\beta|<1$, the boundary term vanishes in mean square under finite-variance shocks, which justifies the infinite expression. Writing the expression down formally is not itself proof that this boundary term disappears.
+(With shocks that are not normal there is more to see than covariances. Real rain is skewed, with rare strong showers. The quick brook then jumps up and falls gently, the slow one shows small steps before large ones. But the usual methods do not use this.)
 
-### Inversion Using the Backward Shift Operator
+## Calculating the rain backward
 
-Write the MA(1) as
+Now suppose we know the brook. For the quick one, solve the equation for the rain of the day:
 
 $$
-X_t=(1+\beta B)Z_t.
+w_t=(x_t-10)-0.5w_{t-1}.
 $$
 
-Formally inverting the operator gives
+This gives the rain day by day, once we have a first value. We do not have one. Yesterday's rain before the record started is unknown, so we guess 0 and are wrong, let us say by 1. The error enters the next value with the factor $-0.5$, then again, and becomes
 
 $$
-Z_t=(1+\beta B)^{-1}X_t.
+1,\quad-0.5,\quad0.25,\quad-0.125,\quad\ldots
 $$
 
-For $|\beta|<1$, the geometric expansion is
+After ten days it is 0.001. The calculation forgets our wrong guess.
 
-$$
-(1+\beta B)^{-1}
-=1-\beta B+\beta^2B^2-\beta^3B^3+\dots.
-$$
-
-Therefore,
+For the slow brook the equation is $w_t=2(x_t-10)-2w_{t-1}$. The error is multiplied by $-2$ each day:
 
 $$
-Z_t=X_t-\beta X_{t-1}+\beta^2X_{t-2}-\beta^3X_{t-3}+\dots,
+1,\quad-2,\quad4,\quad-8,\quad\ldots
 $$
 
-which is the same inverse obtained by backward substitution. The operator form makes clear that invertibility is a property of the MA polynomial.
+After ten days it is 1024. The formula is correct, and still the result is useless.
 
-## Example: MA(2) Process
-
-Consider
-
-$$
-X_t=Z_t+\theta_1Z_{t-1}+\theta_2Z_{t-2}.
-$$
+![Twelve days of rain and its reconstruction from the levels, starting with a wrong guess: for the quick brook the calculated values meet the true ones from day 3 or 4 on, for the slow brook they swing off the scale](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/invertibility_reconstruction.svg)
 
-The MA polynomial is
+The reason is physical. In the slow brook most of today's rain arrives tomorrow, so today's level contains little about it. The information lies in the future. Indeed one can calculate backward in time, $w_{t-1}=(x_t-10)-0.5w_t$, and then the errors shrink. For a record of the past this is perfectly possible. For a forecast it is not, since tomorrow's level is not known.
 
-$$
-1+\theta_1z+\theta_2z^2.
-$$
+## The autoregressive form
 
-For $\theta_1=0.5$ and $\theta_2=0.3$,
+Insert the equation for $w_{t-1}$ into that for $w_t$, then the one for $w_{t-2}$, and so on. For an MA(1) with the mean $\mu$ this gives
 
 $$
-1+0.5z+0.3z^2=0.
+w_t=(X_t-\mu)-\theta(X_{t-1}-\mu)+\theta^2(X_{t-2}-\mu)-\theta^3(X_{t-3}-\mu)+\ldots
 $$
 
-The roots are
-
-$$
-z=\frac{-0.5\pm\sqrt{0.25-1.2}}{0.6}
-=\frac{-0.5\pm i\sqrt{0.95}}{0.6}.
-$$
+After $k$ substitutions a rest $(-\theta)^{k}w_{t-k}$ remains. It disappears if $|\theta|<1$. In the language of the [backward shift operator](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/backward_shift_operator.md) we have divided by the polynomial $1+\theta B$ with the geometric series.
 
-They are complex conjugates. Because their product is $1/0.3$, each root has modulus
+A model is called *invertible* if its shock can be written as such a sum, with weights whose sizes have a finite sum. Bring the older terms to the other side, and the moving average has become an [autoregressive model](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autoregressive_models.md) with infinitely many lags and fading coefficients. For the quick brook,
 
 $$
-|z|=\sqrt{\frac{1}{0.3}}\approx1.826>1.
+X_t-10=0.5(X_{t-1}-10)-0.25(X_{t-2}-10)+0.125(X_{t-3}-10)-\ldots+w_t .
 $$
 
-Both roots therefore lie outside the unit circle, so this MA(2) specification is invertible.
+This makes forecasts directly from the observed levels. After the five levels 12, 10, 9.5, 11, 9.5, the deviations are $2,0,-0.5,1,-0.5$, and the forecast for the next day is
 
-The coefficient values 0.5 and 0.3 are not tested independently. They jointly determine the two roots of one polynomial, and both root moduli must be checked. A model with a small coefficient at every lag can still fail the root condition; conversely, an invertible higher-order polynomial can contain a coefficient with magnitude above 1. Use the complete polynomial, with the model's actual sign convention.
-
-## Convergence of the Series in MA Models
-
-The inverse representation is useful only if truncating it after many lags gives a progressively better approximation to the innovation. In an invertible model, the inverse-filter coefficients decay, so increasingly distant observations contribute less.
-
-### Understanding Mean-Square Convergence
-
-For the MA(1),
-
 $$
-Z_t=X_t-\beta X_{t-1}+\beta^2X_{t-2}-\beta^3X_{t-3}+\dots.
+10+0.5\cdot(-0.5)-0.25\cdot1+0.125\cdot(-0.5)-0.0625\cdot0+0.03125\cdot2=9.5 .
 $$
-
-Mean-square convergence asks whether the expected squared reconstruction error tends to zero as the retained history grows. In the MA(1) substitution, that error is a distant shock multiplied by a power of $-\beta$, so its mean square contains $\beta^{2(n+1)}\sigma_Z^2$. This calculation explains why decaying inverse weights are sufficient here and why the boundary $|\beta|=1$ does not give the usual stable inverse.
 
-### Condition for Convergence: $|\beta|<1$
+The note on moving averages got the same 9.5 from the reconstructed rain.
 
-For MA(1), the inverse coefficients are powers of $-\beta$. Thus:
+![The size of the weights on a logarithmic scale over 20 days: for theta 2 they grow to thousands, for 1 they stay at 1, for 0.9 they fall slowly to 0.12, for 0.5 they fall below 0.0001](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/invertibility_weights.svg)
 
-- if $|\beta|<1$, the weights decay and the standard past-based inverse is stable;
-- if $|\beta|=1$, the weights do not decay;
-- if $|\beta|>1$, the weights grow in the direct geometric expansion.
+The condition is sharp, but its effect is gradual. With $\theta=0.5$ a wrong start counts less than 1% after 7 days, with $\theta=0.9$ after 44. Near 1 a model is invertible on paper, and the estimates still depend on how the program treats the beginning of the series.
 
-Therefore the standard MA(1) invertibility condition is
+## Longer moving averages
 
-$$
-|\beta|<1.
-$$
-
-This condition is equivalent to requiring the zero $z=-1/\beta$ of $1+\beta z$ to lie outside the unit circle.
+For an MA($q$) an error in the reconstruction follows the [difference equation](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/difference_equations.md) $e_t=-\theta_1e_{t-1}-\ldots-\theta_qe_{t-q}$. It fades if all roots of $r^q+\theta_1r^{q-1}+\ldots+\theta_q=0$ are smaller than 1 in size. Books usually say that the zeros of $\theta(z)=1+\theta_1z+\ldots+\theta_qz^q$ lie outside the unit circle. This is the same, since the zeros are $z=1/r$.
 
-### Generalization to Higher-Order MA Models
+Take $\theta_1=0.5$ and $\theta_2=0.3$. The roots of $r^2+0.5r+0.3=0$ are complex, their product is 0.3, so each has the size $\sqrt{0.3}=0.548$. The model is invertible. In terms of $z$ the size is $1/0.548=1.826$, outside the circle. The weights follow from comparing coefficients in $\theta(B)\pi(B)=1$:
 
-For
-
 $$
-X_t=Z_t+\theta_1Z_{t-1}+\dots+\theta_qZ_{t-q},
+\pi_0=1,\qquad\pi_k=-\theta_1\pi_{k-1}-\theta_2\pi_{k-2}.
 $$
 
-the same idea applies, but the coefficients of the inverse filter are determined by the roots of
-
-$$
-1+\theta_1z+\dots+\theta_qz^q=0.
-$$
+They are $1,-0.5,-0.05,0.175,-0.0725$ and so on.
 
-The model is invertible when all of these roots lie outside the unit circle. It is not necessary, and is not sufficient in general, to require every $|\theta_j|<1$ separately.
+```python
+from statsmodels.tsa.arima_process import ArmaProcess
 
-### Example: MA(1) Process
+model = ArmaProcess(ar=[1], ma=[1, 0.5, 0.3])
+print(model.isinvertible)   # True
+print(model.arma2ar(5))     # 1, -0.5, -0.05, 0.175, -0.0725
+```
 
-For
+The size of single coefficients says little. $\theta=(1.2,0.5)$ is invertible although 1.2 is larger than 1, and $\theta=(0.2,-0.9)$ is not, although both are smaller.
 
-$$
-X_t=Z_t+\beta Z_{t-1},
-$$
+The ambiguity of the two brooks grows with $q$. Any real root $r$ may be replaced by $1/r$, if the variance is multiplied by $r^2$, without a change in the autocovariances. For $\theta=(0.9,0.2)$ the roots are $-0.4$ and $-0.5$, and there are four models:
 
-the inverse is
+| $\theta_1$ | $\theta_2$ | Variance of the shocks | Roots | Invertible |
+| ---: | ---: | ---: | --- | --- |
+| 0.9 | 0.2 | 1 | −0.4 and −0.5 | yes |
+| 2.4 | 0.8 | 0.25 | −0.4 and −2 | no |
+| 3 | 1.25 | 0.16 | −2.5 and −0.5 | no |
+| 4.5 | 5 | 0.04 | −2.5 and −2 | no |
 
-$$
-Z_t=X_t-\beta X_{t-1}+\beta^2X_{t-2}-\beta^3X_{t-3}+\dots.
-$$
+Unless a root lies on the circle itself, exactly one of the versions is invertible. A complex pair can only be replaced as a whole.
 
-With $|\beta|<1$, the weights decay as the lag increases. The recovered innovation can therefore be approximated using a sufficiently long but finite history of observed values.
+In a mixed model $\phi(B)X_t=\theta(B)w_t$ the two polynomials have separate tasks. The roots of $\phi$ decide whether the series can be written by past shocks, which is [stationarity](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/stationarity.md) in the usual sense. The roots of $\theta$ decide whether the shocks can be written by past values, which is invertibility. A pure moving average is always stationary, and a pure autoregressive model always invertible.
 
-The figure below visualizes this contrast between decaying and expanding inverse-filter weights.
+## Why the invertible one is chosen
 
-![Stable and unstable inverse weights](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/dependence/06_invertibility.png)
+If several models describe the data equally well, one needs a rule. The invertible model has two advantages.
 
-## Initialization error and equivalent MA representations
+Its shocks can be computed from the record, as we have seen. And they have a meaning: they are the errors of the best linear forecast from the past. In the quick brook the variance of $w_t$ is 1, and this is the variance of the error for tomorrow. For the slow brook written with $\theta=2$, the shocks have the variance 0.25. This does not mean that its level can be forecast more precisely. The two records have the same autocovariances, so the best linear forecast is the same, and its error has the variance 1. Whoever reads 0.25 as a forecast error deceives himself.
 
-The numerical comparison below concerns two separate objects: a finite forward shock equation and its proposed infinite inverse. Both parameter choices can generate legitimate stationary MA observations. Only the choice with a decaying past-based inverse forgets the reconstruction's starting error. Keeping those statements separate prevents invertibility from being confused with stationarity.
+Programs therefore restrict the search to invertible models. Here are 5,000 simulated days of the *slow* brook:
 
-### MA(1) calculation
+```python
+import numpy as np
+from statsmodels.tsa.arima.model import ARIMA
 
-With
+w = np.random.default_rng(7).normal(size=5001)
+fit = ARIMA(0.5 * w[1:] + w[:-1], order=(0, 0, 1)).fit()
+print(fit.params.round(2))   # mean -0.03, theta 0.51, variance 0.99
+print(np.corrcoef(fit.resid[1:], w[2:])[0, 1])    # 0.51, rain of the same day
+print(np.corrcoef(fit.resid[1:], w[1:-1])[0, 1])  # 0.75, rain of the day before
+```
 
-$$
-y_t=(1+\theta B)\varepsilon_t,
-$$
+The program reports the quick brook. For forecasts of the level this is exactly right. But the calculated shocks are not the rain. They have the correlation 0.51 with the rain of the same day and 0.75 with that of the day before. The shocks of a fitted model are forecast errors. Whether they are also the causes in nature, the series alone cannot say. One rain gauge would settle it.
 
-the formal inverse is
+## On the boundary
 
-$$
-\varepsilon_t
-=(1+\theta B)^{-1}y_t
-=\left(1-\theta B+\theta^2B^2-\theta^3B^3+\cdots\right)y_t.
-$$
+For $\theta=-1$ the weights are all 1. Neither do they fade nor do they explode. This case has a typical cause. Take a series that is already white noise around a constant, $X_t=\mu+w_t$, and form the differences. They are $w_t-w_{t-1}$, an MA(1) with $\theta=-1$. To recover $w_t$ from the changes one would have to add up all of them from the beginning, and a wrong start stays for ever.
 
-For $\theta=0.5$, the first weights are
+An estimate of $\theta$ close to $-1$ in a differenced series is thus a sign that the difference was not needed. The remedy is to take one difference less, not to repair the estimate. More on this is in the note on [ARIMA models](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/arima_models.md).
 
-$$
-1,\ -0.5,\ 0.25,\ -0.125.
-$$
+## Questions
 
-They decay geometrically. For $\theta=2$, the corresponding direct expansion starts
+**1.** Write $X_t=w_t-3w_{t-1}$ with $\sigma_w^2=1$ in its invertible form. What is the error variance of the best linear forecast for the next value?
 
-$$
-1,\ -2,\ 4,\ -8,
-$$
+<details>
+<summary>Answer</summary>
 
-and grows instead. The second representation is therefore not the stable past-based inverse.
+Replace $\theta=-3$ by $-1/3$ and the variance by $(-3)^2\cdot1=9$. Check: $9(1+1/9)=10=1+9$, and $9\cdot(-1/3)=-3$. So $X_t=v_t-\frac13v_{t-1}$ with $\mathrm{Var}(v_t)=9$, and the forecast error has the variance 9. Without any model the variance of $X_t$ is 10, so the past helps very little.
 
-### Root condition
+</details>
 
-For a nonzero MA(1) coefficient, the MA polynomial is
+**2.** Check the two examples from the text: is $\theta=(1.2,0.5)$ invertible, and why is $\theta=(0.2,-0.9)$ not?
 
-$$
-\theta(B)=1+\theta B.
-$$
+<details>
+<summary>Answer</summary>
 
-Its zero is $B=-1/\theta$. Invertibility requires
+$r^2+1.2r+0.5=0$ has complex roots, because $1.44-2<0$. Their product is 0.5, so the size is $\sqrt{0.5}=0.71<1$. Invertible. $r^2+0.2r-0.9=0$ has the roots $(-0.2\pm\sqrt{3.64})/2$, that is 0.85 and $-1.05$. The second lies outside the unit circle, so it is not invertible.
 
-$$
-\left|-\frac{1}{\theta}\right|>1
-\quad\Longleftrightarrow\quad
-|\theta|<1.
-$$
+</details>
 
-For higher-order MA models, every zero of the MA polynomial must lie outside the unit circle. If the MA(1) coefficient is zero, the model is already white noise: the polynomial is the constant 1 and the inverse is the identity, so no reciprocal-root calculation is needed.
+**3.** A model has $\theta=0.95$, and you use 60 days of data. You start the reconstruction with $w_0=0$. Is that harmless?
 
-### Why equivalent models appear
+<details>
+<summary>Answer</summary>
 
-For an MA(1),
+Not quite. After 60 days $0.95^{60}=0.046$ of the initial error is left, and in the first weeks much more, for example 0.70 after a week. It takes 90 days until 1% remains. The sum of squares that is minimized for the estimate contains all these days. In such cases use exact maximum likelihood, which treats the first shock as unknown, and not the conditional sum of squares.
 
-$$
-\gamma(0)=\sigma^2(1+\theta^2),
-\qquad
-\gamma(1)=\sigma^2\theta.
-$$
+</details>
 
-For $\theta\ne0$, replacing $\theta$ by $1/\theta$ preserves the lag-1 autocorrelation. Rescaling the innovation variance from $\sigma^2$ to $\theta^2\sigma^2$ also preserves the variance and hence the complete autocovariance function. Under Gaussian assumptions, that matching covariance structure gives the same observed process distribution; without Gaussianity, it is a second-order equivalence. Second-order observations alone therefore cannot choose between the two parameterizations. Invertibility supplies the convention that selects the representation with a decaying inverse filter.
+**4.** Somebody argues: "The slow brook is not invertible, so the model is wrong and such a brook cannot exist." What do you answer?
 
-### Practical implications
+<details>
+<summary>Answer</summary>
 
-Inspect the fitted roots and the model equation together. A root close to the unit circle means that a distant initialization error can remain influential for many observations, so compare reconstructions under different starting values or history lengths. If software reports an invertible equivalent, compare its implied variance and autocovariances with the original specification before interpreting the coefficient change. The new coefficient may express the same second-order process in the standard representation.
+The brook exists, and its equation describes it correctly. "Not invertible" says only that today's rain cannot be calculated from the levels up to today, because it has mostly not arrived. That is a property of the brook, not a mistake. The invertible model is a second description with the same autocovariances. It is the convenient one for forecasting, and the wrong one if you want to know how the water flows.
 
-## Formula reference
+</details>
 
-| Concept | General formula | Condition / interpretation |
-|---|---|---|
-| MA polynomial | $X_t=\theta(B)\varepsilon_t$, $\theta(B)=1+\theta_1B+\cdots+\theta_qB^q$ | Maps current and past innovations into observations. |
-| Inverse representation | $\varepsilon_t=\theta(B)^{-1}X_t=\sum_{k=0}^{\infty}\pi_kX_{t-k}$ | Invertibility requires a stable past-based inverse filter. |
-| Root condition | $\theta(z)=0\Rightarrow \lvert z\rvert>1$ | Every zero of the MA polynomial must lie outside the unit circle. |
-| MA(1) | $X_t=(1+\theta B)\varepsilon_t$ | Invertible iff $\lvert\theta\rvert<1$. |
-| MA(1) inverse | $(1+\theta B)^{-1}=\sum_{k=0}^{\infty}(-\theta)^kB^k$ | Geometric expansion converges when $\lvert\theta\rvert<1$. |
-| General inverse recursion | $\pi_0=1$, $\pi_k=-\sum_{j=1}^{\min(k,q)}\theta_j\pi_{k-j}$ | Generates the coefficients of $\theta(B)^{-1}$. |
-| ARMA($p,q$) | $\phi(B)X_t=\theta(B)\varepsilon_t$ | Invertibility is controlled by MA roots; causality/stationarity by AR roots. |
-| Seasonal MA part | $\Theta(B^s)=1+\Theta_1B^s+\cdots+\Theta_QB^{Qs}$ | Seasonal MA roots must also satisfy the invertibility root condition. |
-| Absolute-summability criterion | $\sum_{k=0}^{\infty}\lvert\pi_k\rvert<\infty$ | A strong sufficient condition for a stable inverse filter. |
-| Canonical MA(1) choice | $(\theta,\sigma^2)$ versus $(1/\theta,\theta^2\sigma^2)$ | These can have the same autocovariances; choose the invertible representation. |
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/time_series/dependence_and_identification.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/invertibility.ipynb).

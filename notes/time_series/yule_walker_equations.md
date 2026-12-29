@@ -1,474 +1,201 @@
 # Yule-Walker Equations
 
-An AR equation predicts the next value from earlier values. The Yule-Walker equations describe what that prediction rule implies for covariance across lags. Multiply the model by an earlier centered observation, take expectations, and use the innovation's lack of covariance with the past. The result is a set of linear relationships between the AR coefficients and the autocovariances.
+In the yearly sunspot numbers from 1700 to 2008, neighboring years have the autocorrelation 0.820, and years two apart 0.451. Suppose you know only these two numbers and want an [autoregressive model](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autoregressive_models.md) with two lags. Do you need the 309 years?
 
-This provides two useful directions of calculation. Starting with coefficients, we can derive the dependence pattern the model should produce. Starting with estimated lag covariances, we can solve for coefficients. Both directions rely on the stationary, past-driven AR assumptions stated below.
+No. The two numbers are enough, because the coefficients of the model and its [autocorrelations](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autocorrelation_function.md) are tied together by linear equations. One can go through them in both directions: from a model to the correlations it produces, and from observed correlations to a model. They are named after Udny Yule, who fitted such a model to the sunspots in 1927, and Gilbert Walker, who extended the method a few years later.
 
-The equations also supply a consistency check. Algebra can always be manipulated into a proposed recursion, but a valid covariance function must have nonnegative variance and correlations between $-1$ and 1. The deliberately invalid AR(2) example shows how those constraints expose a failure of the assumptions even when the formal equations can be solved.
+## The equations
 
-## Worked calculation: AR(2) autocorrelations
-
-For an AR(2) with $\phi_1=0.6$ and $\phi_2=-0.2$, the first two Yule-Walker equations give
+Take a [stationary](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/stationarity.md) model with $p$ lags for the deviations from the mean,
 
 $$
-\rho_1=\phi_1+\phi_2\rho_1
-\quad\Longrightarrow\quad
-\rho_1=\frac{0.6}{1-(-0.2)}=0.5,
+X_t=\phi_1X_{t-1}+\ldots+\phi_pX_{t-p}+w_t,
 $$
 
-and
+where the noise $w_t$ has the variance $\sigma_w^2$ and is uncorrelated with all earlier values. Multiply both sides by an earlier value $X_{t-h}$ and take expectations. On the left we get $E[X_tX_{t-h}]=\gamma(h)$. On the right, $E[X_{t-j}X_{t-h}]$ is the covariance of two values that are $h-j$ steps apart, $\gamma(h-j)$. The last term is $E[w_tX_{t-h}]=0$, since the noise knows nothing of the past. So for every $h\geq1$
 
 $$
-\rho_2=\phi_1\rho_1+\phi_2
-=0.6(0.5)-0.2=0.1.
+\gamma(h)=\phi_1\gamma(h-1)+\phi_2\gamma(h-2)+\ldots+\phi_p\gamma(h-p).
 $$
 
-For later lags, use the recursion
+Division by $\gamma(0)$ turns the covariances into correlations. The first $p$ of these equations are the Yule-Walker equations. For $p=2$, with $\rho(0)=1$ and $\rho(-1)=\rho(1)$, they read
 
 $$
-\rho_h=0.6\rho_{h-1}-0.2\rho_{h-2}.
+\rho(1)=\phi_1+\phi_2\rho(1),\qquad\rho(2)=\phi_1\rho(1)+\phi_2 .
 $$
 
-For example, $\rho_3=0.6(0.1)-0.2(0.5)=-0.04$. The equations turn AR coefficients into restrictions on the autocorrelation pattern that can be compared with a sample ACF.
-
-![Yule-Walker recursion for an AR(2)](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/student/09_yule_walker_ar2.png)
-
-## Connecting coefficients and lagged moments
-
-The **Yule-Walker equations** are linear relationships connecting the autocovariances or autocorrelations of a stationary autoregressive process to its AR coefficients. They provide a direct link between a model written in terms of lagged values and the second-order dependence visible in its ACF.
-
-## Model assumptions and moment equations
-
-Consider a zero-mean stationary AR($p$) process
+For $h=0$ something is different. $X_t$ contains $w_t$ itself, so $E[w_tX_t]=\sigma_w^2$, and
 
 $$
-X_t=\phi_1X_{t-1}+\phi_2X_{t-2}+\dots+\phi_pX_{t-p}+\varepsilon_t,
+\gamma(0)=\phi_1\gamma(1)+\ldots+\phi_p\gamma(p)+\sigma_w^2,\qquad\text{or}\qquad
+\sigma_w^2=\gamma(0)\bigl(1-\phi_1\rho(1)-\ldots-\phi_p\rho(p)\bigr).
 $$
 
-where $\varepsilon_t$ is white noise with
+This gives the variance of the noise, once the coefficients are known.
+
+## From the model to the correlations
+
+Take $\phi_1=0.6$ and $\phi_2=-0.2$. The first equation contains $\rho(1)$ twice. Solved for it,
 
 $$
-E(\varepsilon_t)=0,
-\qquad
-\mathrm{Var}(\varepsilon_t)=\sigma_\varepsilon^2,
+\rho(1)=\frac{\phi_1}{1-\phi_2}=\frac{0.6}{1.2}=0.5,
 $$
 
-and is uncorrelated with past values of the process.
+and the second gives $\rho(2)=0.6\cdot0.5-0.2=0.1$. All later ones follow from the recursion: $\rho(3)=0.6\cdot0.1-0.2\cdot0.5=-0.04$, and so on. The noise has the share $1-0.6\cdot0.5+0.2\cdot0.1=0.72$ of the variance. Noise with the variance 1 thus leads to a series with the variance $1/0.72=1.39$. What the sequence of the $\rho(h)$ looks like in general, with its decays and waves, is the subject of the note on [difference equations](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/difference_equations.md).
 
-Define the autocovariance function (ACVF) and autocorrelation function (ACF) by
+## From the correlations to the model
 
-$$
-\gamma(k)=\mathrm{Cov}(X_t,X_{t-k}),
-\qquad
-\rho(k)=\frac{\gamma(k)}{\gamma(0)},
-\qquad
-k\in\mathbb Z.
-$$
+Now the other way, for the sunspots. We put the observed $r_1$ and $r_2$ in place of $\rho(1)$ and $\rho(2)$.
 
-The covariance form of the Yule-Walker equations is
+With one lag there is one equation, $\phi=\rho(1)$. The estimate is 0.820. The series has the variance 1631 (divided by $n$), so the noise has $1631\cdot(1-0.820^2)=534$, a standard deviation of 23.1.
 
-$$
-\gamma(k)=\sum_{j=1}^{p}\phi_j\gamma(k-j),
-\qquad k=1,2,\dots,p,
-$$
+With two lags, two straight lines have to be intersected.
 
-with the variance equation
+![The two equations as lines in the plane of the coefficients; they cross at (1.375, -0.677) inside the triangle of stationary models](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/yule_walker_equations_lines.svg)
+
+Eliminate $\phi_1$ by subtracting $\rho(1)$ times the first equation from the second. This leaves $\rho(2)-\rho(1)^2=\phi_2\bigl(1-\rho(1)^2\bigr)$, and so
 
 $$
-\gamma(0)=\sum_{j=1}^{p}\phi_j\gamma(j)+\sigma_\varepsilon^2.
+\phi_2=\frac{\rho(2)-\rho(1)^2}{1-\rho(1)^2}=\frac{0.451-0.673}{1-0.673}=-0.68,\qquad
+\phi_1=\rho(1)\thinspace(1-\phi_2)=0.820\cdot1.68=1.38 .
 $$
 
-Dividing the first set of equations by $\gamma(0)$ gives the autocorrelation form
+With unrounded numbers the result is 1.375 and $-0.677$. The noise now has a standard deviation of 17.0. In general the equations form a system with the matrix of the correlations,
 
-$$
-\rho(k)=\sum_{j=1}^{p}\phi_j\rho(k-j),
-\qquad k=1,2,\dots,p.
-$$
-
-Because $\rho(0)=1$, these equations relate the AR coefficients directly to the autocorrelation sequence. In estimation, the theoretical autocorrelations are replaced by sample estimates.
-
-## Deriving the Yule-Walker Equations
-
-### Assumptions
-
-The derivation uses two main conditions:
-
-1. **Second-order stationarity:** the mean and variance are constant, and $\gamma(k)$ depends only on the lag $k$.
-2. **White-noise innovations:** $E(\varepsilon_t)=0$, $\mathrm{Var}(\varepsilon_t)=\sigma_\varepsilon^2$, and $\varepsilon_t$ is uncorrelated with $X_{t-k}$ for $k\ge1$.
-
-### Derivation Steps
-
-For a fixed $k\in\{1,2,\ldots,p\}$, multiply the AR equation by $X_{t-k}$:
-
-$$
-X_tX_{t-k}
-=\sum_{j=1}^{p}\phi_jX_{t-j}X_{t-k}+\varepsilon_tX_{t-k}.
-$$
-
-Taking expectations gives
-
-$$
-E(X_tX_{t-k})
-=\sum_{j=1}^{p}\phi_jE(X_{t-j}X_{t-k})+E(\varepsilon_tX_{t-k}).
-$$
-
-Because the process has been centered, the expectation of each product is a covariance. The time difference between $X_{t-j}$ and $X_{t-k}$ is $k-j$, giving $\gamma(k-j)$. A negative index presents no problem: covariance symmetry gives $\gamma(-h)=\gamma(h)$. The final innovation term vanishes for $k\ge1$ because the earlier observation belongs to the past of the current innovation.
-
-$$
-\gamma(k)=\sum_{j=1}^{p}\phi_j\gamma(k-j),
-\qquad k=1,2,\ldots,p.
-$$
-
-The zero-lag equation needs separate treatment. The current observation contains the current innovation with coefficient 1, so their covariance is $\sigma_\varepsilon^2$ rather than zero. All other terms in $X_t$ are past observations and remain orthogonal to that innovation. This extra variance term is what allows the system to recover the shock scale as well as the AR coefficients.
-
-$$
-\gamma(0)=\sum_{j=1}^{p}\phi_j\gamma(j)+\sigma_\varepsilon^2.
-$$
-
-Finally, dividing the lag equations by $\gamma(0)$ produces the autocorrelation form.
-
-The same equations can be written compactly in matrix form. Let
-
-$$
-r=
-\begin{pmatrix}
-\rho(1)\\
-\rho(2)\\
-\vdots\\
-\rho(p)
-\end{pmatrix},
-$$
-
-and define the Toeplitz matrix
-
-$$
-R=
-\bigl[\rho(|i-j|)\bigr]_{i,j=1}^{p}
-=
-\begin{pmatrix}
-\rho(0)&\rho(1)&\cdots&\rho(p-1)\\
-\rho(1)&\rho(0)&\cdots&\rho(p-2)\\
+```math
+\begin{bmatrix}
+1&\rho(1)&\cdots&\rho(p-1)\\
+\rho(1)&1&\cdots&\rho(p-2)\\
 \vdots&\vdots&\ddots&\vdots\\
-\rho(p-1)&\rho(p-2)&\cdots&\rho(0)
-\end{pmatrix}.
-$$
-
-With
-
-$$
-\phi=
-\begin{pmatrix}
-\phi_1\\
-\phi_2\\
-\vdots\\
-\phi_p
-\end{pmatrix},
-$$
-
-the Yule-Walker system is
-
-$$
-R\phi=r.
-$$
-
-Using sample autocorrelations turns a population identity into an estimator. Solve the linear system for the coefficient vector, then use the zero-lag equation for innovation variance. The entries are estimates from one dependent path, so their sampling errors carry through to the coefficients. The matrix form makes the computation convenient; it does not remove the need for a plausible stationary AR specification.
-
-$$
-\hat\sigma_\varepsilon^2
-=\hat\gamma(0)-\sum_{j=1}^{p}\hat\phi_j\hat\gamma(j).
-$$
-
-## Example: Yule-Walker Equations for an AR(2) Process
-
-The next coefficient pair is intentionally incompatible with the causal stationary assumptions. Carrying out the equations is useful because it reveals the contradiction numerically. Treat the result as a failed-model demonstration, not as the ACF of an unusual but valid stationary AR process. A stationary alternative is calculated afterward to show what a compatible answer looks like.
-
-The two parameter sets are:
-
-| Symbol | Description | Non-stationary run | Stationary check |
-|---|---|---:|---:|
-| $\phi_1$ | AR coefficient on lag 1 | $3$ | $0.3$ |
-| $\phi_2$ | AR coefficient on lag 2 | $2$ | $0.2$ |
-| $\sigma_\varepsilon^2$ | Innovation variance | kept symbolic | same |
-
-For a stationary AR(2), the roots of the AR polynomial
-
-$$
-1-\phi_1z-\phi_2z^2=0
-$$
-
-must lie outside the unit circle. With $\phi_1=3$ and $\phi_2=2$, one root lies inside the unit circle, so the model has no causal stationary solution with the past-orthogonal innovations assumed in this derivation. A noncausal stationary construction is a different case: its shocks need not be orthogonal to past observations, so these Yule-Walker equations cannot be applied to it unchanged. The algebra below is still useful because it shows how the failure appears in the implied correlations.
-
-### Write down the model
-
-For the non-stationary parameter set,
-
-$$
-X_t=3X_{t-1}+2X_{t-2}+\varepsilon_t,
-$$
-
-where $\varepsilon_t$ is white noise with variance $\sigma_\varepsilon^2$.
-
-### Derive the Yule-Walker equations
-
-At lag 1,
-
-$$
-\gamma(1)=3\gamma(0)+2\gamma(1),
-$$
-
-so
-
-$$
-(1-2)\gamma(1)=3\gamma(0)
-\quad\Longrightarrow\quad
-\gamma(1)=-3\gamma(0).
-$$
-
-At lag 2,
-
-$$
-\gamma(2)=3\gamma(1)+2\gamma(0),
-$$
-
-which gives
-
-$$
-\gamma(2)=3[-3\gamma(0)]+2\gamma(0)=-7\gamma(0).
-$$
-
-### Convert to autocorrelations
-
-Dividing by $\gamma(0)$ gives
-
-$$
-\rho(1)=-3,
-\qquad
-\rho(2)=-7.
-$$
-
-The implied $\rho(1)=-3$ already violates the correlation bound, so there is no need to inspect an infinitely long tail to reject this proposed covariance sequence. The contradiction concerns the stated stationary AR model with past-orthogonal shocks. It is not repaired by treating the formal recursion as a numerical solution or by overlooking the root condition.
-
-### Solve the homogeneous difference equation
-
-The corresponding AR(2) recursion is
-
-$$
-\rho(k)=3\rho(k-1)+2\rho(k-2),
-\qquad k\ge2.
-$$
-
-Trying $\rho(k)=\lambda^k$ gives
-
-$$
-\lambda^2-3\lambda-2=0,
-$$
-
-with roots
-
-$$
-\lambda_{1,2}=\frac{3\pm\sqrt{17}}{2},
-$$
-
-or approximately $3.5616$ and $-0.5616$. Hence
-
-$$
-\rho(k)=c_1\lambda_1^k+c_2\lambda_2^k.
-$$
-
-### Determine $c_1$ and $c_2$
-
-Using $\rho(0)=1$ and the algebraic value $\rho(1)=-3$ gives
-
-$$
-c_1+c_2=1
-$$
-
-and
-
-$$
-c_1\lambda_1+c_2\lambda_2=-3.
-$$
-
-Therefore,
-
-$$
-c_1=\frac{-3-\lambda_2}{\lambda_1-\lambda_2},
-\qquad
-c_2=1-c_1.
-$$
-
-Numerically, $c_1\approx-0.591$ and $c_2\approx1.591$. They satisfy the formal recursion, but the term with $|\lambda_1|>1$ grows in magnitude. Together with the impossible value $\rho(1)=-3$, this shows that solving the recursion algebraically has not produced a valid stationary ACF under the stated model assumptions.
-
-### Quick check: a stationary alternative
-
-Now take $\phi_1=0.3$ and $\phi_2=0.2$. The Yule-Walker equations give
-
-$$
-\rho(1)=\frac{0.3}{1-0.2}=0.375,
-$$
-
-and
-
-$$
-\rho(2)=0.3\rho(1)+0.2=0.3125.
-$$
-
-For the alternative pair, the lag-1 equation gives a correlation inside the allowable range and the recursion produces decaying values. The root check confirms that the past-driven stationary construction is valid. Remember which polynomial is being checked: zeros in the lag variable $z$ must be outside the unit circle, while the reciprocal time-recursion roots $\lambda$ must be inside it.
-
-### Matrix form
-
-For a general AR($p$), collect the autocorrelations into
-
-$$
-\mathbf r=
-\begin{bmatrix}
-\rho(1)\\
-\rho(2)\\
-\vdots\\
-\rho(p)
+\rho(p-1)&\rho(p-2)&\cdots&1
 \end{bmatrix}
-$$
+\begin{bmatrix}\phi_1\\ \phi_2\\ \vdots\\ \phi_p\end{bmatrix}
+=\begin{bmatrix}\rho(1)\\ \rho(2)\\ \vdots\\ \rho(p)\end{bmatrix}.
+```
 
-and form
+```python
+import statsmodels.api as sm
+from statsmodels.regression.linear_model import yule_walker
 
-$$
-R=
-\begin{bmatrix}
-1&\rho(1)&\rho(2)&\dots&\rho(p-1)\\
-\rho(1)&1&\rho(1)&\dots&\rho(p-2)\\
-\vdots&\vdots&\ddots&\ddots&\vdots\\
-\rho(p-1)&\rho(p-2)&\dots&\rho(1)&1
-\end{bmatrix}.
-$$
+spots = sm.datasets.sunspots.load_pandas().data["SUNACTIVITY"]
+result = yule_walker(spots, order=2, method="mle")
+print(result[0].round(3), result[1].round(1))   # [1.375 -0.677] 17.0
+```
 
-Then
+(With `method="mle"` the function divides the covariances by $n$, as we do here. It is not a maximum likelihood estimate. The default divides by the number of pairs and can produce an impossible matrix, see the note on the [autocovariance](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autocovariance_function.md).)
 
-$$
-R\boldsymbol\phi=\mathbf r.
-$$
+## One lag more, without starting again
 
-When $R$ is nonsingular,
+Usually the order is unknown and one wants the solutions for $p=1,2,3,\ldots$ The matrix has the same entry along each diagonal, and because of this the solution for $k$ lags can be obtained from the one for $k-1$ by a small correction. This is the *Levinson-Durbin recursion*.
 
-$$
-\boldsymbol\phi=R^{-1}\mathbf r.
-$$
-
-In practice, numerical solvers exploit the Toeplitz structure rather than forming the inverse explicitly.
-
-## Using the equations as an estimator and a model check
-
-For a zero-mean stationary AR($p$), the autocovariances satisfy the AR recursion at every lag $k\ge1$:
+Let $\phi_{k,1},\ldots,\phi_{k,k}$ be the coefficients of the model with $k$ lags, and $s_k$ the share of the variance that remains as noise. What can the new, oldest value $X_{t-k}$ contribute? Only the part of it that the values in between do not already contain. By symmetry in time, the best prediction of $X_{t-k}$ from the values *after* it has the same coefficients as the prediction of $X_t$ from the values before it, in reverse order. So the new information is
 
 $$
-\gamma(k)=\phi_1\gamma(k-1)+\cdots+\phi_p\gamma(k-p).
+X_{t-k}-\phi_{k-1,1}X_{t-k+1}-\ldots-\phi_{k-1,k-1}X_{t-1},
 $$
 
-There are $p$ unknown AR coefficients, so the first $p$ lag equations supply the coefficient system. Once those coefficients are specified, the same recurrence determines later covariances from earlier ones. This separates estimation of a finite parameter vector from the infinitely many lag relationships implied by the model. Dividing through by $\gamma(0)>0$ removes the scale and gives the corresponding correlation equations.
-
-### AR(2) by hand
-
-For $\phi_1=0.6$ and $\phi_2=-0.2$,
+and its variance is the share $s_{k-1}$. The coefficient of this new information is its covariance with $X_t$ divided by its variance:
 
 $$
-\rho_1=\phi_1+\phi_2\rho_1,
+\phi_{k,k}=\frac{\rho(k)-\phi_{k-1,1}\rho(k-1)-\ldots-\phi_{k-1,k-1}\rho(1)}{s_{k-1}} .
 $$
 
-so
+The older coefficients must be corrected, because the new information contains the values in between with minus signs. And the noise shrinks as in every regression, by the square of a correlation:
 
-$$
-\rho_1=\frac{0.6}{1.2}=0.5.
-$$
+```math
+\phi_{k,j}=\phi_{k-1,j}-\phi_{k,k}\thinspace\phi_{k-1,k-j},\qquad s_k=s_{k-1}\bigl(1-\phi_{k,k}^2\bigr).
+```
 
-The next equation is
+Try it with the correlations 0.5, 0.1 and $-0.04$ from above, pretending that we do not know the model.
 
-$$
-\rho_2=\phi_1\rho_1+\phi_2
-=0.6(0.5)-0.2=0.1.
-$$
+| Step | New coefficient | Older coefficients | Noise share |
+| --- | --- | --- | --- |
+| 1 | $0.5$ | | $1-0.25=0.75$ |
+| 2 | $(0.1-0.5\cdot0.5)/0.75=-0.2$ | $0.5+0.2\cdot0.5=0.6$ | $0.75\cdot0.96=0.72$ |
+| 3 | $(-0.04-0.6\cdot0.1+0.2\cdot0.5)/0.72=0$ | $0.6$ and $-0.2$ | $0.72$ |
 
-At lag 3,
+In the third step the new coefficient is zero and nothing changes any more. The recursion has discovered that two lags are enough. The new coefficients $\phi_{k,k}$ are the [partial autocorrelations](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autocorrelation_function.md), and we get them on the way without extra work.
 
-$$
-\rho_3=0.6(0.1)-0.2(0.5)=-0.04.
-$$
+```python
+import numpy as np
 
-The recursion then continues. A sample ACF will not equal these population values exactly, but its pattern should be broadly compatible with the fitted AR coefficients.
+def levinson(rho):
+    phi, share = np.array([]), 1.0
+    for k in range(1, len(rho)):
+        new = (rho[k] - phi @ rho[k - 1:0:-1]) / share
+        phi = np.append(phi - new * phi[::-1], new)
+        share *= 1 - new**2
+        print(k, phi.round(3), round(share, 3))
 
-![Yule-Walker recursion](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/dependence/07_yule_walker_recursion.png)
+levinson(np.array([1, 0.5, 0.1, -0.04]))
+```
 
-The figure shows how each new autocorrelation is generated from earlier lags. For a stable AR model, the recursion produces a sequence that decays rather than growing without bound.
+For the sunspots the recursion gives this:
 
-### Matrix form
+![Left: the newest coefficient of each order, large at 1 and 2, small, then between 0.17 and 0.25 at orders 6 to 9 and nearly zero afterwards; right: the standard deviation of the noise falls from 40.4 to 23.1, 17.0 and slowly to 15.3 at order 9](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/yule_walker_equations_orders.svg)
 
-For AR(2), define
+Two lags take away most of the uncertainty. Orders 3 to 5 bring almost nothing, 6 to 9 a little more each. Looking only at the step from 3 to 4 lags one would stop too early.
 
-$$
-R=
-\begin{bmatrix}
-1&\rho_1\\
-\rho_1&1
-\end{bmatrix},
-\qquad
-r=
-\begin{bmatrix}
-\rho_1\\
-\rho_2
-\end{bmatrix}.
-$$
+## Compared with least squares and maximum likelihood
 
-Then the coefficient vector solves
+The same model can be estimated in other ways. *Least squares* regresses each value on the two before it. *Maximum likelihood* finds the parameters under which the observed series, taken as normally distributed, has the highest density. For the sunspots there is little difference:
 
-$$
-R
-\begin{bmatrix}
-\phi_1\\
-\phi_2
-\end{bmatrix}
-=
-\begin{bmatrix}
-\rho_1\\
-\rho_2
-\end{bmatrix}.
-$$
+| Method | $\phi_1$ | $\phi_2$ |
+| --- | ---: | ---: |
+| Yule-Walker | 1.375 | −0.677 |
+| Least squares | 1.392 | −0.690 |
+| Maximum likelihood | 1.391 | −0.689 |
 
-At higher orders, many estimated lag relationships can be nearly redundant, making the Toeplitz matrix poorly conditioned. Small changes in the estimated correlations can then produce large changes in coefficients. Solve the system numerically rather than explicitly inverting it, examine sensitivity to order, and do not assume that a large system is more informative merely because more lag equations have been included.
+The estimated standard error of each coefficient is 0.04, so the methods agree within a fraction of it. In long series they are equivalent.
 
-### Innovation variance
+But the direction of the difference is no accident. The Yule-Walker estimate can be written as a least squares fit too, namely to a series that has been extended by zeros at both ends (as deviations from the mean). The products that are "missing" in the numerator of $r_h$ are the products with these zeros. So the method pretends that the series starts from its mean and drops back to it at the end. That makes the dependence look weaker than it is. The error is small if the series is long, or if the correlations are weak. It is large for a short series with a strong rhythm.
 
-After estimating $\boldsymbol\phi$, the innovation variance follows from the zero-lag equation:
+![Histograms of estimates of phi_2 = -0.9025: for 50 values the Yule-Walker estimates are centered at -0.76 and spread far to the right, those of least squares near -0.88 with a few beyond -1; for 300 values both are close to the truth](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/yule_walker_equations_comparison.svg)
 
-$$
-\sigma_\varepsilon^2
-=\gamma(0)\left(1-\sum_{j=1}^{p}\phi_j\rho_j\right).
-$$
+Here the true model has a wave of period 12 that loses only 5% per step, $\phi_1=1.645$ and $\phi_2=-0.9025$. In 2,000 simulated series of 50 values, Yule-Walker finds $\phi_2=-0.76$ on average, least squares $-0.88$. Converted into the damping per step, the first says 0.87 instead of 0.95. A forecast from that model would lose the rhythm much too soon.
 
-For an AR(1) with $\phi=0.7$ and $\gamma(0)=1/(1-0.7^2)=1.9608$,
+On the other side, the Yule-Walker estimate is never unstable. The matrix of the $r_h$ is positive definite if one divides by $n$, and one can show that the resulting model is then always stationary. Least squares has no such guarantee. In the simulation about 1% of the fits with 50 values were explosive. In practice, take maximum likelihood for the final estimate, or *Burg's method* for short series, which in this simulation was as accurate as least squares and never unstable. Yule-Walker remains useful as a quick start for other methods, for calculating partial autocorrelations, and for understanding what an autoregressive model says about correlations.
 
-$$
-\sigma_\varepsilon^2
-=1.9608(1-0.7^2)=1.
-$$
+Two limits apply to the equations as such. They are linear only for autoregressive models. With [moving average](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/moving_average_models.md) terms the noise is correlated with recent values, and the simple derivation holds only for lags beyond the order $q$. And if the series has a trend or a jump, the $r_h$ describe that and not a memory. The equations will return a perfectly stationary model for it, without a warning.
 
-The process variance includes accumulated effects of past innovations, whereas the innovation variance measures only the new shock. The zero-lag equation subtracts the part accounted for by lagged observations. Here it recovers 1 from the larger AR(1) process variance, which checks that the coefficient, covariance, and shock scale have been used consistently.
+## Questions
 
-### When not to use Yule-Walker blindly
+**1.** A series has $r_1=0.6$ and $r_2=0.5$. Estimate the models with one and with two lags, and the share of the variance that remains as noise in each.
 
-Yule-Walker equations assume a stationary AR structure. They are not, by themselves, a solution for an untransformed random walk, an MA model with latent shocks, a strongly trending series, a process with time-varying coefficients, or a series dominated by a structural break.
+<details>
+<summary>Answer</summary>
 
-Use the equations as a transparent estimator or theoretical relationship, then check stationarity, compare with other estimation methods when appropriate, and examine residual diagnostics before accepting the model.
+One lag: $\phi=0.6$, noise share $1-0.36=0.64$. Two lags: $\phi_2=(0.5-0.36)/0.64=0.219$ and $\phi_1=0.6\cdot(1-0.219)=0.469$. The noise share is $0.64\cdot(1-0.219^2)=0.609$. The second lag reduces the noise only a little, though $r_2$ is large. Most of it had been handed on by the first lag.
 
-## Formula reference
+</details>
 
-| Quantity / case | General formula | Notes / special case |
-|---|---|---|
-| AR($p$) | $X_t-\mu=\sum_{j=1}^{p}\phi_j(X_{t-j}-\mu)+\varepsilon_t$ | Yule-Walker applies to a stationary AR process. |
-| Covariance recursion | $\gamma(k)=\sum_{j=1}^{p}\phi_j\gamma(k-j)$ | For $k\ge1$, using $\gamma(-h)=\gamma(h)$. |
-| Correlation recursion | $\rho(k)=\sum_{j=1}^{p}\phi_j\rho(k-j)$ | Divide the covariance equations by $\gamma(0)$. |
-| Zero-lag equation | $\gamma(0)=\sum_{j=1}^{p}\phi_j\gamma(j)+\sigma_\varepsilon^2$ | Determines innovation variance once the AR coefficients are known. |
-| Matrix form | $\Gamma_p\boldsymbol\phi=\boldsymbol\gamma_p$ | $\Gamma_p$ is the Toeplitz matrix with entries $\gamma(\lvert i-j\rvert)$. |
-| Correlation matrix form | $R_p\boldsymbol\phi=\mathbf r_p$ | $R_{ij}=\rho(\lvert i-j\rvert)$ and $\mathbf r_p=(\rho_1,\ldots,\rho_p)^\top$. |
-| Yule-Walker estimate | $\hat{\boldsymbol\phi}=\hat\Gamma_p^{-1}\hat{\boldsymbol\gamma}_p$ | In practice solve the Toeplitz system rather than explicitly inverting. |
-| Innovation variance | $\hat\sigma_\varepsilon^2=\hat\gamma(0)-\sum_{j=1}^{p}\hat\phi_j\hat\gamma(j)$ | Equivalent to $\hat\gamma(0)(1-\hat{\boldsymbol\phi}^{\top}\hat{\mathbf r}_p)$. |
-| AR(1) | $\rho(k)=\phi^{\lvert k\rvert}$ | Hence $\phi=\rho(1)$ and $\sigma_\varepsilon^2=\gamma(0)(1-\phi^2)$. |
-| AR(2), lag 1 | $\rho_1=\phi_1+\phi_2\rho_1$ | Thus $\rho_1=\phi_1/(1-\phi_2)$. |
-| AR(2), later lags | $\rho_k=\phi_1\rho_{k-1}+\phi_2\rho_{k-2}$ | Produces geometric or damped-oscillatory decay for a stable model. |
+**2.** Insert $\phi_1=3$ and $\phi_2=2$ into the equations. What do they give for $\rho(1)$, and what does this mean?
+
+<details>
+<summary>Answer</summary>
+
+$\rho(1)=3/(1-2)=-3$, which is not possible for a correlation. The derivation assumed a stationary series whose noise is uncorrelated with the past, and for these coefficients there is none. One root of $r^2-3r-2=0$ is 3.56, far outside the unit circle. The equations can be solved, but the solution describes nothing.
+
+The contradiction does not always show at once. For $\phi_1=0.5$ and $\phi_2=2$ one gets $\rho(1)=-0.5$, which looks fine, and only $\rho(2)=0.5\cdot(-0.5)+2=1.75$ gives the model away. It is safer to check the roots first.
+
+</details>
+
+**3.** Estimate one lag for the eight temperatures 3, 5, 4, 6, 8, 7, 5, 2 with Yule-Walker. Least squares gives 0.40. Why is the first estimate smaller?
+
+<details>
+<summary>Answer</summary>
+
+$r_1=8/28=0.29$. Both use the products of seven neighboring pairs. Yule-Walker divides by the squares of all eight days, with deviations from the mean of all eight. Least squares uses as denominator only the first seven days, those that serve as predictors, with their own mean. The last day has the largest deviation of all, $-3$, and its square, 9 of 28, is missing in the second denominator. With eight values the ends of the series are a large part of it.
+
+</details>
+
+**4.** Two neighboring values of a series have the correlation 0.99. How sensitive are the coefficients of a model with two lags to errors in $r_2$?
+
+<details>
+<summary>Answer</summary>
+
+$\phi_2=(r_2-0.9801)/0.0199$. An error of 0.001 in $r_2$ changes $\phi_2$ by 0.05, fifty times as much, and $\phi_1$ by the same amount in the other direction. The two predictors are almost the same, so the data say much about the sum of the coefficients and little about each of them. For a series that moves this slowly, look at its [differences](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/backward_shift_operator.md) first.
+
+</details>
+
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/time_series/dependence_and_identification.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/yule_walker_equations.ipynb).

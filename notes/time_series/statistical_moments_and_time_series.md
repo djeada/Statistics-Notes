@@ -1,178 +1,186 @@
 # Statistical Moments and Time Series
 
-A mean or variance summarizes a distribution, but a time series adds two questions: **which date's distribution**, and **how are values at different dates related**? A single average of the whole record cannot answer both. A rising level can be hidden by that average, and two sequences with identical histograms can have completely different patterns of persistence.
+How warm is the sea off the coast of Peru? Monthly temperatures are available from 1950 to 2010, 732 values with a mean of 23.09 °C. After removing the regular difference between summer and winter, their standard deviation is 1.08 °C. The formula for the [standard error of a mean](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/standard_error_and_lln.md) gives $1.08/\sqrt{732}=0.04$ °C. That would be a precise result.
 
-The mean function $\mu_t=E(X_t)$ describes the center at each date. The variance describes uncertainty around that date's mean. Autocovariance then connects two dates by asking whether their deviations tend to have the same sign or opposite signs. Keeping these quantities separate is the starting point for describing temporal structure.
+Let us check it. If the formula is right, the means of single decades, with 120 months each, should scatter with a standard deviation of about $1.08/\sqrt{120}\approx0.10$ °C.
 
-Population moments refer to the underlying process across possible realizations. Sample means, sample variances, and rolling estimates are calculations on the one realized path we observe. Stationarity can make observations at different dates informative about common population moments, but it does not make them independent. The estimation uncertainty still depends on temporal covariance, which is why independent-sample formulas cannot simply be carried over unchanged.
+![Monthly sea temperatures with the season removed, moving between about 20.7 and 27.7 degrees with several high peaks. The means of the six decades lie between 22.77 and 23.60](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/statistical_moments_and_time_series_sea.svg)
 
-## Worked calculation: mean, variance, and lag covariance
+They scatter much more. The standard deviation of the six means is 0.33 °C, three times what was promised. Something in the formula does not fit the sea.
 
-For the four observations
+The definitions of [mean, variance and higher moments](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/statistical_moments.md) are the same for a time series as for anything else. This note is about what changes when they are *estimated* along time: how certain they are, whether they mean what we think, and what one can do if they change.
 
-$$
-2,\quad4,\quad4,\quad6,
-$$
+## The error of a mean when neighbours resemble each other
 
-the sample mean is
+The plot shows the reason. If one month is too warm, so is the next. An El Niño, the warm phase of this sea, often lasts for most of a year. Twelve warm months in a row are not twelve pieces of evidence for a warm sea, but one.
 
-$$
-\bar x=\frac{2+4+4+6}{4}=4.
-$$
+To turn this into a number, start with four values $x_1,\ldots,x_4$ of a [stationary](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/stationarity.md) process with the variance $\sigma^2$. Let the correlation of neighbours be 0.8, and let it fall by the factor 0.8 with each further step. The variance of the sum $x_1+\cdots+x_4$ is the sum of the covariances of all pairs, including each value with itself. In units of $\sigma^2$ they are
 
-The empirical variance with divisor $n=4$ is
+| | $x_1$ | $x_2$ | $x_3$ | $x_4$ |
+|---|--:|--:|--:|--:|
+| $x_1$ | 1 | 0.8 | 0.64 | 0.512 |
+| $x_2$ | 0.8 | 1 | 0.8 | 0.64 |
+| $x_3$ | 0.64 | 0.8 | 1 | 0.8 |
+| $x_4$ | 0.512 | 0.64 | 0.8 | 1 |
 
-$$
-\frac{(-2)^2+0^2+0^2+2^2}{4}=2,
-$$
-
-Using the divisor $n-1=3$ instead gives $8/3\approx2.667$. This familiar correction is unbiased for IID observations with finite variance. For serially correlated observations, dividing by $n-1$ does not generally remove the bias, because the sample mean and the squared deviations also depend on the serial covariance structure.
-
-At lag 1, the paired centered products are
+For independent values only the four ones on the diagonal would be there. Now the sum is
 
 $$
-(-2)(0)+(0)(0)+(0)(2)=0.
+4+2(3\cdot0.8+2\cdot0.64+1\cdot0.512)=12.384 .
 $$
 
-Every adjacent product contains at least one zero, so the lag-1 sum vanishes for this particular ordering. That arithmetic does not show that the data were generated independently. A sample covariance is one noisy summary, and positive and negative contributions can also cancel in other samples. To learn about the process, inspect several relevant lags and consider the assumptions that justify estimating one common lag covariance.
+The mean is the sum divided by 4, so its variance is $12.384\thinspace\sigma^2/16=0.774\thinspace\sigma^2$, and the standard error is $0.88\thinspace\sigma$ instead of $0.5\thinspace\sigma$. The four values together are worth as much as 1.3 independent ones.
 
-![Series with different sample variances](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/student/03_moments_mean_and_variance.png)
-
-The figure illustrates why the mean alone is not enough to describe a series: two sequences can be centered at similar levels while differing substantially in their spread.
-
-The numerical examples illustrate two different summaries of the same data. Marginal moments describe the values without their order. Lagged moments describe pairs chosen by their time separation. Reordering observations leaves the marginal mean and variance unchanged but changes which pairs enter the lag calculation. Any summary intended to describe a time series should make clear which of these two types of information it retains.
-
-## Introduction to Statistical Moments in Time Series
-
-The **mean** is an expectation over possible outcomes at a fixed date, not a guarantee that the observed series stays near one number. The **variance** is the expected squared distance from that mean. Its square root, the standard deviation, returns the scale to the original units. For example, if observations are in units sold, variance is in squared units sold while standard deviation is again in units sold.
-
-A time-varying mean and a time-varying variance can produce superficially similar plots. A changing mean moves the center around which observations fluctuate. A changing variance alters the size of the fluctuations around the center. Fitting a flexible trend to a variance change, or treating a level shift as a burst of volatility, can therefore lead to the wrong model even when the fitted curve looks plausible.
-
-## Examples of Time Series with Varying Statistical Moments
-
-Consider first a series whose location changes while its spread stays roughly stable, then a series whose spread changes while its central level remains similar.
-
-### Time Series with a Varying Mean
-
-![Time Series with Varying Mean](https://github.com/user-attachments/assets/848b516a-e4ab-476b-8f79-b62efcf28579)
-
-In this example, the center of the series increases over time while the dispersion around that center remains relatively stable. The visual pattern suggests investigating a changing mean or level. A deterministic trend changes the population mean directly; a zero-drift random walk instead has a constant population mean but a wandering realized level and growing variance. A single path can suggest either mechanism, so its appearance alone does not distinguish them.
-
-### Time Series with a Varying Standard Deviation
-
-![Time Series with Varying Standard Deviation](https://github.com/user-attachments/assets/7216800d-c290-4617-853b-e44e0ef95272)
-
-Here the deviations become larger or smaller without a comparable movement in the central level. To investigate that pattern, examine residuals around an appropriate mean model rather than interpreting large raw observations alone. A higher level can naturally produce larger absolute fluctuations, in which case a log transformation may help; volatility clustering can instead remain after that scale effect has been addressed.
-
-The two figures demonstrate why stationarity involves more than checking whether a plot has an obvious trend. Both the level and the variance structure matter.
-
-![Changing moments](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/foundations/04_moments_change_over_time.png)
-
-This companion figure places the cases side by side so that changes in the mean and changes in the variance can be distinguished directly.
-
-## Time Series vs. Independent Random Variables
-
-A time series differs from an unordered sample because the observation order can carry information. Two datasets can have the same marginal distribution, mean, and variance while having very different temporal dependence.
-
-The following visualization compares an observed sequence with a fitted marginal distribution.
-
-![Time Series vs. Random Variables](https://github.com/user-attachments/assets/c657913b-fe5f-443d-a469-5fdc65bef7fa)
-
-The fitted marginal distribution treats the observations as a collection of values. Simulating independent draws from it may reproduce the approximate range and histogram, but it randomizes the order. Runs of high values, alternating signs, or clustered large deviations will generally disappear. Matching the marginal distribution is therefore insufficient for reproducing a time series or assessing uncertainty about an aggregate over time.
-
-A time index does not itself imply dependence: independent noise is also a time series. Weak white noise has zero autocorrelation but can still have nonlinear dependence. Time-series analysis therefore examines the type of dependence supported by the data instead of inferring independence from a flat sample ACF.
-
-## Implications for Modeling and Analysis
-
-Temporal covariance changes the amount of information in a sample. The variance of a sum contains both the individual variances and the cross-time covariance terms. Positive covariance can make nearby observations carry overlapping information, so the usual independent-sample standard error of an average can be too small. Negative covariance can have the opposite effect. This issue concerns estimation uncertainty even when the sample mean itself remains unbiased.
-
-An **AR** model describes how past observed values contribute to the next value. An **MA** model describes how a finite history of shocks contributes, and an **ARMA** model combines both mechanisms. These equations imply particular covariance patterns; fitting them is one way of explaining the lagged moments. A trend, a seasonal mean, or a structural break must still be represented separately when the chosen stationary equation does not include it.
-
-The ACF, PACF, residual diagnostics, and out-of-sample forecasts help determine whether a proposed dependence structure is useful.
-
-## Estimating moments from one ordered path
-
-For a cross-sectional sample, one mean and one variance may summarize the marginal distribution. For a time series, the relevant quantities include
+For $n$ values the distance $h$ occurs $n-h$ times on each side of the diagonal. Divide by $n^2$ and take $\sigma^2/n$ out:
 
 $$
-\mu_t=E(X_t),
-\qquad
-\gamma_t(0)=\mathrm{Var}(X_t),
-\qquad
-\gamma_t(h)=\mathrm{Cov}(X_t,X_{t-h}).
+\mathrm{Var}(\bar x)=\frac{\sigma^2}{n}\left[1+2\sum_{h=1}^{n-1}\left(1-\frac hn\right)\rho(h)\right] .
 $$
 
-Weak stationarity removes the date dependence from these first two moment descriptions: the mean is common across dates and the covariance depends on the separation $h$. This allows us to pool lag-$h$ pairs from different parts of the record to estimate one quantity. Without that assumption, the same pooled estimate can mix genuinely different regimes and need not describe any particular date well.
+In front stands the familiar formula, and the bracket corrects it. Here $\rho(h)$ is the [autocorrelation](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autocorrelation_function.md) at the distance $h$. If the bracket is $k$, then $n$ dependent values are worth $n/k$ independent ones. This is called the *effective sample size*.
 
-### Numerical moment calculation
+## A rule of thumb
 
-For $(2,4,4,6)$,
-
-$$
-\bar x=4,
-\qquad
-\hat\sigma_n^2=\frac{(-2)^2+0^2+0^2+2^2}{4}=2.
-$$
-
-The sample variance using divisor $n-1$, which is unbiased under the IID assumptions described above, is
+If the autocorrelations fall geometrically, $\rho(h)=\phi^h$, and the record is long, the bracket has a simple form. The factor $1-h/n$ is then near 1 wherever $\phi^h$ still matters, and the [geometric series](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/series.md) gives
 
 $$
-s^2=\frac{8}{3}\approx2.667.
+1+2(\phi+\phi^2+\phi^3+\cdots)=1+\frac{2\phi}{1-\phi}=\frac{1+\phi}{1-\phi} .
 $$
 
-At lag 1, the centered products are $0$, $0$, and $0$ for this ordering, so the lag-1 sample covariance is zero. This small example shows why a single zero covariance is weak evidence about the underlying process.
+| Correlation of neighbours $\phi$ | −0.5 | 0 | 0.5 | 0.8 | 0.9 | 0.95 |
+|---|--:|--:|--:|--:|--:|--:|
+| Bracket | 1/3 | 1 | 3 | 9 | 19 | 39 |
+| 100 values are worth | 300 | 100 | 33 | 11 | 5 | 3 |
 
-For the sequence $(1,2,4,3)$, the centered values are $(-1.5,-0.5,1.5,0.5)$ and the lag-1 covariance using denominator $n$ is $0.1875$.
+A correlation of 0.5 looks harmless and already costs two thirds of the data. Close to 1 hardly anything remains. A *negative* correlation helps: a value that is too high is followed by one that is too low, and the errors cancel faster than by chance.
 
-Reorder the same values as $(1,2,3,4)$. The centered values become $(-1.5,-0.5,0.5,1.5)$, and the lag-1 covariance is $1.25/4=0.3125$. The marginal mean and variance have not changed, but the lag covariance has: it uses adjacent pairs, so it retains information about temporal order.
+## Back to the sea
 
-### Cross-moments and dependence
+The neighbouring months of the sea have a correlation of 0.91. According to the rule of thumb the bracket would be about 22, and the 732 months would be worth only 33. But the rule assumes geometric decay, and that can be checked.
 
-For two series $X_t$ and $Y_t$, the lagged cross-covariance is
+![Bars of the autocorrelation of the sea temperature. They fall from 0.91 after one month to zero after a year and are slightly negative afterwards. A curve with the powers of 0.91 falls much more slowly](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/statistical_moments_and_time_series_correlations.svg)
 
-$$
-\gamma_{XY}(h)=\mathrm{Cov}(X_t,Y_{t-h}).
-$$
-
-With the convention shown above, positive $h$ pairs the current $X_t$ with an earlier $Y_{t-h}$. Reversing the series or the lag sign changes that timing interpretation. A peak can reflect a shared trend, a common seasonal driver, or different publication delays rather than an effect of one series on the other. Write down the actual paired timestamps before using a cross-covariance peak to select predictor lags.
-
-### Rolling moments
-
-A rolling mean and variance provide local descriptive summaries:
+The sea forgets faster. After 12 months the correlation is about zero, while $0.91^{12}$ is still 0.32. So it is better to put the estimated autocorrelations themselves into the bracket. One must not take all of them, because those at large distances are mostly noise. I use the first 24 with weights that fade out linearly. This gives a bracket of 7.9, and
 
 $$
-\hat\mu_t^{(w)}=\frac1w\sum_{j=0}^{w-1}x_{t-j},
-\qquad
-\hat v_t^{(w)}=\frac1{w-1}\sum_{j=0}^{w-1}(x_{t-j}-\hat\mu_t^{(w)})^2.
+\mathrm{SE}=1.08\cdot\sqrt{\frac{7.9}{732}}\approx0.11\ \text{°C} .
 $$
 
-A short window emphasizes recent observations but gives a variable estimate because few observations enter it. A long window reduces that variability while averaging across changes that may matter. Neighboring windows also share most of their observations, so a smooth-looking rolling curve is partly a consequence of overlap. Treat the curve as an exploratory description, check sensitivity to $w$, and use a past-only window for real-time features.
+The 732 months are worth 93 independent ones. The number 24 is a choice. With 12 lags the bracket is 7.5, with 48 it is 6.2, and the standard error hardly changes. Estimates of this kind are known as *Newey-West* or HAC standard errors.
 
-### Moments do not identify a distribution
+A second way needs no autocorrelations at all. Take the means of whole years. They have an autocorrelation of only 0.04, so they can be treated as independent. Their standard deviation is 0.89 °C, and there are 61 of them:
 
-Matching the first two marginal moments leaves many features unspecified. Rare large values can produce different tail risk; asymmetric distributions can have different skewness; and the same values can be ordered to produce very different autocorrelation. Even stable unconditional variance can coexist with predictable conditional variance. A mean-and-variance description is useful precisely because it is limited: it isolates a few features that must then be combined with temporal and distributional checks.
+$$
+\mathrm{SE}=\frac{0.89}{\sqrt{61}}\approx0.11\ \text{°C} .
+$$
 
-Moments are therefore part of the description rather than a complete model. Plot how they evolve and examine temporal dependence separately before deciding whether a stationary model is appropriate.
+The two ways agree. This second one, called *batch means*, is worth remembering. Make the blocks so long that neighbouring blocks no longer know of each other, and then use the ordinary formula.
 
-### Visual companion
+```python
+import numpy as np
+from statsmodels.datasets import elnino
 
-The changing-moments figure above summarizes the main visual lesson of this chapter: inspect the center and spread separately, then relate any changes to the dependence structure and modeling assumptions.
+table = elnino.load_pandas().data.iloc[:, 1:].to_numpy()  # 61 years, 12 months
+months = (table - table.mean(axis=0)).ravel()
+years = table.mean(axis=1)
+print(f"from months {months.std(ddof=1) / np.sqrt(732):.2f}")
+print(f"from years  {years.std(ddof=1) / np.sqrt(61):.2f}")
+```
 
-## Formula reference
+```text
+from months 0.04
+from years  0.11
+```
 
-| Moment / summary | General formula | Time-series interpretation |
-|---|---|---|
-| Raw $k$th moment | $m_k=E[X^k]$ | Describes the marginal distribution at a fixed time. |
-| Central $k$th moment | $\mu_k=E[(X-E[X])^k]$ | $\mu_2$ is variance; higher moments describe shape. |
-| Mean function | $\mu_t=E[X_t]$ | Constant in $t$ under weak stationarity. |
-| Variance | $\mathrm{Var}(X_t)=E[(X_t-\mu_t)^2]$ | Constant in $t$ under weak stationarity. |
-| Standard deviation | $\sigma_t=\sqrt{\mathrm{Var}(X_t)}$ | Expresses spread in the original units. |
-| Skewness | $\gamma_1=E[(X-\mu)^3]/\sigma^3$ | Measures asymmetry of the marginal distribution. |
-| Kurtosis | $\gamma_2=E[(X-\mu)^4]/\sigma^4$ | Normal distribution has kurtosis $3$; excess kurtosis subtracts $3$. |
-| Autocovariance | $\gamma_t(h)=\mathrm{Cov}(X_t,X_{t-h})$ | Under weak stationarity, write $\gamma(h)$ because it depends only on lag. |
-| Autocorrelation | $\rho(h)=\gamma(h)/\gamma(0)$ | Scale-free lag dependence. |
-| Cross-covariance | $\gamma_{XY}(h)=\mathrm{Cov}(X_t,Y_{t-h})$ | Describes lead-lag linear association between two series. |
-| Sample mean | $\bar x=n^{-1}\sum_{t=1}^{n}x_t$ | Global level estimate when one mean is meaningful. |
-| Sample variance with divisor $n-1$ | $s^2=(n-1)^{-1}\sum_{t=1}^{n}(x_t-\bar x)^2$ | Unbiased for IID observations with finite variance; serial dependence changes that conclusion. |
-| Rolling mean | $\hat\mu_t^{(w)}=w^{-1}\sum_{j=0}^{w-1}x_{t-j}$ | Local level over a window of width $w$. |
-| Rolling variance | $\hat v_t^{(w)}=(w-1)^{-1}\sum_{j=0}^{w-1}(x_{t-j}-\hat\mu_t^{(w)})^2$ | Local spread over the same window. |
+What about the decades? With the corrected formula their means should have a standard deviation of $1.08\sqrt{7.9/120}\approx0.28$ °C. We observed 0.33. That fits. It still does not prove that the true mean stayed the same. The three later decades are all warmer than the three earlier ones, and if the level itself has moved, no standard error describes "the" mean.
+
+## The variance suffers too
+
+The usual $s^2$, divided by $n-1$, is on average equal to $\sigma^2$ if the values are independent. For dependent values it is too small, because they stay close to each other and therefore also to their own mean. In general
+
+$$
+E[s^2]=\frac{n}{n-1}\left(\sigma^2-\mathrm{Var}(\bar x)\right) .
+$$
+
+In our example with four values this is $\frac43(1-0.774)\thinspace\sigma^2=0.30\thinspace\sigma^2$. Whoever calculates $s/\sqrt n$ from four such values makes two mistakes in the same direction. The $s$ is too small, and the $\sqrt n$ is too large. For long records the first effect disappears. The second remains.
+
+## One history instead of many
+
+In the note on [stochastic processes](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/stochastic_processes_and_white_noise.md) the mean $\mu$ was an average over all possible histories. We see only one history and average along time. When does the second average lead to the first? A process for which it does is called *ergodic* (for the mean).
+
+The formula for $\mathrm{Var}(\bar x)$ answers the question. The average over time finds $\mu$ if this variance goes to zero for long records, and it does so if the autocorrelations die away. A process that forgets its past passes, sooner or later, through all its typical states. One long history then contains what many short ones would show.
+
+Here is a process that does not forget. A factory makes thermometers. Each one has a constant error of its own, with a standard deviation of 0.5 °C, and in addition a new random error of 1 °C each day. The true temperature is 20 °C.
+
+![Left: the running means of six series approach 20 degrees. Right: six thermometers, whose running means settle at six different values between 19 and 21 degrees](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/statistical_moments_and_time_series_ergodic.svg)
+
+This process is stationary: every day has the same mean, variance and covariances. But two days of the same thermometer share its own error, however far apart they are. The covariance stays at $0.5^2=0.25$ and never dies away. The daily errors average out, the constant one does not:
+
+$$
+\mathrm{Var}(\bar x)=0.5^2+\frac{1^2}{n} .
+$$
+
+After 1,000 days a thermometer shows a perfectly steady mean which is wrong by half a degree or so. Nothing in its record gives a hint of that. Only a second thermometer can do it.
+
+The same confusion occurs with people. The average blood pressure of one person over many days and the average of many persons on one day are different quantities. If people differ permanently, the first says little about the second, and a relation that holds *between* persons need not hold *within* one person over time.
+
+## Moments that move
+
+If the mean or the variance changes, a single number for the whole record is an average over different worlds. The obvious remedy is to calculate it for a short stretch and to move this stretch along the series. This is called a *rolling window*:
+
+$$
+\bar x_t=\frac1w\sum_{j=0}^{w-1}x_{t-j},\qquad
+s_t^2=\frac{1}{w-1}\sum_{j=0}^{w-1}(x_{t-j}-\bar x_t)^2 .
+$$
+
+![Left: the quarterly growth of the US economy with its rolling standard deviation over 8 and 20 quarters. It falls to about half in the middle of the 1980s. Right: the rolling mean of pure noise forms smooth waves](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/statistical_moments_and_time_series_rolling.svg)
+
+On the left is the quarterly growth of the American economy. The mean hardly changed, 0.86% per quarter before 1984 and 0.78% from 1984 to 2007. The spread did. Its standard deviation fell from 1.09 to 0.51. Economists call this period the *Great Moderation*. With one standard deviation for all years one would be too bold before 1984 and too cautious after it.
+
+The width $w$ is a compromise. For normal and independent values the relative error of a standard deviation from $w$ values is about $1/\sqrt{2(w-1)}$, which is 27% for 8 quarters and 16% for 20. The short window reacts fast and trembles, the long one is calm and late. A window that looks only backwards describes on average the situation $(w-1)/2$ steps ago. One that is centred on $t$ has no such delay, but it needs values from the future, so it cannot be used for a forecast.
+
+The right panel is a warning. It shows independent noise, whose true mean is 0 all the time, and its rolling mean over 12 values. The curve forms rises and falls that seem to have a meaning. They come from the calculation. Two windows that are $h$ steps apart share $w-h$ of their values, and therefore have the correlation $1-h/w$. For neighbours that is $11/12\approx0.92$, although the noise has no memory at all. Every rolling curve is smooth, whatever it was made from.
+
+So before one interprets a wave in a rolling mean, one should ask how large such waves are by chance. For independent values their standard deviation is $\sigma/\sqrt w$, here $1/\sqrt{12}\approx0.29$. For dependent values it is larger, by the root of the bracket from above.
+
+The course lesson on [rolling statistics](https://github.com/djeada/Statistics-Notes/blob/main/course/10-rolling-statistics/theory.md) uses such windows to find unusual days.
+
+## Questions
+
+**1.** Three values have the variance $\sigma^2$. Neighbours have the correlation 0.5, and values two steps apart have none. What is the variance of their mean, and how many independent values are they worth?
+
+<details>
+<summary>Answer</summary>
+
+The table has three ones on the diagonal and four entries of 0.5, with the sum 5. The variance of the mean is $5\sigma^2/9\approx0.56\sigma^2$ instead of $0.33\sigma^2$. The bracket is $5/3$, and the three values are worth $3/(5/3)=1.8$ independent ones.
+
+</details>
+
+**2.** Instead of once a month the temperature of the sea is measured every day. There are now 30 times as many values. Does the standard error of the mean fall by the factor $\sqrt{30}$?
+
+<details>
+<summary>Answer</summary>
+
+No, it hardly changes. The measurements within a month are almost copies of each other. The bracket grows about as fast as $n$. How much we know about the mean depends on how many warm and cold phases we have seen, that is, on the length of the record in years. More frequent measuring only reduces the error of the single monthly value.
+
+</details>
+
+**3.** What happens to the mean over time of a [random walk](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/random_walk.md) that starts at 0 and has steps with the variance 1? Is it a good estimate of the expected value 0?
+
+<details>
+<summary>Answer</summary>
+
+No. The first step is contained in all $n$ values, the second in $n-1$ of them, the last in one. So the variance of the mean is $(1^2+2^2+\cdots+n^2)/n^2$, which is about $n/3$. For 100 steps the standard deviation is 5.8, and for longer walks it is larger still. The longer the record, the *worse* the estimate. The walk is not stationary, and it is certainly not ergodic.
+
+</details>
+
+**4.** A physiotherapist measures 200 patients once and finds that those who walk more have a lower pulse at rest. She tells a patient that his pulse will fall if he walks more. What does her statement assume?
+
+<details>
+<summary>Answer</summary>
+
+She transfers a relation between persons to the course of one person over time. Her data contain a single moment for each patient. The difference between two people may come from age or health, which influence both walking and the pulse and do not change when somebody starts to walk. Her advice may well be right. But it would take data in which the same people are followed over time, and better still an experiment, to show it.
+
+</details>
+
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/time_series/foundations.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/statistical_moments_and_time_series.ipynb).

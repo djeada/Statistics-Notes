@@ -1,120 +1,178 @@
 # The Law of Total Probability
 
-The law of total probability computes an event's overall probability by separating the possible cases that can produce it. The cases must be disjoint and cover the sample space, so every outcome contributes exactly once. Within each case, multiply the event's conditional probability by the chance of reaching that case; then add the resulting joint probabilities:
+Anna cycles to work. On dry days she is late with probability 5%, on rainy days with 20%, and on snowy days with 50%. How often is she late?
+
+The three numbers do not answer the question. In a place where it snows all year, it would be 50%. We also need to know how common each kind of day is. Say that in her town 60% of the days are dry, 30% rainy and 10% snowy (all these numbers are made up). In 100 days there are then about 60 dry ones with 3 delays, 30 rainy ones with 6 delays, and 10 snowy ones with 5 delays. That makes 14 delays, or 14%.
+
+This small calculation is the whole law. When a probability is hard to find directly, split the world into cases, answer the question in each case, and average, giving each case the weight it has.
+
+![A square of width 1 divided into columns for dry, rainy and snowy days with widths 0.6, 0.3 and 0.1, filled up to 5%, 20% and 50%. A dashed line at 14% marks the average height](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/probability/total_probability_anna.svg)
+
+In the picture every column is as wide as its case is probable, and it is filled up to the probability of being late. A probability is then an area. If we level the colored columns off like sand, they come to rest at the height of the dashed line, 14%.
+
+## The law and its proof
+
+The cases must form a *partition*. Exactly one of the events $B_1,B_2,\ldots,B_n$ happens, whatever the outcome. In other words, no two of them can happen together, and together they cover everything. Then for every event $A$
 
 $$
-P(A) = \sum_{i=1}^{n} P(A|B_i) \times P(B_i)
+P(A)=P(A\mid B_1)P(B_1)+P(A\mid B_2)P(B_2)+\cdots+P(A\mid B_n)P(B_n) .
 $$
 
-where $B_1, B_2, \ldots, B_n$ is a partition of the sample space (each with $P(B_i)>0$) and $P(A|B_i)$ is the conditional probability of A given $B_i$.
+For the proof, cut $A$ along the borders of the cases. The pieces $A\cap B_1,\ldots,A\cap B_n$ are disjoint, and together they are $A$, since every outcome lies in one of the cases. So [additivity](https://github.com/djeada/Statistics-Notes/blob/main/notes/probability/axioms_of_probability.md) gives $P(A)=P(A\cap B_1)+\cdots+P(A\cap B_n)$. By the [multiplication rule](https://github.com/djeada/Statistics-Notes/blob/main/notes/probability/conditional_probability.md), each piece is $P(A\cap B_i)=P(A\mid B_i)P(B_i)$. That is all. Cases with probability 0 can be left out, and an endless list of cases is allowed too, because additivity holds for lists.
 
-## Conditions for Applying the Law
-
-For the law of total probability to hold, the events $B_1, B_2, \ldots, B_n$ must satisfy two conditions:
-
-- **Mutually exclusive**: No two events can occur simultaneously, meaning $B_i \cap B_j = \emptyset$ for all $i \neq j$.
-- **Exhaustive**: Together, the events cover the entire sample space, so $B_1 \cup B_2 \cup \cdots \cup B_n = S$.
-
-When these conditions are met, every outcome in the sample space belongs to exactly one partition $B_i$. The law then computes $P(A)$ by summing the probability of $A$ within each partition, weighted by the probability of that partition itself. This decomposition is especially valuable when $P(A)$ is difficult to calculate directly but the conditional probabilities $P(A|B_i)$ and the partition probabilities $P(B_i)$ are known or easier to determine.
-
-The law of total probability also serves as a key step in deriving Bayes' theorem, where $P(B)$ in the denominator is often expanded using this law.
-
-## Why the weights are necessary
-
-Because $A=\bigcup_i(A\cap B_i)$ is a disjoint union, additivity gives $P(A)=\sum_iP(A\cap B_i)$. The multiplication rule replaces each joint probability by $P(A\mid B_i)P(B_i)$. Thus total probability is a weighted average of the case-specific rates, with nonnegative weights summing to one. It must lie between the smallest and largest rates. An unweighted average is valid only when the case probabilities are equal.
-
-For example, suppose a process uses machine one 90% of the time and machine two 10% of the time, with defect rates 1% and 10%. The overall defect probability is $0.9(0.01)+0.1(0.10)=0.019$, rather than the unweighted 5.5%. The weights describe the mixture of outputs in the target process.
-
-## Example: Probability of Drawing a Red Ball Second
-
-Suppose we have a bag containing 3 red balls, 4 blue balls, and 5 green balls, and we want to find the probability of drawing a red ball on the second draw without replacement. We can partition the sample space into three mutually exclusive events based on the outcome of the first draw:
-
-- $B_1$: The first ball drawn is red.
-- $B_2$: The first ball drawn is blue.
-- $B_3$: The first ball drawn is green.
-
-Using the law of total probability:
-
-I. If the first ball is red ($B_1$), then there are 2 red balls left out of the remaining 11 balls. So:
-
-- $P(\text{Red}|B_1) = \frac{2}{11}$
-- $P(B_1) = \frac{3}{12}$
-
-II. If the first ball is blue ($B_2$), there are still 3 red balls left out of the remaining 11 balls. So:
-
-- $P(\text{Red}|B_2) = \frac{3}{11}$
-- $P(B_2) = \frac{4}{12}$
-
-III. If the first ball is green ($B_3$), there are still 3 red balls left out of the remaining 11 balls. So:
-
-- $P(\text{Red}|B_3) = \frac{3}{11}$
-- $P(B_3) = \frac{5}{12}$
-
-The total probability that the second ball is red is the sum of the probabilities of drawing a red ball given each initial event times the probability of each initial event:
+With Anna's numbers:
 
 $$
-P(\text{Second ball is red}) = P(\text{Red}|B_1)P(B_1) + P(\text{Red}|B_2)P(B_2) + P(\text{Red}|B_3)P(B_3)
+P(\text{late})=0.05\cdot0.6+0.20\cdot0.3+0.50\cdot0.1=0.03+0.06+0.05=0.14 .
 $$
 
-Substituting in the values:
+Both conditions matter. If "rain" and "snow" were not exclusive, days with both would be counted twice. If foggy days had been forgotten, the weights would not add up to 1 and the result would be too small. A look at the sum of the weights finds most of these mistakes.
+
+The same argument works for averages. If Anna's mean delay is 2 minutes on dry days, 5 in the rain and 20 in the snow, then over all days it is $2\cdot0.6+5\cdot0.3+20\cdot0.1=4.7$ minutes.
+
+## The weights decide
+
+The result is a weighted average of the rates, so it always lies between the smallest and the largest of them. Where it lies depends on the weights. The plain average of 5%, 20% and 50% is 25%, and it would be right only if all three kinds of weather were equally common.
+
+Ben lives in another town and is less careful. He is late on 6% of the dry, 25% of the rainy and 60% of the snowy days. In any weather Anna does better. But his town has 90% dry, 8% rainy and 2% snowy days:
 
 $$
-P(\text{Second ball is red}) = \frac{2}{11} \times \frac{3}{12} + \frac{3}{11} \times \frac{4}{12} + \frac{3}{11} \times \frac{5}{12} = \frac{6}{132} + \frac{12}{132} + \frac{15}{132} = \frac{33}{132} = 0.25
+0.06\cdot0.90+0.25\cdot0.08+0.60\cdot0.02=0.054+0.020+0.012=0.086 .
 $$
 
-Therefore, the probability of drawing a red ball second, without replacement, is $0.25$ or $\frac{1}{4}$.
+![The same kind of picture for Ben. The dry column takes up nine tenths of the width, and the average height is only 8.6%, below Anna's 14%](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/probability/total_probability_ben.svg)
 
-This equals the initial red fraction, $3/12$, by symmetry: in a uniformly random ordering, every ball has the same chance of occupying the second position. Nevertheless, the first and second colors are dependent, since a red first draw lowers the conditional red probability from $3/12$ to $2/11$. A marginal probability can remain the same across positions even when the observations at those positions are dependent.
+Ben is late less often than Anna, although he is worse in every kind of weather. Such a reversal is known as *Simpson's paradox*. Nothing is wrong with the arithmetic. The two totals mix a difference between the people with a difference between the towns. To compare the people, give them the same weather. In Ben's town Anna would be late with probability $0.05\cdot0.90+0.20\cdot0.08+0.50\cdot0.02=0.071$, less than Ben's $0.086$. This is called *standardization*, and the course lesson on [Simpson's paradox](https://github.com/djeada/Statistics-Notes/blob/main/course/05-sampling-bias-and-simpson-s-paradox/theory.md) treats it with real questions in mind.
 
-## Example: Probability of Drawing a White Ball
+Notice what that last step assumed: that Anna's rates come along when she moves. Perhaps her 20% in the rain has to do with one flooded road in her town. The law is a theorem, but it is only as good as the rates and weights we put in, and both must belong to the situation we ask about.
 
-Consider a set of n+1 urns labeled from 0 to n. Each urn contains a mix of white and black balls, where the ratio of white balls to the total number of balls in the i-th urn is i/n. If we randomly select one urn and then draw one ball from it, we want to find the probability that this ball is white.
+## Splitting by what happens first
 
-### Conditional Probability
+In many problems the natural cases are the results of the first step.
 
-The conditional probability of drawing a white ball from the i-th urn, denoted as $U_i$, is given by the ratio of white balls in that urn:
-
-$$
-P(W | U_i) = \frac{i}{n}
-$$
-
-Where:
-
-- $W$ represents the event of drawing a white ball.
-- $U_i$ represents the event of selecting the i-th urn.
-
-### Probability of Selecting Each Urn
-
-Assuming each urn has an equal probability of being chosen, the probability of selecting any particular urn is:
+A bag holds 3 red, 4 blue and 5 green balls. Two are drawn without putting the first one back. How probable is it that the *second* is red? Split by the first ball. If it was red, 2 of the remaining 11 are red, otherwise 3 of 11:
 
 $$
-P(U_i) = \frac{1}{n+1}
+P(\text{second red})=\frac2{11}\cdot\frac3{12}+\frac3{11}\cdot\frac4{12}+\frac3{11}\cdot\frac5{12}=\frac{33}{132}=\frac14 .
 $$
 
-### Total Probability
+That is the same as for the first ball, $3/12$, and it has to be. If the balls are laid out in random order, no ball prefers any place, so the second place gets a red ball as often as the first. Still, the two draws are not independent. After a red ball the next one is red with probability $2/11\approx0.18$ instead of $0.25$. As long as we have not looked at the first ball, both cases are still mixed.
 
-To find the overall probability of drawing a white ball, we use the law of total probability. This accounts for the probability of drawing a white ball from each urn weighted by the probability of selecting that urn:
+**Craps.** Here is a game where the split does real work. Two dice are thrown. On a sum of 7 or 11 the player wins at once, on 2, 3 or 12 he loses at once. Any other sum becomes his "point". He then throws until either the point comes again, and he wins, or a 7 comes, and he loses. What is the probability of winning?
 
-$$
-P(W) = \sum_{i=0}^{n} P(W | U_i) \cdot P(U_i) = \frac{1}{n+1} \sum_{i=0}^{n} \frac{i}{n}
-$$
-
-### Summation
-
-The sum of the first n integers is given by the formula:
+There is no limit to how long a game can last, but the first throw divides it into manageable cases. Suppose the point is 4. Let $w$ be the probability of winning from here. The next throw is a 4 with probability $3/36$, and he wins. It is a 7 with probability $6/36$, and he loses. In all other cases, with probability $27/36$, nothing has changed, and he is exactly where he was. So the law, applied to the next throw, reads
 
 $$
-\sum_{i=1}^{n} i = \frac{n(n+1)}{2}
+w=\frac3{36}\cdot1+\frac6{36}\cdot0+\frac{27}{36}\cdot w .
 $$
 
-Note that the summation starts from i=1 since the 0-th urn contains no white balls and thus does not contribute to the probability of drawing a white ball.
+The unknown is on both sides. Solving for it gives $w=\frac3{36}/\frac9{36}=\frac13$. The throws that change nothing drop out, and only the ratio of 4s to 7s matters. In the same way the point 5 has $w=\frac4{4+6}=\frac25$ and the point 6 has $w=\frac5{5+6}=\frac5{11}$. The points 8, 9 and 10 repeat these values.
 
-Substituting the summation into the total probability formula, we get:
+| First throw | Probability | Wins with | Product |
+|---|--:|--:|--:|
+| 7 or 11 | 8/36 | 1 | 0.2222 |
+| 2, 3 or 12 | 4/36 | 0 | 0 |
+| 6 or 8 | 10/36 | 5/11 | 0.1263 |
+| 5 or 9 | 8/36 | 2/5 | 0.0889 |
+| 4 or 10 | 6/36 | 1/3 | 0.0556 |
+
+![Columns for the eleven sums of the first throw, as wide as they are probable and as high as the chance of winning. The average height is 0.493](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/probability/total_probability_craps.svg)
+
+The rounded products add up to 0.4930. A few lines give the exact sum:
+
+```python
+from fractions import Fraction
+
+p = {s: Fraction(6 - abs(s - 7), 36) for s in range(2, 13)}
+
+
+def wins(first):
+    if first in (7, 11):
+        return 1
+    if first in (2, 3, 12):
+        return 0
+    return p[first] / (p[first] + p[7])
+
+
+total = sum(p[s] * wins(s) for s in p)
+print(total, round(float(total), 4))
+```
+
+```text
+244/495 0.4929
+```
+
+The player wins with probability 0.4929. For each dollar he bets he loses $1-2\cdot0.4929\approx0.014$ dollars on average. That is a small tax, but nobody escapes it by patience.
+
+## Many cases
+
+There are 11 urns with 10 balls each. Urn 0 has no white ball, urn 1 has one, and so on up to urn 10 with ten. We pick an urn at random and draw a ball. Each urn has the weight $1/11$, so
 
 $$
-P(W) = \frac{1}{n+1} \cdot \frac{1}{n} \cdot \frac{n(n+1)}{2} = \frac{1}{2}
+P(\text{white})=\frac1{11}\left(\frac0{10}+\frac1{10}+\cdots+\frac{10}{10}\right)=\frac12 .
 $$
 
-Thus, the probability of drawing a white ball from a randomly chosen urn is $\frac{1}{2}$, regardless of the number of urns.
+With $n+1$ urns the result is the same. Pair urn $i$ with urn $n-i$: their shares of white add up to 1, so every pair has the average one half. (Had we thrown all balls together and drawn one of them, each urn would have the weight of its number of balls. With urns of equal size this makes no difference. Otherwise it does.)
 
-Here $n$ is a positive integer, and urn selection is uniform across the $n+1$ urns. Pair urn $i$ with urn $n-i$: their white fractions sum to one, so their average is one half. This is a second way to see the result. Choosing uniformly from all balls pooled across urns would be a different experiment: larger urns would receive more weight, and the answer need not be one half unless their sizes and compositions imply that weighted average.
+Now put the ball back and draw again *from the same urn*. In urn $i$ both balls are white with probability $(i/10)^2$, and the average of these squares is $0.35$, not $0.5^2=0.25$. After one white ball the next is white with probability $0.35/0.5=0.7$. The first ball has told us something about the urn.
+
+The more urns there are, the closer this comes to a continuum of cases, and the sum turns into an integral. If an unknown share $x$ is equally likely to be anywhere between 0 and 1, then
+
+$$
+P(\text{two whites})=\int_0^1x^2\thinspace dx=\frac13 ,
+$$
+
+and after one white ball the next is white with probability $\frac13/\frac12=\frac23$. Here a density takes the place of the weights. That idea leads to the [beta distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/continuous/beta_distribution.md).
+
+## Backward
+
+Anna came late today. Did it snow? Snowy days make up only 10% of all days, but they are responsible for $0.05$ of the $0.14$, which is 36% of the delays. This step from the effect back to the case is [Bayes' theorem](https://github.com/djeada/Statistics-Notes/blob/main/notes/probability/bayes_theorem.md), and the law of total probability provides its denominator. If the cases follow each other in several stages, a [probability tree](https://github.com/djeada/Statistics-Notes/blob/main/notes/probability/probability_tree.md) keeps them in order.
+
+## Questions
+
+**1.** Two players take turns throwing one die. The first to get a six wins. How likely is it that the player who begins wins?
+
+<details>
+<summary>Answer</summary>
+
+Let $w$ be this probability. With probability $1/6$ the starter wins at once. Otherwise the other player is in the position of a starter and wins with probability $w$, so ours wins with $1-w$. The law gives $w=\frac16+\frac56(1-w)$, hence $\frac{11}6w=1$ and $w=\frac6{11}\approx0.545$.
+
+</details>
+
+**2.** How many throws of a die are needed on average until the first six?
+
+<details>
+<summary>Answer</summary>
+
+Split by the first throw. Let $m$ be the average. One throw is always needed. With probability $5/6$ it was no six, and we start again: $m=1+\frac56m$, so $m=6$. (This takes for granted that the average is finite, which it is.)
+
+</details>
+
+**3.** People do not like to admit that they have cheated on an exam. So each of them secretly tosses a coin. With heads they answer truthfully, with tails they say "yes" in any case. 62% say yes. How many have cheated?
+
+<details>
+<summary>Answer</summary>
+
+Let $p$ be the share of cheaters. The law says $0.62=\frac12p+\frac12\cdot1$, so $p=0.24$. Nobody has given himself away, because a "yes" may always come from the coin. The price is less precision: an error of 1 point in the 62% becomes an error of 2 points in $p$.
+
+</details>
+
+**4.** In a survey, 60% of those over 50 and 30% of the younger ones support a plan. Among the respondents 70% are over 50, but in the population only 40% are. What support does the raw survey show, and what is a better estimate?
+
+<details>
+<summary>Answer</summary>
+
+Raw: $0.6\cdot0.7+0.3\cdot0.3=0.51$. With the weights of the population: $0.6\cdot0.4+0.3\cdot0.6=0.42$. The majority disappears. The correction assumes that within each age group the respondents think like those who did not answer.
+
+</details>
+
+**5.** A hospital reports complications after 9%, 10% and 12% of the operations in its three departments, and 8% overall. What do you say?
+
+<details>
+<summary>Answer</summary>
+
+One of the numbers is wrong. An average with weights that add up to 1 cannot lie below the smallest value, whatever the weights are. Perhaps there is a fourth department.
+
+</details>
+
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/probability/total_probability.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/probability/total_probability.ipynb).

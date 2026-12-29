@@ -1,91 +1,153 @@
-# Forecasting and Evaluation
+# Forecasting and Evaluation: Exercises
 
-Read [forecasting](../../notes/time_series/forecasting.md) and [forecast evaluation](../../notes/time_series/forecast_evaluation.md).
+These problems belong to two notes:
 
-1. For $X_t=0.8X_{t-1}+\varepsilon_t$, $X_T=5$, and innovation variance 1, calculate the one-step and five-step conditional-mean forecasts.
-2. Calculate the two-step forecast variance. Explain why it is larger than the one-step variance.
-3. Actual values are $(10,12,9)$ and forecasts are $(9,11,10)$. Calculate MAE, RMSE, and MASE when the training naive scale is 2.
-4. Implement naive, seasonal-naive, and AR forecasts. Use expanding-window origins and compare errors by horizon.
-5. Draw a rolling-origin diagram for a three-step-ahead forecast. Mark which observations are available at each origin.
-6. Give four examples of time-series leakage involving normalization, imputation, rolling features, or exogenous variables.
-7. Construct a case where MAPE is undefined or misleading because actual values are zero or close to zero.
-8. For nominal 95% intervals, calculate empirical coverage from 20 forecast intervals. Explain why coverage alone is not enough without interval width.
+- [Forecasting with Time Series](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/forecasting.md) ([notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/forecasting.ipynb))
+- [Forecast Evaluation and Backtesting](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/forecast_evaluation.md) ([notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/forecast_evaluation.ipynb))
 
-## Checks
+## 1. Fast or calm
 
-- The one-step forecast is 4 and the five-step forecast is $0.8^5(5)=1.6384$.
-- The two-step forecast variance is $1+0.8^2=1.64$.
-- MAE and RMSE are both 1; MASE is $0.5$.
-- The final test period must remain untouched while model choices are made.
+A delivery service has 100 orders a day on average, with independent daily fluctuations of standard deviation 5. It forecasts by simple exponential smoothing. Then a new district is added, and the average jumps to 120 for good. After how many days is the forecast within one order of the new average (apart from the fluctuations), for $\alpha=0.2$ and for $\alpha=0.5$? What does the faster $\alpha$ cost in quiet times?
 
-## Applied practice
+<details>
+<summary>Solution</summary>
 
-9. Run [forecasting_evaluation_visualizations.py](../../scripts/time_series/forecasting_evaluation_visualizations.py). Explain why the seasonal-naive benchmark can be stronger than a non-seasonal AR model.
-10. Implement expanding-window and rolling-window evaluation. Compare them after introducing a simulated structural break.
-11. Report MAE, RMSE, mean error, and MASE by horizon. Give a decision context in which each metric would be preferred.
-12. Evaluate 80%, 95%, and 99% intervals. Report coverage and width separately.
-13. Create a feature that uses a centered rolling mean and a trailing rolling mean. Demonstrate the difference at one forecast origin.
-14. Forecast an external predictor separately, then propagate its uncertainty into the target forecast. Compare with using the realized future predictor as an oracle.
-15. Plot errors over time and investigate whether large misses cluster around breaks, high variance, or seasonal phases.
+Each day the distance from the new average shrinks by the factor $1-\alpha$. For $\alpha=0.2$ we need $20\cdot0.8^k<1$, which takes 14 days. For $\alpha=0.5$ it takes 5 days.
 
-## Reflection
+In quiet times the level is a weighted sum of the past fluctuations with the weights $\alpha(1-\alpha)^k$. Its variance is
 
-Write the exact sequence executed at each forecast origin. A reader should be able to tell whether preprocessing, feature construction, tuning, model fitting, and interval construction used only past information.
+```math
+\sigma^2\alpha^2\bigl(1+(1-\alpha)^2+(1-\alpha)^4+\cdots\bigr)=\frac{\alpha}{2-\alpha}\thinspace\sigma^2 .
+```
 
-## Extension tasks
+That is $\frac19\cdot25$ or $\frac13\cdot25$, a standard deviation of 1.7 or 2.9 orders around the true level. A forecast that learns fast also learns from noise. For the error of tomorrow's forecast the difference is small, 5.3 against 5.8 orders, because most of it is tomorrow's own fluctuation. If jumps are expected, the fast one is cheap insurance.
 
-16. Derive the $h$-step forecast variance for an AR(1) and calculate it for $\phi=0.5$, $\sigma^2=4$, and $h=3$.
-17. Construct a forecast that has low MAE but poor interval coverage. Explain the tradeoff.
-18. Compare expanding and rolling windows after changing the data-generating mean halfway through the sample.
-19. Calculate MASE with a seasonal scale for a quarterly series and explain why the scale is not the test error.
-20. Build a leakage audit table for a pipeline with log transformation, imputation, lagged features, and hyperparameter tuning.
-21. Report a forecast by horizon and by regime instead of one overall metric.
+</details>
 
-## Worked solutions
+## 2. The best forecast is that nothing will be sold
 
-1. The conditional mean is $\hat X_T(h)=\phi^hX_T$. One step: $0.8(5)=4$. Five steps: $0.8^5(5)=0.32768(5)=1.6384$.
-2. $X_{T+2}=\phi^2X_T+\phi\varepsilon_{T+1}+\varepsilon_{T+2}$, so $\operatorname{Var}=\sigma^2(1+\phi^2)=1+0.64=1.64$, greater than the one-step variance $1$ because the error now contains the first future shock (propagated through $\phi$) in addition to the second: uncertainty accumulates with horizon.
-3. Errors $(10-9,12-11,9-10)=(1,1,-1)$. MAE $=(1+1+1)/3=1$. RMSE $=\sqrt{(1+1+1)/3}=1$. MASE $=\mathrm{MAE}/2=0.5$.
-4. Model answer:
-   ```python
-   for T in range(100, n-H):
-       train = y[:T+1]
-       naive = np.repeat(train[-1], H)
-       snaive = np.array([train[T+1+h-12] for h in range(H)])  # period 12
-       ar = AutoReg(train, lags=1).fit().forecast(H)
-       # store errors by horizon h = 1..H
-   ```
-   Compute MAE by horizon across origins. Typically AR is best at short horizons for a stationary series, seasonal-naive for strongly seasonal series, and all converge to the unconditional behaviour at long horizons.
-5. Model answer: at origin $t$ the model sees observations $1,\dots,t$ and predicts $t+1,t+2,t+3$; the next origin $t+1$ adds observation $t+1$:
-   ```
-   origin t   : [1 ... t] | t+1 t+2 t+3
-   origin t+1 : [1 ... t+1] | t+2 t+3 t+4
-   ```
-   Only data to the left of the bar are available.
-6. (i) Normalization: standardizing with the full-sample mean and standard deviation. (ii) Imputation: filling gaps by interpolation, using future values, or by the full-sample mean. (iii) Rolling features: centered rolling windows that include $y_{t+1},\dots$, or features not shifted by one step. (iv) Exogenous variables: using the realized value of a predictor at time $t+h$ that would not be known at the origin, or using revised data that was not yet released.
-7. Example: demand actuals $(0,2,5)$ and forecasts $(1,2,4)$. The percentage error at $0$ is undefined ($1/0$); with actuals of $0.01$ and a forecast of $1$, the error is $9900\%$, dominating the mean. MAPE also penalizes over-forecasts more than under-forecasts. Use MASE, MAE, or scaled errors.
-8. Coverage $=\#\text{inside}/20$; e.g. 18 inside gives $0.90$, 19 gives $0.95$. With 20 intervals the binomial standard deviation is $\sqrt{20(0.95)(0.05)}\approx0.97$ intervals, so $17$ to $20$ inside is consistent with nominal 95%. Coverage alone is not enough because infinitely wide intervals achieve 100%; report width (or the interval/Winkler score) alongside.
-9. The seasonal-naive forecast reproduces the seasonal pattern from the prior cycle, while a non-seasonal AR(p) with small $p$ reverts to the mean and cannot represent a period-12 shape. Where seasonality is strong, the benchmark captures most of the variance.
-10. Model answer: expanding window uses all history (lower variance); rolling window uses the most recent $w$ observations (adapts after a break). After a break, the rolling window's error falls once $w$ observations from the new regime are available, while the expanding window is biased by the old regime for a long time. Before the break, the expanding window usually wins.
-11. MAE: robust and interpretable, suited to a linear-cost decision (inventory units). RMSE: when large errors are costly (quadratic loss, e.g. power-grid reserves). Mean error (bias): when systematic over/under forecasting matters (budgeting). MASE: to compare across series with different scales. Report each by horizon $h=1,\dots,H$.
-12. Model answer: coverage $=\frac1m\sum\mathbf 1\{l_i\le y_i\le u_i\}$ and mean width $=\frac1m\sum(u_i-l_i)$ per level. Expected: coverage near $0.80,0.95,0.99$; widths ratios about $1.28:1.96:2.58$ under Gaussian errors. Under-coverage suggests underestimated variance or breaks.
-13. At origin $t$, a trailing mean $\frac1k\sum_{j=0}^{k-1}y_{t-j}$ uses only past data. A centered mean $\frac1k\sum_{j=-m}^{m}y_{t+j}$ uses $y_{t+1},\dots,y_{t+m}$, which are unknown, so it leaks the future. Example with $y=(1,2,3,10,4)$ at $t=3$ ($k=3$): trailing $=(1+2+3)/3=2$; centered $=(2+3+10)/3=5$. The centered feature has the information that a spike happens next.
-14. Model answer: forecast the predictor $\hat z_{T+h}$ (for example by its own AR model), feed it into the target model, and combine variances: $\operatorname{Var}\approx\sigma_y^2+\beta^2\sigma_z^2(h)$. Compare MAE and interval coverage to the oracle that uses realized $z_{T+h}$: the oracle is more accurate but unavailable, and gives an optimistic evaluation.
-15. Model answer: plot $e_t$ against time and against phase (month), and the rolling MAE. Large misses at break dates, in high-volatility segments, or in specific seasonal phases point to, respectively, a structural change, heteroskedasticity, and a seasonal misspecification. A quantitative check is the ACF of $|e_t|$ and mean $|e|$ by month.
-16. $X_{T+h}-\hat X_T(h)=\sum_{j=0}^{h-1}\phi^j\varepsilon_{T+h-j}$, so $\operatorname{Var}=\sigma^2\sum_{j=0}^{h-1}\phi^{2j}=\sigma^2\dfrac{1-\phi^{2h}}{1-\phi^2}$. For $\phi=0.5$, $\sigma^2=4$, $h=3$: $4(1+0.25+0.0625)=4(1.3125)=5.25$ (equivalently $4(1-0.015625)/0.75=5.25$).
-17. Example: forecasts from a model that is accurate on average (small MAE) but uses a constant error variance estimated in a calm period, so intervals are too narrow in volatile regimes and coverage falls below nominal (e.g. 70% for a 95% interval). The tradeoff: point accuracy and calibration are separate properties, so assess both, for instance with the interval score $(u-l)+\frac2\alpha(l-y)_++\frac2\alpha(y-u)_+$.
-18. After a mean shift of size $\Delta$ at the midpoint, the expanding window's estimated mean remains between the two regimes (bias up to $\Delta/2$ and falling slowly), while a rolling window of size $w$ re-centres after $w$ observations. Evaluate by MAE after the break: rolling wins by about the bias, but it has higher variance before the break.
-19. For quarterly data with seasonal period $m=4$: $\text{scale}=\frac1{T-4}\sum_{t=5}^{T}|y_t-y_{t-4}|$ computed on the training data only, and $\mathrm{MASE}=\mathrm{MAE}_{\text{test}}/\text{scale}$. The scale is the in-sample error of the seasonal-naive benchmark and puts the error in comparable units; it is not an estimate of test error.
-20. Model answer:
+A garage stocks a rare spare part. In ten months it needed 0, 0, 0, 5, 0, 0, 0, 0, 10 and 0 pieces. Compare the forecast "0 every month" with "1.5 every month" by MAE and by RMSE. The first one wins by MAE. What should the garage conclude?
 
-    | Step | Leak if done on full data | Safe version |
-    |---|---|---|
-    | Log transform | Not leaky (pointwise), but Box-Cox $\lambda$ fit on all data is | Fit $\lambda$ on the training window |
-    | Imputation | Interpolating with future points | Forward-fill or model-based using past only |
-    | Lagged features | Lag $0$ or centered lag | Use lags $\ge h$ available at the origin |
-    | Hyperparameter tuning | Choosing on test period | Tune on validation only, time-ordered folds |
-21. Model answer: report MAE (and bias) in a table by horizon $h=1,\dots,12$ and by regime (e.g. pre-break, post-break; calm, volatile). A single overall number hides that errors grow with $h$ and are worse in the volatile regime.
+<details>
+<summary>Solution</summary>
 
-## Submission check
+For the forecast 0 the MAE is $15/10=1.5$ and the RMSE $\sqrt{(25+100)/10}=3.54$. For the forecast 1.5, the mean, the errors are 1.5 eight times, 3.5 and 8.5, so the MAE is $24/10=2.4$ and the RMSE $\sqrt{(8\cdot2.25+12.25+72.25)/10}=3.20$.
 
-State the decision loss, baseline, origin geometry, information set, metrics, interval score, and final test rule.
+The MAE is smallest for the median, and the median of these months is 0. The RMSE is smallest for the mean. Both are right answers to different questions, and neither is the question of the garage. With the forecast 0 it would never order anything.
+
+It needs to know how many pieces must lie on the shelf so that a customer rarely has to wait. That is a high quantile of the demand during the delivery time, and it should be judged as a quantile, by counting how often the shelf was empty.
+
+</details>
+
+## 3. How many loaves?
+
+A bakery expects 200 customers for its special loaf tomorrow, with a normal forecast error of standard deviation 30. A loaf costs 0.60 euro to bake and is sold for 2.00 euro. What is left over is thrown away. How many should be baked? How much does it cost to bake 200, the "best forecast", instead?
+
+<details>
+<summary>Solution</summary>
+
+Consider one more loaf. It is sold if the demand is larger than the number baked so far, and then it earns 1.40 euro. Otherwise it loses 0.60. It pays as long as $1.40\thinspace P(\text{sold})>0.60\thinspace P(\text{not sold})$, that is until
+
+```math
+P(\text{demand}\leq q)=\frac{1.40}{1.40+0.60}=0.7 .
+```
+
+The 70% quantile is $200+0.524\cdot30=216$ loaves.
+
+For a normal error, the expected cost of all misses is $2.00\cdot30\cdot\varphi(0)=23.9$ euro a day with 200 loaves and $2.00\cdot30\cdot\varphi(0.524)=20.9$ with 216, where $\varphi$ is the normal density. The difference is 3.1 euro a day, about 1,100 euro a year. It needs no better forecast, only a forecast that says how uncertain it is.
+
+</details>
+
+## 4. Find the leaks
+
+A team forecasts the electricity demand of the next day and tests on the last of four years. (a) Gaps are filled by a line between the neighbours. (b) Logarithms are taken. (c) Every value is divided by the factor of its weekday, calculated from all four years. (d) Days far from the median of the seven days around them are deleted as outliers, also in the test year. (e) The measured temperature of the next day is a predictor. (f) Ten values of a smoothing parameter are tried, and the smallest error of the test year is reported. Which steps use the future, and how can they be repaired?
+
+<details>
+<summary>Solution</summary>
+
+(b) is harmless, because it treats each value on its own.
+
+(a) uses the value after the gap. Fill it with a forecast from the values before. (c) contains the test year. Calculate the factors anew at every origin, or from the first three years. (d) looks three days ahead, and worse, it removes the difficult days from the test. Clean the training data with past values only, and never delete a day from the evaluation. (e) nobody knows tomorrow's temperature. Use the weather forecast that was available on the day. (f) lets the test year choose. Choose with the third year, and use the fourth once.
+
+(c) probably makes little difference, (d) and (e) a large one. A safe way to catch all of them is a function that receives nothing but the values up to the origin and returns a forecast.
+
+</details>
+
+## 5. A forecast that only goes up
+
+For the sales in December a firm published five forecasts from August to December: 100, 104, 107, 111 and 113. "Our forecast improves with every month." Why is this pattern a sign of a bad forecast? Show with an AR(1) model how good revisions behave.
+
+<details>
+<summary>Solution</summary>
+
+A good forecast already contains everything that is known. It changes only when there is news, and news is as often good as bad. If four revisions in a row go up, the firm could have guessed in October that November's number would be higher. Then it should have said so in October.
+
+In the AR(1) model with mean 0 the forecast for time $T$ made at time $t$ is $\phi^{T-t}x_t$. One step later it is $\phi^{T-t-1}x_{t+1}$, and since $x_{t+1}=\phi x_t+w_{t+1}$, the revision is
+
+```math
+\phi^{T-t-1}(\phi x_t+w_{t+1})-\phi^{T-t}x_t=\phi^{T-t-1}w_{t+1} .
+```
+
+It contains only the new shock. So the revisions of a good forecast have the mean 0 and are uncorrelated with each other. This can be tested without waiting for December. Four revisions prove little, of course. If up and down are equally likely, the probability of four equal signs is $2/16$.
+
+</details>
+
+## 6. Twenty intervals
+
+A model gives 95% intervals for the next day. After 20 days 17 of the values were inside. "85%, the intervals are wrong." How probable are 17 or fewer if the intervals are right? How probable are 18 or more if the true coverage is only 85%? What follows for the test?
+
+<details>
+<summary>Solution</summary>
+
+Take the days as independent. If the coverage is 95%, the number inside is binomial with $n=20$ and $p=0.95$, and $P(X\leq17)=0.075$. This is unusual but not enough to condemn the model.
+
+With a true coverage of 85%, $P(X\geq18)=0.40$. In four of ten cases the bad intervals would look perfectly fine.
+
+Twenty days cannot decide the question in either direction. Misses are rare, and it is the number of misses that carries the information. With 200 days and the same shares the two cases are clearly separated: 10 misses are expected from good intervals and 30 from bad ones, with standard deviations of 3 and 5.
+
+</details>
+
+## 7. Can a worse forecast help?
+
+Two unbiased forecasts have errors with the standard deviations 3 and 4 and the correlation $\rho$. How good is their plain average for $\rho=0$ and for $\rho=0.5$? Now give the worse one a small weight $a$ and the better one $1-a$. For which $\rho$ does this help at all?
+
+<details>
+<summary>Solution</summary>
+
+The average has the variance $\frac14(9+16+2\rho\cdot12)$. For $\rho=0$ the standard deviation is $\sqrt{25}/2=2.5$, better than both. For $\rho=0.5$ it is $\sqrt{37}/2=3.04$, slightly worse than the better one alone.
+
+With the weights the variance is
+
+```math
+9(1-a)^2+16a^2+2a(1-a)\cdot12\rho=9+a(24\rho-18)+\text{terms with }a^2 .
+```
+
+For small $a$ the linear term decides. It is negative if $\rho<0.75$, and in general if $\rho<\sigma_1/\sigma_2$. The worse forecast helps as long as the errors are less correlated than the quotient of the standard deviations.
+
+If the second forecast makes the same mistakes as the first, only larger ones, it is worth nothing. If it makes different mistakes, it deserves some weight even though it is worse. So when you look for a partner for your model, look for a different one rather than for a good one.
+
+</details>
+
+## 8. How much of the past after a break?
+
+A series fluctuates around a constant with standard deviation 1. Four values ago the constant jumped by $\Delta$. You estimate the new level by the mean of the last $4+j$ values, so that $j$ of them are old. Find the mean squared error of this estimate. Compare $j=0$, 4 and 20 for $\Delta=2$ and $\Delta=0.5$. When is it worth including at least one old value?
+
+<details>
+<summary>Solution</summary>
+
+The mean is off by the share of old values times the jump, and it has the variance $1/(4+j)$. Together
+
+```math
+\mathrm{MSE}(j)=\Bigl(\frac{j\Delta}{4+j}\Bigr)^2+\frac1{4+j} .
+```
+
+| $j$ | 0 | 4 | 20 |
+|---|--:|--:|--:|
+| $\Delta=2$ | 0.25 | 1.13 | 2.82 |
+| $\Delta=0.5$ | 0.25 | 0.19 | 0.22 |
+
+After the large jump the old values are poison. After the small one they help, even all 20 of them, since four values are so noisy that a slightly wrong old value is welcome.
+
+One old value is worth including if $\Delta^2/25+\frac15<\frac14$, so for $\Delta<1.12$. With $m$ new values the limit is $\sqrt{1+1/m}$, always a little more than one standard deviation. That a break exists, and even that it is significant, does not yet mean that the old data must go.
+
+</details>

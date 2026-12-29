@@ -1,226 +1,221 @@
-# Student's t-Distribution (Continuous)
+# Student's t Distribution
 
-Student's t-distribution is a continuous probability distribution that arises when a normally distributed quantity is standardized using an estimated standard deviation rather than a known population standard deviation. Formally, if $Z\sim N(0,1)$ and $V\sim\chi^2(\nu)$ are independent, then $T=Z/\sqrt{V/\nu}\sim t(\nu)$. It has heavier tails than the normal distribution and approaches the normal distribution as its degrees of freedom increase. The t-distribution is denoted as $X \sim t(\nu)$, where $\nu$ is the number of degrees of freedom.
+Do new tyres shorten the braking distance? Five cars brake from the same speed, first with the old tyres and then with the new ones. The distances in metres (made-up numbers) are
 
-The density is defined for every positive $\nu$, including nonintegers. Integer values arise naturally from counts of independent residual directions; noninteger values can occur in an approximating reference law such as Welch's.
+| Car | 1 | 2 | 3 | 4 | 5 |
+| --- | --: | --: | --: | --: | --: |
+| Old tyres | 41 | 52 | 38 | 47 | 57 |
+| New tyres | 40 | 48 | 36 | 48 | 53 |
+| Shortened by | 1 | 4 | 2 | −1 | 4 |
 
-## Why estimating a standard deviation creates heavier tails
+On average the new tyres save 2 metres. But one car stopped later than before, and five cars are few. Could the tyres be equally good, with a true mean difference of zero, and the 2 metres an accident?
 
-For independent $N(\mu,\sigma^2)$ observations, the mean and sample variance are independent, and
+The usual way to judge this is to count standard errors. The five differences have the sample standard deviation $s=2.12$, so the estimated [standard error](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/standard_error_and_lln.md) is $2.12/\sqrt5=0.95$, and the mean lies
 
-```math
-Z=\frac{\bar X-\mu}{\sigma/\sqrt n}\sim N(0,1),
-\qquad V=\frac{(n-1)S^2}{\sigma^2}\sim\chi^2(n-1).
+$$
+t=\frac{2-0}{0.95}=2.11
+$$
+
+estimated standard errors above zero. The normal distribution exceeds 2.11 in one direction or the other with probability 0.035. That sounds like good evidence for the tyres. The correct probability, however, is 0.103, three times as large, and the evidence is weak. The difference comes from a small word in the last sentence, *estimated*. We measured the mean with a yardstick that is itself uncertain. *Student's t distribution* takes this into account.
+
+## A yardstick that varies
+
+Let $X_1,\ldots,X_n$ be independent and normal with mean $\mu$ and standard deviation $\sigma$. If we knew $\sigma$, then $(\bar X-\mu)/(\sigma/\sqrt n)$ would be standard normal, and 95% of all samples would give a value between $-1.96$ and $1.96$. We do not know it and use $S$ instead:
+
+$$
+T=\frac{\bar X-\mu}{S/\sqrt n} .
+$$
+
+How bad can that be? The figure shows 2,000 simulated samples of five values. To the right is the error of the mean, upwards the standard deviation of the sample, both compared with their true scales.
+
+![2,000 simulated samples of five: the error of the mean against the sample standard deviation, with a cone for 1.96; the red points outside the cone are almost all samples with a small standard deviation](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/sampling_and_sampling_distributions/student_t_distribution_cone.svg)
+
+A sample is counted as unusual if $|T|>1.96$, that is, if it lies outside the solid cone. This should happen in 5% of the cases. In the simulation it is 13.8%, and the exact value is 12.2%. Now look where the red points are. Few of them have a very wrong mean. Nearly all of them have a small $S$. Five values that happen to lie close together suggest a precision that is not there.
+
+Such samples are common. With $n=5$, $S$ is smaller than $\sigma$ in 59% of all samples, and values from a third of $\sigma$ up to 1.7 times $\sigma$ are nothing special. The remedy is a wider cone. To keep 95% of the samples inside, 1.96 has to be replaced by 2.776, the dashed line.
+
+## Deriving the distribution
+
+Two facts are needed, both shown in the note on the [chi-square distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/chi_square_distribution.md). For normal data, $V=(n-1)S^2/\sigma^2$ has a chi-square distribution with $\nu=n-1$ degrees of freedom, and $S$ is independent of $\bar X$. In the figure the independence is visible: the cloud is not tilted.
+
+Divide the numerator and the denominator of $T$ by $\sigma/\sqrt n$. The unknown $\sigma$ cancels:
+
+$$
+T=\frac{Z}{\sqrt{V/\nu}},\qquad Z\sim N(0,1),\quad V\sim\chi^2(\nu),\quad\text{independent}.
+$$
+
+This is the definition of the t distribution with $\nu$ degrees of freedom, written $t(\nu)$. Its great merit is what it does *not* contain. Neither $\mu$ nor $\sigma$ appears, so one table serves for all measurements.
+
+For the density, first pretend that $V=v$ is known. Then $T$ is a normal variable with standard deviation $\sqrt{\nu/v}$ and the density $\sqrt{v/\nu}\cdot\frac{1}{\sqrt{2\pi}}e^{-t^2v/(2\nu)}$. Since $V$ varies, we average over all $v$, weighted with the chi-square density:
+
+$$
+f(t)=\int_0^\infty\sqrt{\frac v\nu}\cdot\frac{e^{-t^2v/(2\nu)}}{\sqrt{2\pi}}\cdot\frac{v^{\nu/2-1}e^{-v/2}}{2^{\nu/2}\Gamma(\nu/2)}\thinspace dv .
+$$
+
+Collect the powers of $v$ and the exponents. Up to constants the integrand is $v^{(\nu+1)/2-1}e^{-bv}$ with $b=\frac12(1+t^2/\nu)$. The gamma function gives $\int_0^\infty v^{a-1}e^{-bv}dv=\Gamma(a)/b^a$, here with $a=(\nu+1)/2$. The powers of 2 cancel, and
+
+$$
+f(t)=\frac{\Gamma\left(\frac{\nu+1}{2}\right)}{\sqrt{\nu\pi}\thinspace\Gamma\left(\frac\nu2\right)}\left(1+\frac{t^2}{\nu}\right)^{-(\nu+1)/2} .
+$$
+
+So a t distribution is a mixture of normal curves of different widths, narrow ones from samples with a large $S$ and wide ones from samples with a small $S$. William Gosset found it in 1908 while working for the Guinness brewery, where samples were small. He published under the name "Student".
+
+![Densities of t with 1 and 4 degrees of freedom and of the normal distribution, on a linear and on a logarithmic scale; the t curves are lower in the middle and much higher far out](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/sampling_and_sampling_distributions/student_t_distribution_densities.svg)
+
+On the left the curves look alike. The logarithmic scale on the right shows the real difference. The normal density falls like $e^{-t^2/2}$, the t density only like the power $t^{-(\nu+1)}$. A value beyond $\pm4$ has the probability 0.00006 for the normal distribution and 0.016 for $t(4)$, about 250 times as much.
+
+As $\nu$ grows, $V/\nu$ settles at 1, the yardstick becomes reliable, and $(1+t^2/\nu)^{-(\nu+1)/2}$ turns into $e^{-t^2/2}$. The normal distribution is the limit.
+
+The mean is 0 by symmetry. For the variance, use the independence and $E[1/V]=1/(\nu-2)$ from the chi-square note:
+
+$$
+\mathrm{Var}(T)=E[Z^2]\cdot E\left[\frac{\nu}{V}\right]=\frac{\nu}{\nu-2}\quad\text{for }\nu>2 .
+$$
+
+It is larger than 1 and infinite for $1<\nu\leq2$. In general the heavy tail allows only moments of an order below $\nu$. With $\nu=1$ not even the mean exists. That is the Cauchy distribution, for which the [central limit theorem](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/central_limit_theorem.md) fails.
+
+## How much it matters
+
+The table gives the 0.975 quantile, the number that replaces 1.96 in a 95% interval, and what happens to someone who uses 1.96 all the same.
+
+| Sample size $n$ | 2 | 3 | 5 | 10 | 30 | 100 |
+| --- | --: | --: | --: | --: | --: | --: |
+| $t_{0.975,n-1}$ | 12.71 | 4.30 | 2.78 | 2.26 | 2.05 | 1.98 |
+| True coverage with 1.96 | 70.0% | 81.1% | 87.8% | 91.8% | 94.0% | 94.7% |
+
+With two values almost nothing is known about the spread, and the interval must be enormous. With 30 the error of the normal curve is small for a 95% interval. This is the origin of the rule "t up to 30, then normal". There is no reason to follow it when a computer is at hand.
+
+## The answer about the tyres
+
+```python
+from scipy.stats import norm, ttest_1samp
+
+saved = [1, 4, 2, -1, 4]
+result = ttest_1samp(saved, 0)
+low, high = result.confidence_interval(0.95)
+print(f"t = {result.statistic:.2f} with {result.df} degrees of freedom")
+print(f"p-value {result.pvalue:.3f}, from the normal curve {2 * norm.sf(result.statistic):.3f}")
+print(f"95% interval {low:.2f} to {high:.2f}")
 ```
 
-Substituting these into the defining ratio yields $(\bar X-\mu)/(S/\sqrt n)\sim t(n-1)$. Occasionally $S$ underestimates $\sigma$, making the ratio unusually large in magnitude. This extra denominator uncertainty explains the heavier tails. With more degrees of freedom, $V/\nu$ concentrates near one and the t distribution approaches the standard normal.
+```text
+t = 2.11 with 4 degrees of freedom
+p-value 0.103, from the normal curve 0.035
+95% interval -0.63 to 4.63
+```
 
-The exact result requires the normal-sample construction and independence in the ratio. Dividing an arbitrary statistic by any estimated standard error does not automatically produce an exact t distribution.
-
-### A Complete One-Sample Calculation
-
-Suppose ten independent normal measurements have sample mean 52 and sample standard deviation six. To assess the null mean $\mu_0=50$, use
-
-$$
-T=\frac{\bar X-\mu_0}{S/\sqrt n}
-=\frac{52-50}{6/\sqrt{10}}
-\approx1.0541.
-$$
-
-Under the null, the reference is $t(9)$, giving a two-sided p-value of about 0.3193. The observed difference of two units is only about 1.05 estimated standard errors from the null value.
-
-The 97.5% quantile of $t(9)$ is approximately 2.2622, so the matching 95% confidence interval is
+By hand, the interval is
 
 $$
-52\pm2.2622\frac6{\sqrt{10}}
-\approx(47.7079,56.2921).
+\bar x\pm t_{0.975,4}\frac{s}{\sqrt n}=2\pm2.776\cdot0.949=2\pm2.63 .
 $$
 
-The interval contains 50, agreeing with the two-sided test at the 5% level. Replacing 2.2622 by 1.96 would give a narrower interval and discard the exact small-sample allowance for estimating $\sigma$. The standard deviation six describes individual measurements; $6/\sqrt{10}$ describes uncertainty in their mean.
+With tyres that make no difference, a mean at least this far from zero comes up in about one of ten such experiments. The interval contains zero, but also a saving of 4.6 metres. So the five cars do *not* show that the tyres are equally good. They show that five cars are too few. The normal curve would have given 0.14 to 3.86 and a false confidence. What a test decides and how to read an interval is explained in the notes on [hypothesis testing](https://github.com/djeada/Statistics-Notes/blob/main/notes/hypothesis_testing_and_confidence_intervals/hypothesis_testing.md) and [confidence intervals](https://github.com/djeada/Statistics-Notes/blob/main/notes/hypothesis_testing_and_confidence_intervals/confidence_intervals.md).
 
-Under repeated samples from the stated model, the interval procedure covers the fixed population mean 95% of the time. This is an assertion about the procedure's random endpoints, not that the realized data determine a probability distribution for the fixed mean without additional modeling.
-
-## Probability Density Function (PDF)
-
-The PDF of a t-distribution is given by:
-
-$$f(x) = \frac{\Gamma\left(\frac{\nu + 1}{2}\right)}{\sqrt{\nu \pi} \, \Gamma\left(\frac{\nu}{2}\right)} \left(1 + \frac{x^2}{\nu}\right)^{-\frac{\nu + 1}{2}}$$
-
-where $\Gamma(\cdot)$ is the gamma function.
-
-![Figure for Probability Density Function (PDF)](https://github.com/user-attachments/assets/80382e02-30b2-4477-af09-e87d360a02e6)
-
-### The Density Is a Mixture over Denominator Uncertainty
-
-Conditional on $V=v$ in the defining ratio $T=Z/\sqrt{V/\nu}$, T is normal with variance $\nu/v$. Its conditional density is $\sqrt{v/\nu}\,\phi(t\sqrt{v/\nu})$. Averaging over the chi-square density gives
+Note what we did with the data. The cars differ a lot among themselves, with braking distances from 38 to 57 metres on the old tyres. By using the differences within each car, we removed this variation. The variance of a difference is
 
 $$
-f_T(t)=\int_0^\infty
-\sqrt{\frac v\nu}\,
-\phi\left(t\sqrt{\frac v\nu}\right)
-\frac{v^{\nu/2-1}e^{-v/2}}{2^{\nu/2}\Gamma(\nu/2)}\,dv.
+\mathrm{Var}(X-Y)=\mathrm{Var}(X)+\mathrm{Var}(Y)-2\thinspace\mathrm{Cov}(X,Y)=60.5+47-2\cdot51.5=4.5 .
 $$
 
-Combining the powers of v leaves $v^{(\nu+1)/2-1}$, and the exponential becomes $e^{-v(1+t^2/\nu)/2}$. Evaluating this gamma integral gives the displayed t density. Thus the heavier tails arise by averaging normals with a random scale, rather than by arbitrarily altering the normal density.
+Had we treated the ten distances as two separate groups of five, the standard error would have been $\sqrt{60.5/5+47/5}=4.64$ metres instead of 0.95, and the 2 metres would have been invisible. Pairing has to be planned before the experiment. It cannot be introduced afterwards because it gives a nicer result.
 
-When the denominator is unusually small, large absolute ratios become more likely. For example, the positive critical values for central 95% intervals are:
+## The next car is another question
 
-| Degrees of freedom | 1 | 5 | 10 | 30 | Normal limit |
-|---|---:|---:|---:|---:|---:|
-| 97.5% quantile | 12.7062 | 2.5706 | 2.2281 | 2.0423 | 1.9600 |
-
-The reduction is gradual and depends on the tail probability being used. A t variable is centered and scaled by its construction, but it does not have variance one: for $\nu>2$, its variance is $\nu/(\nu-2)$. A location-scale model $a+bT$ therefore has variance $b^2\nu/(\nu-2)$, not simply $b^2$. The [NIST t-distribution reference](https://www.itl.nist.gov/div898/handbook/eda/section3/eda3664.htm) describes its density and changing tail shape.
-
-## Cumulative Distribution Function (CDF)
-
-The CDF of a t-distribution can be expressed in terms of the regularized incomplete beta function $I_x(a,b)$. For $t\ne0$,
+The interval above is about the *mean* saving. What may the owner of one more car expect? The next difference deviates from $\mu$ by its own scatter $\sigma^2$, and $\bar X$ by $\sigma^2/n$. The difference between the two has the variance $\sigma^2(1+1/n)$, and again $S$ replaces $\sigma$:
 
 $$
-F(t)=1-\tfrac12 I_{\frac{\nu}{t^2+\nu}}\!\left(\tfrac{\nu}{2},\tfrac12\right)\quad (t>0),
+2\pm2.776\cdot2.12\cdot\sqrt{1+\tfrac15}=2\pm6.45 .
 $$
 
-and $F(-t)=1-F(t)$ by symmetry.
+From 4.5 metres worse to 8.5 metres better, everything is possible. This *prediction interval* does not shrink to zero with more data, because cars differ.
 
-At $t=0$, symmetry gives $F(0)=1/2$. Negative quantiles are obtained by reflecting positive quantiles. The density's symmetry does not guarantee existence of a mean: when $\nu\leq1$, the positive and negative tail integrals fail to be absolutely integrable, so cancellation cannot define an ordinary expectation.
+## Two separate groups
 
-![Figure for Cumulative Distribution Function (CDF)](https://github.com/user-attachments/assets/f4cca998-c7fe-43e2-874b-854264a76725)
-
-## Expected Value and Variance
-
-The expected value (mean) of a t-distribution is equal to 0 for $\nu > 1$:
-
-$$E[X] = 0$$
-
-The variance of a t-distribution is given by:
-
-$$\text{Var}(X) = \begin{cases}
-  \frac{\nu}{\nu - 2}, & \text{if}\ \nu > 2 \\
-  \infty, & \text{if}\ 1 < \nu \le 2 \\
-  \text{undefined}, & \text{if}\ \nu \le 1
-\end{cases}
-$$
-
-## Moments
-
-The moment generating function of a t-distribution does not exist in a neighborhood of zero because of its heavy tails. Moments that do exist can be computed from the density.
-
-* **First Moment (Mean):**
-
-$$E[X] = 0, \text{ for } \nu > 1$$
-
-* **Second Raw Moment:**
-
-$$E[X^2] = \frac{\nu}{\nu - 2}, \text{ for } \nu > 2$$
-
-Because the mean is zero, the second raw moment equals the variance whenever $\nu > 2$.
-
-### Which Moments Exist?
-
-For large absolute t, the density is proportional to $|t|^{-(\nu+1)}$. Multiplying it by $|t|^r$ gives a tail integral behaving like $\int^\infty t^{r-\nu-1}\,dt$, which is finite precisely when $r<\nu$. For $0\leq r<\nu$,
+Often no pairing is possible. In an invented study, 20 people on diet A have a mean blood pressure of 120 with $s_1=8$, and 25 others on diet B have 130 with $s_2=10$. The difference of $-10$ has the estimated standard error
 
 $$
-E[|T|^r]
-=\nu^{r/2}
-\frac{\Gamma((r+1)/2)\Gamma((\nu-r)/2)}
-{\sqrt\pi\,\Gamma(\nu/2)}.
+\sqrt{\frac{s_1^2}{n_1}+\frac{s_2^2}{n_2}}=\sqrt{\frac{64}{20}+\frac{100}{25}}=\sqrt{3.2+4.0}=2.68,\qquad t=\frac{-10}{2.68}=-3.73 .
 $$
 
-Consequently a finite mean requires $\nu>1$, and a finite second moment requires $\nu>2$. Symmetry makes an existing odd moment zero, but cannot make a divergent moment exist. At $\nu=1$ the law is Cauchy: zero is its median and symmetry center, while its ordinary expectation is undefined.
-
-The MGF fails for any nonzero argument because exponential weighting outgrows the polynomial tail on one side. This contrasts with the chi-square distribution, whose exponential tail gives a finite MGF for arguments below $1/2$. A finite variance alone never guarantees existence of an MGF around zero.
-
-## Pooled and Welch Two-Sample Statistics Have Different Constructions
-
-For two independent normal samples with a common population variance, their residual sums of squares add. The pooled estimate is
+Which t distribution belongs to it? Strictly speaking none, because a sum of two differently weighted chi-square variables is not a chi-square variable. *Welch's approximation* chooses the degrees of freedom so that at least the uncertainty of the variance estimate is right. An estimate of a variance $v$ that is based on $\nu$ degrees of freedom has the variance $2v^2/\nu$. For independent groups these variances add, so with $A=s_1^2/n_1$ and $B=s_2^2/n_2$ we require
 
 $$
-S_p^2=
-\frac{(n_1-1)S_1^2+(n_2-1)S_2^2}{n_1+n_2-2}.
+\frac{2(A+B)^2}{\nu}=\frac{2A^2}{n_1-1}+\frac{2B^2}{n_2-1} .
 $$
 
-Its numerator divided by the common $\sigma^2$ is chi-square with $n_1+n_2-2$ degrees of freedom, independent of the difference of sample means. Therefore
+Solved for $\nu$,
 
 $$
-\frac{(\bar X_1-\bar X_2)-\Delta_0}
-{S_p\sqrt{1/n_1+1/n_2}}
-\sim t(n_1+n_2-2)
+\nu=\frac{(A+B)^2}{\frac{A^2}{n_1-1}+\frac{B^2}{n_2-1}}=\frac{7.2^2}{\frac{3.2^2}{19}+\frac{4^2}{24}}=43.0 .
 $$
 
-under the null difference $\Delta_0$. This is an exact pooled-variance result under the specified normal, independent, equal-variance model.
+It is usually not a whole number, and the t density does not mind. Here the two-sided p-value is 0.0006 and the 95% interval $-10\pm2.017\cdot2.68$, from $-15.4$ to $-4.6$. The groups differ. Whether the diet is the reason depends on how people were assigned to it.
 
-Welch's statistic instead estimates the variance of the difference by $A+B$, with $A=S_1^2/n_1$ and $B=S_2^2/n_2$. It does not impose equal population variances. A weighted sum of the two variance estimates is generally not one exactly scaled chi-square variable.
-
-The Welch–Satterthwaite approximation matches its first two moments to a scaled chi-square. A scaled chi-square variance estimate with mean v and degrees of freedom $\nu$ has variance $2v^2/\nu$. For independent normal sample variances, the corresponding component variances are $2(\sigma_i^2/n_i)^2/(n_i-1)$. Replacing the unknown components by A and B yields
+If one is willing to assume that both groups have the *same* variance, the squared deviations of both can be put together:
 
 $$
-\nu_{\mathrm W}
-\approx\frac{(A+B)^2}{A^2/(n_1-1)+B^2/(n_2-1)}.
+s_p^2=\frac{(n_1-1)s_1^2+(n_2-1)s_2^2}{n_1+n_2-2},\qquad T=\frac{\bar X_1-\bar X_2}{S_p\sqrt{1/n_1+1/n_2}}\sim t(n_1+n_2-2)\quad\text{if }\mu_1=\mu_2 .
 $$
 
-This explains both the formula and why its degrees of freedom need not be integers. The normality of the numerator and its independence from the sample variances do not make the moment-matched denominator exact. For nonnormal populations, an additional approximation is involved.
+This is exact for normal data, but wrong if the variances differ and the group sizes too. Welch's version costs almost nothing when the variances are equal, so it is the better habit.
 
-## Example: Analyzing the Effect of Diet on Blood Pressure
+## When the data are not normal
 
-A researcher investigates whether two diets lead to different average systolic blood pressure. The following data is collected from a random sample:
+The derivation used normal data twice, for the chi-square distribution of $S^2$ and for its independence of $\bar X$. In skewed data the independence breaks. Samples without a large value have a mean that is too small *and* a standard deviation that is too small, and both errors push $T$ in the same direction.
 
-- Diet A: Sample size (n1) = 20, Mean (mean1) = 120, Standard Deviation (s1) = 8
-- Diet B: Sample size (n2) = 25, Mean (mean2) = 130, Standard Deviation (s2) = 10
+![Share of intervals that contain the mean: 95% for normal data with the t quantile, from 70% rising to 95% with 1.96, and between 88% and 94% for exponential data with the t quantile](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/sampling_and_sampling_distributions/student_t_distribution_coverage.svg)
 
-To compare the means, a two-sample t-test is employed.
+For exponential data the simulated coverage (20,000 samples per point) is 88% for five values, 93% for 30 and 94% for 100. In contrast to intervals for a variance, it does get better with more data, because the central limit theorem takes care of the mean. Symmetric data with moderately heavy tails do little harm. A single gross outlier does: it inflates $s$, and the interval becomes so wide that it says nothing.
 
-I. Calculation of the T-statistic:
+With five differences there is no way to check normality. Then the assumption has to come from experience with similar measurements.
 
-The t-statistic is calculated using the formula for Welch's two-sample t-test:
+## Relation to chi-square and F
 
-$$ t = \frac{(\text{mean1} - \text{mean2})}{\sqrt{(\text{s1}^2/\text{n1}) + (\text{s2}^2/\text{n2})}} $$
-
-For the given data:
-
-$$ t = \frac{(120 - 130)}{\sqrt{(8^2/20) + (10^2/25)}} \approx -3.73 $$
-
-This value measures the mean difference in units of its estimated standard error. Using the Welch approximation with about 43 degrees of freedom gives a two-sided p-value about $0.0006$. Under the independent-sample model, these data provide strong evidence of a difference in the population group means.
-
-II. Estimation of Degrees of Freedom:
-
-The degrees of freedom can be estimated using the Welch-Satterthwaite equation:
-
-$$ df \approx \frac{((\text{s1}^2/\text{n1}) + (\text{s2}^2/\text{n2}))^2}{(\text{s1}^4/(\text{n1}^2(\text{n1}-1)) + \text{s2}^4/(\text{n2}^2(\text{n2}-1)))} \approx 43.0 $$
-
-These degrees of freedom are used to determine the reference t-distribution for the hypothesis test.
-
-Here the estimated standard error is $\sqrt{64/20+100/25}=\sqrt{7.2}\approx2.683$, so the estimated difference is $-10$ mmHg, about $3.727$ standard errors below zero. Welch's degrees of freedom are approximately $43.00$, giving a two-sided p-value near $0.00056$. A corresponding 95% confidence interval for the mean difference is approximately $-10\pm2.017(2.683)$, or $(-15.41,-4.59)$ mmHg.
-
-Welch's reference distribution is an approximation even for two independent normal samples with unequal variances; the exact one-sample construction above should not be transferred to it without qualification. Interpretation also requires independent sampling within and between groups. The difference is evidence of an association with diet group; attributing it to a causal diet effect additionally requires an appropriate assignment design or assumptions.
-
-## Paired Measurements Use the Distribution of Differences
-
-When measurements come in meaningful pairs, analyze the pair differences $D_i=X_i-Y_i$ rather than treating both columns as independent samples. Independent pairs with normal differences give
+The t distribution has a chi-square variable in its denominator. Its square is
 
 $$
-\frac{\bar D-\Delta_0}{S_D/\sqrt n}\sim t(n-1).
+T^2=\frac{Z^2/1}{V/\nu},
 $$
 
-Independence is required across pairs. Dependence within a pair is incorporated through $\mathrm{Var}(D_i)=\mathrm{Var}(X_i)+\mathrm{Var}(Y_i)-2\mathrm{Cov}(X_i,Y_i)$. Positive within-pair covariance can reduce the variability of differences, which is one reason matching or repeated measurements can improve precision.
+a chi-square variable with one degree of freedom over another one, each divided by its degrees of freedom. That is the definition of the [F distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/f_distribution.md) with 1 and $\nu$ degrees of freedom. For the tyres, $t^2=4.44$ gives the same p-value 0.103 in $F(1,4)$. The same t appears in [regression](https://github.com/djeada/Statistics-Notes/blob/main/notes/regression/simple_linear_regression.md), where a slope is divided by its estimated standard error. There $\nu$ is the number of observations minus the number of fitted coefficients.
 
-For differences $2,1,3,0,4$, the mean is two and the squared deviations from that mean sum to ten. Thus $S_D^2=10/4=2.5$, the estimated standard error is $\sqrt{2.5/5}=1/\sqrt2$, and the null-zero statistic is about 2.8284. With four degrees of freedom, the two-sided p-value is about 0.0474. The 95% interval is
+## Questions
 
-$$
-2\pm2.7764\frac1{\sqrt2}
-\approx(0.0368,3.9632).
-$$
+**1.** Under what circumstances would 0.035, the value from the normal curve, have been the right probability?
 
-This is a calculation for a hypothetical paired normal model. Five differences provide limited evidence about that model's distributional assumptions. Pairing is a feature of the design, not a way to increase a statistic after inspecting the result.
+<details>
+<summary>Answer</summary>
 
-## A Mean Interval and an Individual Prediction Interval Differ
+If $\sigma=2.12$ had been *known*, for example from hundreds of earlier tests with the same procedure. Then nothing in the denominator varies. In our experiment 2.12 comes from the same five cars, and it might just as well have come out as 1 or 3.
 
-For an independent future observation from the same normal population, $X_{\mathrm{new}}-\bar X$ has variance $\sigma^2(1+1/n)$ and is independent of $S^2$. Therefore a 95% prediction interval for that future reading is
+</details>
 
-$$
-\bar X\pm t_{.975,n-1}S\sqrt{1+\frac1n}.
-$$
+**2.** The experiment is repeated with ten cars. Suppose the mean is again 2 and $s$ again 2.12. What becomes of $t$, and why does the evidence grow for two reasons?
 
-The confidence interval for $\mu$ instead uses $S/\sqrt n$. The prediction interval is wider by a factor $\sqrt{n+1}$ for the same observed S and t quantile. Even as the mean becomes well determined, the future individual's own variation remains. Choosing a reference distribution correctly does not remove the need to specify what quantity the interval concerns.
+<details>
+<summary>Answer</summary>
 
-## Applications
+The estimated standard error falls to $2.12/\sqrt{10}=0.67$, so $t=2.98$. At the same time the yardstick is more reliable, with 9 degrees of freedom instead of 4. The two-sided p-value is 0.015, and the 95% interval is $2\pm2.262\cdot0.67=2\pm1.52$. With 4 degrees of freedom the same $t=2.98$ would have given 0.041.
 
-Student's t-distributions are widely used in hypothesis testing (such as the one-sample t-test, two-sample t-test, and paired t-test), confidence interval estimation for population means, and regression analysis when standard errors are estimated from data.
+</details>
+
+**3.** "With $n=30$ one can use the normal distribution." Check this for a test at the level 0.001, whose normal limit is 3.29.
+
+<details>
+<summary>Answer</summary>
+
+For $t(29)$ the probability beyond $\pm3.29$ is 0.0026, more than two and a half times the promised 0.001. The two distributions agree in the middle long before they agree in the tails. How good the approximation is depends on how far out one looks, not on $n$ alone.
+
+</details>
+
+**4.** Two people measure the same length twice each. Anna gets 10.1 and 10.3, Ben 10.19 and 10.21. Both have the mean 10.20. Give the 95% intervals. Would you believe that Ben is ten times as precise?
+
+<details>
+<summary>Answer</summary>
+
+For two values $s=|x_1-x_2|/\sqrt2$, so $s/\sqrt2$ is half their distance: 0.1 for Anna and 0.01 for Ben. With $t_{0.975,1}=12.71$ the intervals are $10.20\pm1.27$ and $10.20\pm0.13$. Both rest on a single degree of freedom. Two readings of a person like Anna lie as close together as Ben's now and then by luck alone, so this is hardly evidence of greater precision. The quantile 12.71 is so large in order to cover such cases.
+
+</details>
+
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/sampling_and_sampling_distributions/student_t_distribution.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/sampling_and_sampling_distributions/student_t_distribution.ipynb).

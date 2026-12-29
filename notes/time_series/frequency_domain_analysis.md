@@ -1,276 +1,193 @@
 # Frequency-Domain Analysis
 
-A time plot tells us when values rise and fall. Frequency-domain analysis asks which oscillation rates contribute to those movements. A repeating annual pattern in monthly data appears near $1/12$ cycles per month; shorter and longer patterns appear at different frequencies. This view can separate overlapping cycles that are difficult to distinguish by eye in the original record.
+The number of dark spots on the sun has been recorded for more than three hundred years. It rises and falls. How long is one cycle? One could count the peaks by eye, but the peaks are uneven, and in many series they are hidden in noise or in each other.
 
-The **DFT** expresses the observed finite sequence in Fourier components. The **periodogram** uses their squared magnitudes to describe observed frequency content. A population spectral density, when it exists, describes the corresponding second-order structure of a stationary process. These are related objects, but an observed periodogram peak is an estimate, not a direct observation of a population cycle.
+The idea of this note is to turn the question round. Instead of looking for peaks, try waves of every length on the data and ask how much each of them explains. A plot of the answers is called the *periodogram*. It is nothing more than a large regression, cut into independent pieces. We first calculate one by hand, then look at the sun, and then at three ways in which such a plot deceives: too much noise, a record that ends at the wrong moment, and measurements that are too far apart.
 
-Three scales matter from the start: the sampling interval, the record length, and the period of interest. Sampling limits which frequencies can be distinguished; record length affects Fourier spacing and the number of cycles observed. Trend and finite-record boundaries also redistribute spectral power. Translate frequencies back into physical periods and examine those sampling effects before assigning a substantive meaning to a peak.
+## A regression on waves
 
-## Worked calculation: frequency, period, and resolution
+These are the sales of a garden centre in eight quarters, in thousands (made-up numbers):
 
-For a seasonal signal that repeats every 12 observations,
+```text
+5  9  6  2  7  8  3  0
+```
 
-$$
-f=\frac{1}{12}\approx0.08333
-\quad\text{cycles per observation}.
-$$
-
-With $N=240$ observations, the Fourier frequency spacing is
+A wave that repeats after $P$ quarters has the *period* $P$ and the *frequency* $f=1/P$, the number of cycles per quarter. To let it start anywhere, use a cosine and a sine together:
 
 $$
-\Delta f=\frac{1}{N}=0.004167,
+x_t=\bar x+a\cos(2\pi ft)+b\sin(2\pi ft)+e_t,\qquad t=0,1,\ldots,n-1 .
 $$
 
-so the period-12 component lies exactly at Fourier bin
+The size of the wave is $\sqrt{a^2+b^2}$. For a given $f$ this is an ordinary regression with two predictors.
+
+It becomes very simple for the frequencies $f=k/n$, which make exactly $k$ full cycles in the record. For these *Fourier frequencies* the columns are uncorrelated with each other, and the squares of each column add up to $n/2$. So every coefficient can be calculated by itself:
 
 $$
-k=Nf=\frac{240}{12}=20.
+a=\frac2n\sum_t(x_t-\bar x)\cos(2\pi ft),\qquad b=\frac2n\sum_t(x_t-\bar x)\sin(2\pi ft),
 $$
 
-The Nyquist frequency is $0.5$ cycles per observation. Frequencies above that limit cannot be distinguished from lower-frequency aliases at this sampling rate.
+and the wave explains the sum of squares $\frac n2(a^2+b^2)$, no matter which other waves are in the model.
 
-At bin 20 of a 240-observation monthly record, the frequency is $20/240=1/12$ cycles per month, or one cycle every 12 months. The period and frequency are reciprocals, so calling the peak “frequency 12” reverses the interpretation. Because 240 contains exactly twenty 12-month cycles, this component aligns with a Fourier bin in the ideal noiseless example.
-
-![A period-12 signal and its periodogram](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/student/19_frequency_periodogram.png)
-
-The figure connects the repeated pattern in the time domain to a concentrated peak in the frequency domain. The horizontal location of the peak gives the cycle frequency, while its inverse gives the period in observations.
-
-## Relating lags, frequencies, and periods
-
-Time-domain methods describe dependence through lags. Frequency-domain methods describe how variation is distributed across cycles of different frequencies. These are complementary views of the same second-order structure for a stationary process.
-
-A sinusoidal component can be written as
+Try the yearly cycle, $f=2/8=1/4$. The mean is 5, and the deviations are $0,4,1,-3,2,3,-2,-5$. The cosine takes the values $1,0,-1,0$ and again, the sine $0,1,0,-1$ and again:
 
 $$
-x_t=A\cos(2\pi ft+\phi),
+a=\frac28(0-1+2+2)=0.75,\qquad b=\frac28(4+3+3+5)=3.75 .
 $$
 
-with period
+The sum of squares is $4\cdot(0.75^2+3.75^2)=58.5$. The deviations have the total 68, so one wave explains 86% of all variation.
+
+![Left: eight quarterly sales with a wave of period four. Right: the sum of squares 68 divided among one to four cycles: 8.4, 58.5, 0.6 and 0.5](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/frequency_domain_analysis_sales.svg)
+
+The right panel repeats this for one, three and four cycles in the eight quarters. (For $k=n/2$ the sine is zero everywhere. Only $a=\frac1n\sum(x_t-\bar x)\cos(\pi t)$ remains, and it explains $na^2$.) The four parts add up to 68. Nothing is left over, because eight numbers have been rewritten as one mean and seven wave coefficients. This is an [analysis of variance](https://github.com/djeada/Statistics-Notes/blob/main/notes/regression/analysis_of_variance.md) by frequency.
+
+## The periodogram
+
+Instead of the sum of squares one plots half of it,
 
 $$
-P=\frac{1}{f}.
+I(f)=\frac1n\Bigl[\Bigl(\sum_t(x_t-\bar x)\cos(2\pi ft)\Bigr)^2+\Bigl(\sum_t(x_t-\bar x)\sin(2\pi ft)\Bigr)^2\Bigr] .
 $$
 
-A frequency of $1/12$ cycles per month therefore corresponds to a 12-month cycle.
+For the yearly cycle that is $(3^2+15^2)/8=29.25$. A cosine and a sine fit together into one complex number, $e^{-i\theta}=\cos\theta-i\sin\theta$. So $I(f)$ is also $\frac1n$ times the squared absolute value of $\sum_t(x_t-\bar x)e^{-2\pi ift}$, the *discrete Fourier transform*. The *fast Fourier transform* calculates it for all $k$ at once:
 
-## Fourier Transform and Periodogram
+```python
+import numpy as np
 
-For observations $x_0,\ldots,x_{N-1}$, the discrete Fourier transform is
+sales = np.array([5, 9, 6, 2, 7, 8, 3, 0])
+transform = np.fft.rfft(sales - sales.mean())
+print(np.round(np.abs(transform) ** 2 / 8, 2))
+```
 
-$$
-X_k=\sum_{t=0}^{N-1}x_te^{-i2\pi kt/N}.
-$$
+```text
+[ 0.    4.19 29.25  0.31  0.5 ]
+```
 
-A **periodogram** summarizes the squared magnitude of these Fourier components across frequency. When the autocovariances are absolutely summable, their Fourier transform gives a spectral density, and the inverse transform recovers the autocovariances. The ACF and spectrum then encode the same second-order information in different coordinates. More general weakly stationary processes have a spectral measure, which need not have an ordinary density.
+The first value belongs to $k=0$, where the mean has been removed. Programs scale the periodogram differently, by factors like 2 or $2\pi$, and some count the negative frequencies separately. Compare positions of peaks between programs, not heights.
 
-One common periodogram scaling is proportional to
-
-$$
-I(f_k)=\frac{1}{N}|X_k|^2.
-$$
-
-A two-sided spectrum represents both positive and negative frequencies. For real data these are paired, so a one-sided convention commonly doubles interior positive-frequency contributions while treating zero and Nyquist separately. Density scaling also accounts for sampling units. Check those conventions before comparing peak heights or integrating a spectrum to recover variance; matching peak locations alone does not establish matching normalization.
-
-![Periodogram](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/state_space_frequency/05_periodogram.png)
-
-The periodogram figure shows how dominant cycle lengths appear as peaks. Because a raw periodogram is noisy, interpretation should focus on stable structure rather than treating every local maximum as a distinct physical cycle.
-
-## Nyquist Frequency and Aliasing
-
-With one observation per sampling interval, the highest uniquely distinguishable frequency is the Nyquist frequency,
+There is a second way to the same numbers. Multiply out the squares, and pairs of observations at the distance $h$ appear, the same ones as in the [autocovariance](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autocovariance_function.md) $\hat\gamma(h)$. The result is
 
 $$
-f_N=\frac{1}{2}
+I(f)=\hat\gamma(0)+2\sum_{h=1}^{n-1}\hat\gamma(h)\cos(2\pi fh) .
 $$
 
-cycle per interval. A higher-frequency signal can produce exactly the same sampled values as a lower-frequency signal, a phenomenon called **aliasing**.
+For the sales and $f=1/4$ the cosine vanishes at odd lags. The sums of products at the lags 0, 2, 4 and 6 are 68, $-38$, 25 and $-20$, and $\frac18[68+2(38+25+20)]=29.25$. So the periodogram contains the same information as the autocorrelation function, only sorted by cycles instead of by distances.
 
-![Aliasing](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/state_space_frequency/07_aliasing.png)
+## The cycle of the sun
 
-The figure demonstrates why the sampling rate must be known before assigning a physical interpretation to a spectral peak. Once a frequency has aliased into the observed band, the sampled data alone cannot recover the original higher frequency.
+The yearly sunspot numbers from 1700 to 2008 are part of statsmodels. There are 309 values, hence 154 frequencies $k/309$.
 
-## Spectral Leakage
+![Left: raw periodogram of the sunspots with peaks at 11.0, 10.0 and 103 years. Right: the mean of seven neighbours shows one broad hump between 9 and 13 years, and the spectrum of an AR(2) model has a similar but lower hump](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/frequency_domain_analysis_sunspots.svg)
 
-The DFT represents the finite record through frequencies compatible with that record's length. A sinusoid between those grid frequencies cannot be represented by a single bin. Equivalently, truncating the sinusoid at the observation boundaries spreads its contribution across nearby frequencies. This **spectral leakage** can create apparent neighboring peaks even when the underlying signal contains only one oscillation.
+The highest peak is at $k=28$, a period of $309/28=11.0$ years. This one wave explains 27% of the variance. The periods between 9 and 12.5 years together explain 59%. The cycle of the sun takes about eleven years.
 
-A taper reduces the influence of the record's abrupt endpoints. It suppresses distant side lobes but broadens the central response, making closely spaced components harder to separate. Choose a window according to that tradeoff and report it when comparing spectra. A cleaner-looking plot is not automatically a more precise estimate of every frequency.
+But the picture shows more, and here the difficulties begin. There is a second high peak at $309/31=10.0$ years and one at 103 years. Does the sun have three cycles?
 
-![Spectral leakage and windowing](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/state_space_frequency/06_spectral_leakage_windowing.png)
+## Noise that does not go away
 
-The figure shows the same underlying frequency under different window treatments. The narrower peak from a rectangular window can have stronger side lobes, while a taper suppresses those side lobes but spreads energy across a wider main peak.
+What does the periodogram of pure white noise look like? Its true spectrum is flat, since no frequency is preferred. The coefficients $a$ and $b$ are weighted sums of independent values, so they are approximately normal and independent, each with the variance $2\sigma_w^2/n$. Then $I=\frac n4(a^2+b^2)$ is $\sigma_w^2/2$ times a [chi-square](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/chi_square_distribution.md) variable with 2 degrees of freedom. Its mean is $\sigma_w^2$, as it should be. Its standard deviation is also $\sigma_w^2$, and $n$ has disappeared from the formula.
 
-A trend varies slowly and places substantial power near zero frequency. If the question concerns oscillations around that trend, model and remove the trend before examining the remainder. First differencing instead applies a known frequency-dependent filter: it suppresses low frequencies and changes the relative weighting elsewhere. The transformed spectrum therefore answers a changed question, not merely a tidier version of the original one.
+![Periodograms of white noise with 100 and with 1600 values are equally ragged around the true value 1; the average over 33 neighbours is much smoother](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/frequency_domain_analysis_noise.svg)
 
-For two stationary series, cross-spectral methods examine shared variation by frequency. **Coherence** is a frequency-specific measure of linear association, but high coherence does not establish direction or causality.
+This is unlike almost everything else in statistics. More data do not make the plot more precise. They make it finer: 1600 values give 800 frequencies instead of 50, and each of them is as uncertain as before, because it still rests on just two coefficients.
 
-![Frequency relationship](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/state_space_frequency/08_frequency_relationship.png)
+A ragged plot always has a highest peak. Among 154 frequencies of pure noise the largest value is on average 5.6 times the mean (simulated, and the theory for exponential variables gives $1+\frac12+\cdots+\frac1{154}=5.6$). So a peak of five times the mean proves nothing. The 11-year peak has 41 times the mean and is beyond doubt. The one at 103 years has 13 times the mean, but the comparison with a *flat* spectrum is not fair to it. Series with slow, irregular changes have large values at low frequencies without any cycle. And 309 years contain only three such cycles. That is no basis for a law of nature.
 
-The frequency-relationship figure illustrates how two series can share a strong cycle even when their time-domain relationship is difficult to see directly.
+The cure for the noise is averaging. Take the mean of $m$ neighbouring values, and the standard deviation falls to $1/\sqrt m$ of the mean. For $m=7$ the average rests on 14 squared coefficients, and the 95% limits for the true value are 0.54 and 2.49 times the estimate. Alternatively, cut the series into pieces and average their periodograms (*Welch's method*). Either way we pay with resolution. Peaks closer together than the smoothing window become one.
 
-A practical workflow is to establish the sampling interval, inspect trend and stationarity, compute a periodogram or smoothed spectrum, translate peaks into periods, and interpret them with aliasing, leakage, and multiple-search concerns in mind.
+In the right panel of the sunspot figure the peaks at 11.0 and 10.0 years have merged into one broad hump. Is this a loss? A cycle like a clock would give one sharp line. Between the 28 maxima that we can pick out from 1705 to 2001 there are on average 11.0 years, but the single distances vary from 8 to 15. A cycle that sometimes hurries and sometimes takes its time spreads over several frequencies, and the two peaks are parts of the same irregular cycle.
 
-## Sampling units, spectral resolution, and shared oscillations
+## What is being estimated
 
-Frequency analysis answers a different question from lag-based analysis:
-
-> At which cycle lengths is the series variable, and are those cycle lengths shared by another series?
-
-The answer depends on the sampling rate, record length, trend treatment, windowing, and the stationarity assumptions behind the spectrum.
-
-### From period to frequency
-
-If a pattern repeats every $P$ sampling intervals, its frequency is
+For a [stationary](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/stationarity.md) series whose autocovariances fade fast enough, put the true values into the formula above. The result is the *spectral density*
 
 $$
-f=\frac{1}{P}.
+S(f)=\gamma(0)+2\sum_{h=1}^{\infty}\gamma(h)\cos(2\pi fh) .
 $$
 
-For a 12-month cycle,
+Its area over all frequencies from $-\frac12$ to $\frac12$ is $\gamma(0)$, the variance. So it tells how the variance is distributed over fast and slow movements. The smoothed periodogram is an estimate of it.
+
+Filters are easy to understand in this language. If a wave of frequency $f$ is sent through $y_t=x_t-cx_{t-1}$, the result is a wave of the same frequency, multiplied by $1-ce^{-2\pi if}$. The spectrum is multiplied by the squared absolute value of this factor. For differences, $c=1$, that is $4\sin^2(\pi f)$. It is 0.004 for a period of 100 years, 0.32 for 11 years and 4 for 2 years. Differencing removes a trend and at the same time amplifies the fastest noise a thousandfold compared with slow movements.
+
+The same rule read backwards gives the spectrum of an [autoregressive model](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autoregressive_models.md). An AR(2) model is a filter that turns the series into white noise, so
 
 $$
-f=\frac{1}{12}=0.08333
-\quad\text{cycles per month}.
+S(f)=\frac{\sigma_w^2}{|1-\phi_1e^{-2\pi if}-\phi_2e^{-4\pi if}|^2} .
 $$
 
-With observations every 15 minutes, a frequency of $1/12$ cycles per observation has a period of 12 observation intervals, or 3 hours. Expressed in physical units it is $1/3$ cycles per hour. Write down the sampling interval before comparing spectra from different datasets; the same numerical bin frequency can refer to entirely different physical cycle lengths.
+For the sunspots $\hat\phi_1=1.39$ and $\hat\phi_2=-0.69$, and this curve has its maximum at a period of 11.4 years. It is drawn in the figure. No clock is built into this model. It is a system that likes to swing with a certain period and is pushed by random shocks, like a swing in gusty wind.
 
-The Nyquist frequency is half the sampling rate. With one observation per unit interval it is $0.5$ cycles per observation. A signal at $0.65$ cycles per observation is therefore observed as an alias at $|0.65-1|=0.35$ cycles per observation.
+The difference matters for forecasts. The next figure fits the best wave to the first 100 years. It has a period of 10.4 years and explains 41% of the variance there.
 
-### DFT and frequency resolution
+![A wave with period 10.4 years fits the sunspots from 1700 to 1799 well; continued after 1800 it soon has peaks where the sunspots have valleys](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/frequency_domain_analysis_drift.svg)
 
-For $N$ observations, the nonnegative Fourier frequencies are
+Continued into the next fifty years, it has a correlation of $-0.56$ with the truth. It predicts peaks for the valleys. A peak in the periodogram says that there is a typical cycle length. It does not promise that the cycle keeps time. For yearly seasons, which follow the calendar, waves can be continued. For cycles of the sun or of business they cannot.
 
-$$
-f_k=\frac{k}{N},
-\qquad
-k=0,\ldots,\left\lfloor\frac{N}{2}\right\rfloor.
-$$
+## Leakage: when the record ends in mid-cycle
 
-The Fourier-bin spacing is $1/N$ for a unit sampling interval. This spacing is a property of the grid; the ability to distinguish nearby physical frequencies also depends on the observation window and signal strength. With $N=240$,
+The columns of the regression are uncorrelated only for whole numbers of cycles. The true wave does not care how long we measured. Take a perfect wave without noise in 100 values. If it makes exactly 10 cycles, all of its power is in one bar. If it makes 10.5, the power is spread over the whole axis. This is called *leakage*.
 
-$$
-\Delta f=\frac{1}{240}=0.004167.
-$$
+![A wave with 10 cycles gives one bar, one with 10.5 cycles gives two bars of less than half the height and small ones everywhere. On a logarithmic scale tapering reduces the distant values by several powers of ten](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/frequency_domain_analysis_leakage.svg)
 
-A period-12 component has $f=1/12$ and lies at
+The two nearest bars reach 10.6 and 9.7 instead of 25. Six percent of the power lies more than three bars away. That may sound harmless. But next to a strong cycle a weak one can drown in it. And a trend is, for this method, the visible part of an extremely slow wave that is cut off in the middle, so its power leaks over all low frequencies. Remove a trend before you calculate a periodogram.
 
-$$
-k=Nf=240\left(\frac{1}{12}\right)=20.
-$$
+The reason for leakage is the jump. The method treats the record as if it repeated itself, and after 10.5 cycles the end does not fit the beginning. A *taper* (or window) multiplies the series by a bell-shaped curve that goes smoothly to zero at both ends. In the example the power more than three bars away falls from 6% to 0.06%. In exchange, each peak becomes wider, and two close frequencies are harder to separate. Adding zeros at the end of the record, which many programs offer, only draws the same curve with more points. It adds no information.
 
-A longer observed record makes the Fourier grid finer and can supply more complete cycles. Zero-padding the same record only interpolates its Fourier transform on a denser grid; it does not create additional observed cycles or the information of a longer record. Window broadening and noise also affect practical separation of nearby components, so bin spacing is not a complete measure of spectral resolution.
+## Aliasing: when measurements are too rare
 
-### Periodogram scaling
-
-Let $\tilde x_t=x_t-\bar x$. Its DFT is
+The fastest wave that can be seen has a period of two measurements, one up and one down. This is the *Nyquist frequency* $f=\frac12$ per measurement. What happens to a faster wave? It does not disappear. It pretends to be a slower one. For whole $t$
 
 $$
-X_k=\sum_{t=0}^{N-1}\tilde x_te^{-2\pi i kt/N}.
+\cos\bigl(2\pi(1-f)t\bigr)=\cos(2\pi t-2\pi ft)=\cos(2\pi ft),
 $$
 
-A common periodogram form is
+so the frequencies $f$ and $1-f$ give identical data, and so do $1+f$, $2-f$ and so on.
 
-$$
-I(f_k)=\frac{1}{N}|X_k|^2.
-$$
+The main tide of the sea has a period of 12.42 hours. Somebody measures the water level every day at noon. The tide makes $24/12.42=1.932$ cycles per day, and in the data it appears as $2-1.932=0.068$ cycles per day, a slow wave with a period of 14.8 days.
 
-The constant factor varies by convention, so check the normalization before comparing absolute spectral values across software or sampling rates.
+![A fast tide measured once a day: the 17 points lie exactly on a slow wave with a period of 14.8 days](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/frequency_domain_analysis_aliasing.svg)
 
-An individual raw periodogram ordinate is a noisy estimate, even with a long record. Smoothing neighboring frequencies or averaging segments reduces that variability while sacrificing some frequency resolution. A prominent peak can also come from a transient, leaked trend, or searching many frequencies. Examine whether the feature persists under reasonable estimation choices and whether its implied period is plausible in the original series.
+Nothing in the seventeen points reveals the mistake, and no later analysis of equally spaced values can repair it. One has to know that faster cycles exist, and measure more often. Measuring once a day at a *random* hour also works, as the notebook shows, because then no slow wave fits all the points. If only one value per day may be stored, store a daily mean instead of a snapshot, since averaging removes most of the fast wave before it can be folded down. [Lesson 6](https://github.com/djeada/Statistics-Notes/blob/main/course/06-time-aggregation-and-sampling-frequency/theory.md) of the course works with such data.
 
-### Trend and low-frequency power
+## Two series
 
-A deterministic trend changes slowly and therefore contributes strong low-frequency power. If the scientific question concerns cycles around a trend, write
+If two series are given, one can ask at which frequencies they move together. The *coherence* is the squared correlation of their waves at one frequency, between 0 and 1. It has a trap. In a raw periodogram each frequency has one wave per series, and a correlation calculated from a single pair is always 1. Only after averaging over neighbours or pieces does the coherence say anything. And high coherence at the yearly frequency is what any two things have that depend on the seasons. As with every correlation, it does not show which one moves the other.
 
-$$
-x_t=m_t+r_t
-$$
+## Questions
 
-and analyze the remainder $r_t$ after estimating an appropriate trend $m_t$.
+**1.** A series of 480 monthly values has a strong yearly season. At which $k$ do you expect the peak? The periodogram also shows clear peaks at $k=80$ and $k=120$. Are there additional cycles of 6 and 4 months?
 
-Differencing is another transformation:
+<details>
+<summary>Answer</summary>
 
-$$
-\nabla x_t=x_t-x_{t-1}.
-$$
+The yearly frequency is $1/12$ per month, so $k=480/12=40$. The other peaks have the periods $480/80=6$ and $480/120=4$ months. They are multiples of the yearly frequency, so-called *harmonics*. A yearly pattern that is not a pure wave, for example a sharp peak in December, needs them to describe its shape. They repeat every year together with the main wave. There is one cycle with a more complicated form.
 
-It suppresses low frequencies but also changes the spectral shape by weighting frequencies differently. Choose the transformation because it matches the model or question, not simply because it produces a cleaner plot.
+</details>
 
-### Spectral leakage and windows
+**2.** The heating of a room switches on every 50 minutes. The temperature is recorded once per hour. Which period will the periodogram show?
 
-A finite sample is the product of an underlying process and an observation window. A rectangular window has abrupt boundaries, so a sinusoid that does not complete an integer number of cycles spills power into neighboring Fourier bins.
+<details>
+<summary>Answer</summary>
 
-A taper such as a Hann window reduces side lobes but broadens the central peak. Window choice is therefore a resolution-versus-leakage tradeoff. Report the window and detrending settings whenever spectra are compared.
+The heating makes $60/50=1.2$ cycles per hour. That is above the limit of 0.5, and it appears at $1.2-1=0.2$ cycles per hour, a period of 5 hours. An engineer who looks for something that happens every five hours will not find it.
 
-### Cross-spectrum and coherence
+</details>
 
-For two series $x_t$ and $y_t$, a cross-periodogram is based on
+**3.** The garden centre continues for 32 quarters with the same yearly wave ($a=0.75$, $b=3.75$) and the same kind of noise. What happens to the peak of the periodogram and to the other values?
 
-$$
-I_{xy}(f)=X(f)\overline{Y(f)}.
-$$
+<details>
+<summary>Answer</summary>
 
-Estimate coherence from smoothed or segment-averaged spectral quantities. Taking the ratio of raw single-record periodograms would give 1 wherever both DFTs are nonzero, so it would not measure the intended relationship. With appropriate spectral estimates, squared coherence has the form
+For a wave with fixed size, $I=\frac n4(a^2+b^2)$ grows with $n$, from 29.25 to 117. The values that come from the noise stay at $\sigma_w^2$ on average, with the same scatter. So the peak rises out of an unchanged background. This is why the raw periodogram is good at finding exact cycles, although it is a poor estimate of a smooth spectrum.
 
-$$
-C_{xy}^2(f)=\frac{|S_{xy}(f)|^2}{S_{xx}(f)S_{yy}(f)}.
-$$
+</details>
 
-High estimated coherence means a strong linear relationship concentrated at that frequency under the spectral estimation procedure. A common annual driver can produce it in both series without a causal link between them. The squared magnitude also discards cross-spectral phase information, so it does not by itself establish which series leads. Report the smoothing or segment averaging used, and interpret any timing claim through an explicit phase convention and domain mechanism.
+**4.** An analyst takes first differences of a noisy yearly series "to be safe", and then reports that most of the variation is in cycles of two to three years. What would you ask?
 
-### A numerical periodogram example
+<details>
+<summary>Answer</summary>
 
-Let
+Whether the original series shows it, too. Differencing multiplies the spectrum by $4\sin^2(\pi f)$, which is 4 at a period of two years and 3 at three years, but only 0.38 at ten years. Even pure white noise, which has no preferred frequency, comes out with a spectrum that rises towards the shortest periods. The result may be the filter and not the data.
 
-$$
-x_t=1.8\sin\left(\frac{2\pi t}{12}\right)
-+0.8\sin\left(\frac{2\pi t}{30}\right)
-+\varepsilon_t.
-$$
+</details>
 
-The first component has period 12 and the second period 30. With moderate noise, the periodogram should show peaks near
-
-$$
-\frac{1}{12}\approx0.0833
-\quad\text{and}\quad
-\frac{1}{30}\approx0.0333.
-$$
-
-The period-12 component has larger amplitude and therefore contributes more ideal sinusoidal power than the period-30 component. Noise and finite-record effects can obscure that ordering in an observed periodogram. Check the peak locations against $1/12$ and $1/30$, translate them into observation periods, and compare neighboring segments or reasonable windows to distinguish a persistent pattern from one isolated spectral feature.
-
-### Practical interpretation checklist
-
-Before treating a spectral peak as substantive evidence:
-
-1. verify the sampling interval and Nyquist frequency;
-2. inspect the raw series and any trend or changing variance;
-3. record detrending, differencing, and window settings;
-4. convert the peak frequency into a period;
-5. check whether the peak is near a boundary, alias, or harmonic;
-6. compare adjacent time windows if stationarity is doubtful;
-7. compare with an appropriate noise or domain baseline;
-8. account for the number of frequencies examined;
-9. avoid causal claims based on coherence alone.
-
-The related state-space material is covered in the [state-space chapter](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/state_space_models.md), and the [state-space/frequency notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/state_space_and_frequency.ipynb) provides an additional worked environment.
-
-A notebook focused on the periodogram, leakage, and aliasing is [frequency_domain_analysis.ipynb](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/frequency_domain_analysis.ipynb).
-
-## Formula reference
-
-| Quantity | General formula | Notes / special case |
-|---|---|---|
-| Sinusoid | $x_t=A\cos(2\pi ft+\phi)$ | Period $P=1/f$ in sampling intervals. |
-| Fourier frequencies | $f_k=k/N$ | $k=0,\ldots,\lfloor N/2\rfloor$ for nonnegative frequencies. |
-| Angular frequency | $\omega_k=2\pi k/N$ | $f=\omega/(2\pi)$. |
-| DFT | $X_k=\sum_{t=0}^{N-1}x_te^{-i2\pi kt/N}$ | Converts the observed sequence into Fourier coefficients. |
-| Inverse DFT | $x_t=N^{-1}\sum_{k=0}^{N-1}X_ke^{i2\pi kt/N}$ | Reconstructs the sequence under this normalization. |
-| Periodogram | $I(f_k)=N^{-1}\lvert X_k\rvert^2$ | Overall scale varies by convention and sampling units. |
-| Frequency resolution | $\Delta f=1/N$ | In cycles per observation for unit sampling interval. |
-| Nyquist frequency | $f_N=f_s/2$ | With one observation per interval, $f_N=0.5$. |
-| Spectral density | $f_X(\omega)=(2\pi)^{-1}\sum_{h=-\infty}^{\infty}\gamma(h)e^{-i\omega h}$ | Fourier transform of the autocovariance sequence. |
-| Inverse spectral relation | $\gamma(h)=\int_{-\pi}^{\pi}e^{i\omega h}f_X(\omega)\,d\omega$ | Spectrum and ACF encode the same second-order information. |
-| Linear-filter spectrum | $Y_t=H(B)X_t\Rightarrow f_Y(\omega)=\lvert H(e^{-i\omega})\rvert^2f_X(\omega)$ | Shows how differencing or smoothing reweights frequencies. |
-| First-difference response | $H(e^{-i\omega})=1-e^{-i\omega}$ | Power multiplier $\lvert H\rvert^2=4\sin^2(\omega/2)$. |
-| Cross-spectrum | $S_{xy}(\omega)$ | Fourier transform of cross-covariance; sample analogue uses $X(\omega)\overline{Y(\omega)}$. |
-| Squared coherence | $C_{xy}^2(\omega)=\lvert S_{xy}(\omega)\rvert^2/[S_{xx}(\omega)S_{yy}(\omega)]$ | Between 0 and 1; high coherence does not establish causality. |
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/time_series/frequency_and_volatility.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/frequency_domain_analysis.ipynb).

@@ -1,283 +1,206 @@
 # Introduction to Probability
 
-A probability model specifies possible outcomes and assigns probabilities to events made from those outcomes. The sample space tells us what can happen; the probability law tells us how likely those possibilities are. Listing outcomes does not make them equally likely. For example, two fair dice have equally likely ordered pairs, while the sums formed from those pairs have different probabilities because some sums can be formed in more ways.
+Three dice are thrown, and players bet on the sum. A sum of 9 can be made in six ways: 1+2+6, 1+3+5, 1+4+4, 2+2+5, 2+3+4 and 3+3+3. A sum of 10 can also be made in six ways: 1+3+6, 1+4+5, 2+2+6, 2+3+5, 2+4+4 and 3+3+4. So the two sums should come up equally often. Yet players who had watched very many games insisted that 10 comes up a little more often than 9. The puzzle was put to Galileo, who solved it in a short paper in the early 1600s.
 
-## Introductory Terminology
+The players were right, and the argument with the six ways was wrong. Finding the mistake takes the two ideas on which this note is built. First, say exactly what can happen. Second, ask which of these possibilities deserve the same probability.
 
-- A **random experiment** is a procedure or observation whose outcome is uncertain in the model, with a specified set of possible outcomes. Rolling dice, flipping coins, or drawing cards are repeatable examples. A probability model can also describe a one-time uncertain event; literal unlimited repetition is not required to define its sample space or probabilities.
-- The **sample space (S)** represents the complete set of possible outcomes of an experiment. It can be finite or infinite, and either discrete or continuous. For example, for a 6-sided die, the sample space is $S = \{1, 2, 3, 4, 5, 6\}$. For a coin flip, the sample space is $S = \{\text{heads}, \text{tails}\}$. If two coins are flipped simultaneously, the sample space expands to $S = \{(\text{H}, \text{H}), (\text{H}, \text{T}), (\text{T}, \text{H}), (\text{T}, \text{T})\}$.
-- An **event (E)** is any collection of outcomes drawn from the sample space $S$, forming a subset of $S$. An event can consist of a single outcome or multiple outcomes. For example, rolling an even number on a die corresponds to the event $E = \{2, 4, 6\}$, getting tails when flipping a coin is $E = \{\text{tails}\}$, and drawing a heart from a standard deck of cards is $E = \{2\heartsuit, 3\heartsuit, \dots, A\heartsuit\}$.
+## What can happen
 
-### Example: Dice Rolling
+Something uncertain is going to be observed: a throw of dice, the weather tomorrow, the lifetime of a lamp. We call it an *experiment*, even if it happens only once. The set of all its possible results is the *sample space* $S$, and each single result is an *outcome*. An *event* is any set of outcomes, in other words anything one could bet on.
 
-When you roll a 6-sided (fair) die, the sample space is:
+For one die the sample space is
 
-$$S = \{1, 2, 3, 4, 5, 6\}$$
+```math
+S=\{1,2,3,4,5,6\},\qquad \text{even}=\{2,4,6\},\qquad \text{at least 5}=\{5,6\},\qquad \text{prime}=\{2,3,5\}.
+```
 
-And the possible events include:
+Events are combined like sets. The union $A\cup B$ happens when at least one of the two happens, the intersection $A\cap B$ when both do, and the complement $A^c$ when $A$ does not. "Even and prime" is the single outcome 2.
 
-* Odd Numbers = $\{1, 3, 5\}$
-* Even Numbers = $\{2, 4, 6\}$
-* Rolling at Least a 5 = $\{5, 6\}$
-* Prime Numbers = $\{2, 3, 5\}$
-* Rolling a Number Less Than 4 = $\{1, 2, 3\}$
+The sample space does not come with the experiment. We choose it, and the choice is already part of the model. A few examples show what has to be decided.
 
-Each event is a subset of the sample space and represents a particular outcome or set of outcomes that we are interested in observing. The probability of an event is a measure of how likely that event is to occur, calculated, when all outcomes are equally likely, by dividing the number of favorable outcomes (the size of event set) by the total number of possible outcomes (the size of sample space).
+- The number of accidents at a crossing in one month: $S$ is 0, 1, 2 and so on without end. The largest number seen so far is not a limit on what may come.
+- The lifetime of a lamp: all positive real numbers. If we write down whole hours, we round. If we switch off after 10,000 hours, we learn of the surviving lamps only that their lifetime is longer. Rounding and stopping early (*censoring*) are different things and need different treatment.
+- The second in which a radioactive sample first decays: D, ND, NND, NNND, ..., where N stands for a second without a decay. There are infinitely many outcomes, but they can be numbered.
+- Two dice: the pairs (1,1), (1,2), ..., (6,6), where the first number belongs to the first die. That makes $6\cdot6=36$ outcomes. We could also record only the sum, and then there are eleven outcomes, from 2 to 12.
 
-### Additional Examples
+The last example is the one to look at closely.
 
-- In **traffic observation**, a count of accidents in a month can be modeled on $S=\{0,1,2,\ldots\}$. A finite upper limit should follow from an actual constraint or an explicitly truncated model. The largest historical count alone is not a physical limit on future counts.
-- The **lifetime of a light bulb** can be modeled on the positive real line, $S=\{t:t>0\}$. Recording whole hours rounds a continuous lifetime into categories. Stopping observation at 10,000 hours instead creates possible right censoring: a bulb still working at the cutoff has a lifetime exceeding the cutoff, rather than a recorded failure at 10,000 hours. Recording precision and censoring are different features of the experiment.
-- For an individual's **birth month**, the sample space is $S = \{\text{January}, \text{February}, \dots, \text{December}\}$.
-- For **radioactive decay**, suppose we record which one-second interval contains the first observed decay. Outcomes can be encoded as D, ND, NND, and so on, where N means no decay yet and D marks the first decay. This discrete recording model does not claim that physical decay occurs only at integer seconds. An unbounded sequence of N symbols can be included as a zero-probability outcome under a model in which eventual decay occurs almost surely.
-- If we record only the **sum of two dice**, the sample space is $S = \{2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12\}$, but these sums are not equally likely (see the example below).
-- In the **seating at a square table** scenario, if two people sit at two different corners of the four corners, the sample space for their seating positions consists of the $4\cdot 3=12$ ordered pairs of distinct positions.
-- When **rolling two dice**, the sample space of ordered pairs (first die, second die) can be laid out in a table:
+## Probabilities of outcomes and events
 
-|   | 1   | 2   | 3   | 4   | 5   | 6   |
-|---|-----|-----|-----|-----|-----|-----|
-| 1 | (1,1)| (1,2)| (1,3)| (1,4)| (1,5)| (1,6)|
-| 2 | (2,1)| (2,2)| (2,3)| (2,4)| (2,5)| (2,6)|
-| 3 | (3,1)| (3,2)| (3,3)| (3,4)| (3,5)| (3,6)|
-| 4 | (4,1)| (4,2)| (4,3)| (4,4)| (4,5)| (4,6)|
-| 5 | (5,1)| (5,2)| (5,3)| (5,4)| (5,5)| (5,6)|
-| 6 | (6,1)| (6,2)| (6,3)| (6,4)| (6,5)| (6,6)|
-
-For instance, (1,1) means the first die shows 1 and the second die shows 1, and (1,2) means the first die shows 1 and the second die shows 2. Each ordered pair represents one of the 36 equally likely outcomes.
-
-## Probability
-
-A probability measure assigns an event $A$ a number between zero and one. Probability zero and one mean almost impossible and almost sure under the model; they need not mean logical impossibility or certainty. In a continuous uniform model on $[0,1]$, any specified point has probability zero even though one point is observed. In a finite sample space with all elementary outcomes equally likely, probabilities can be calculated by counting:
+When the outcomes can be listed, a probability model gives each outcome $s$ a number $P(s)\geq0$, such that all these numbers add up to 1. The probability of an event is the sum over its outcomes:
 
 $$
-P(A) = \frac{\text{Number of favorable outcomes}}{\text{Total number of possible outcomes}}
+P(A)=\sum_{s\in A}P(s) .
 $$
 
-The sums over individual outcomes in the following formulas apply to discrete, countable sample spaces. Continuous models assign probability by integrating a density over a region, when a density exists. The event-level axioms apply to both types of model. In more advanced probability, events are restricted to measurable subsets so that their probabilities are well defined.
-
-* **Probability of an Outcome (P(s))**: The probability of a particular outcome s is a measure of the likelihood that this outcome will occur when the experiment is performed. It is a value between 0 (impossible event) and 1 (certain event), satisfying:
-  * $0 \leq P(s) \leq 1$ for each outcome $s$.
-  * The sum of the probabilities of all outcomes equals 1, or $\sum_{s \in S} P(s) = 1$, where $S$ is the sample space.
-
-* **Probability of an Event (P(E))**: The probability of an event E is determined by adding up the probabilities of the outcomes that compose E. Mathematically, this is represented by the formula:
+If the $N$ outcomes all have the same probability, each has $1/N$, and the sum turns into counting:
 
 $$
-P(E) = \sum_{s \in E} P(s)
+P(A)=\frac{\text{number of outcomes in }A}{\text{number of outcomes in }S} .
 $$
 
-* A **random variable** X is a function that assigns a numerical value to each outcome in a sample space. For instance, X could represent the total number of points scored in a basketball game.
-* The **expected value** of a random variable X gives a measure of the central tendency of the distribution of the random variable. It is computed as the weighted average of all possible values that the random variable can take on, with the weights being the probabilities of the values. The formula for the expected value is:
+This is the oldest formula of the subject, and the condition in front of it is easily forgotten. Listing outcomes does not make them equally likely. For two fair dice the 36 pairs are equally likely, because neither die prefers a face and neither knows about the other. The eleven sums are not, since they collect different numbers of pairs.
+
+![Left: the 36 pairs of two dice with their sums, equal sums on diagonals. Right: the probabilities of the sums, rising from 1/36 for 2 to 6/36 for 7 and falling back to 1/36 for 12](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/probability/introduction_to_probability_dice_grid.svg)
+
+Only one pair gives 12, but six pairs give 7. Someone who works with the eleven sums and gives each $1/11$ makes no error of arithmetic. The numbers just describe a pair of dice that does not exist.
+
+The same recipe handles a card drawn from a well shuffled deck of 52. There are 13 hearts, so $P(\text{heart})=13/52=1/4$. There are 12 face cards (jack, queen, king in four suits), so $P(\text{face card})=12/52=3/13$. And the probability of a card below 5? With 2, 3 and 4 in four suits it is $12/52=3/13$. In a game where the ace counts as 1 it is $16/52=4/13$. The event has to be fixed before the counting starts.
+
+Often a number is attached to each outcome: the sum of the dice, the money won. Such a rule is called a *random variable*, written $X$. Its *expected value* is the average of its values, weighted with their probabilities:
 
 $$
-E(X) = \sum_{s \in S} P(s) \cdot X(s)
+E(X)=\sum_{s\in S}X(s)P(s) .
 $$
 
-### Example: Full Calculation for Two Six-Sided Dice
+For the sum of two dice this is $(1\cdot2+2\cdot3+3\cdot4+\cdots+1\cdot12)/36=252/36=7$. Random variables have [their own notes](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/introduction_to_distributions.md).
 
-Consider the random variable X which represents the sum of the numbers that come up when two fair six-sided dice are rolled. To calculate the expected value E(X), we must first enumerate the sample space and the associated probabilities.
+When the outcomes fill an interval, such as the lifetime of the lamp, sums over single outcomes no longer work. Each exact lifetime has probability 0, and yet some lifetime will be observed. Probability 0 therefore does not mean impossible. In such models probabilities belong to intervals and areas, which is the subject of [geometric probability](https://github.com/djeada/Statistics-Notes/blob/main/notes/probability/geometric_probability.md).
 
-The sample space S for the sum of two dice is:
+## Counting without listing
 
-$$S = \{2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12\}$$
+For three dice there are $6\cdot6\cdot6=216$ ordered results. Nobody wants to list them. All we need is one principle and what follows from it.
 
-Which is better represented using a table:
+**Multiply.** If a first choice can be made in $a$ ways and, whatever it was, a second one in $b$ ways, then there are $a\cdot b$ ways to make both. Picture a table with $a$ rows and $b$ columns.
 
-| - | 1 | 2 | 3 | 4 | 5 | 6 |
-|---|---|---|---|---|---|---|
-| 1 | 2 | 3 | 4 | 5 | 6 | 7 |
-| 2 | 3 | 4 | 5 | 6 | 7 | 8 |
-| 3 | 4 | 5 | 6 | 7 | 8 | 9 |
-| 4 | 5 | 6 | 7 | 8 | 9 | 10 |
-| 5 | 6 | 7 | 8 | 9 | 10 | 11 |
-| 6 | 7 | 8 | 9 | 10 | 11 | 12 |
-
-The probability of each sum, given that there are 36 possible combinations when rolling two dice, is:
-
-$$P(2) = 1/36, P(3) = 2/36, P(4) = 3/36, ..., P(7) = 6/36, ..., P(12) = 1/36$$
-
-Now, we calculate the expected value E(X) by multiplying each sum by its probability and adding all the products together:
-
-$$E(X) = (1/36)*2 + (2/36)*3 + (3/36)*4 + ... + (6/36)*7 + ... + (1/36)*12$$
-
-When you perform this calculation, you'll find that E(X) equals 7, which is the average sum of rolling two six-sided dice.
-
-### Example: Cards
-
-A standard deck of playing cards contains 52 cards, divided evenly into four suits: hearts, diamonds, clubs, and spades. Each suit has 13 cards consisting of numbers 2 through 10, a Jack, Queen, King, and Ace. If we draw a single card at random from a well-shuffled deck, we can calculate the probability of various events.
-
-| Clubs     | Diamonds  | Hearts    | Spades    |
-|-----------|-----------|-----------|-----------|
-| 2♣        | 2♦        | 2♥        | 2♠        |
-| 3♣        | 3♦        | 3♥        | 3♠        |
-| 4♣        | 4♦        | 4♥        | 4♠        |
-| 5♣        | 5♦        | 5♥        | 5♠        |
-| 6♣        | 6♦        | 6♥        | 6♠        |
-| 7♣        | 7♦        | 7♥        | 7♠        |
-| 8♣        | 8♦        | 8♥        | 8♠        |
-| 9♣        | 9♦        | 9♥        | 9♠        |
-| 10♣       | 10♦       | 10♥       | 10♠       |
-| J♣        | J♦        | J♥        | J♠        |
-| Q♣        | Q♦        | Q♥        | Q♠        |
-| K♣        | K♦        | K♥        | K♠        |
-| A♣        | A♦        | A♥        | A♠        |
-
-
-#### Probability of Drawing a Heart
-
-The probability of drawing a card from any particular suit, like hearts, is given by the ratio of the number of cards in that suit to the total number of cards in the deck:
+**Orders.** Three books can be put on a shelf in $3\cdot2\cdot1=6$ orders: three choices for the first place, two for the second, one for the last. In general $n$ different things have
 
 $$
-P(\text{Heart}) = \frac{\text{Number of hearts}}{\text{Total number of cards}} = \frac{13}{52} = \frac{1}{4}
+n!=n\cdot(n-1)\cdots2\cdot1
 $$
 
-This is because there are 13 hearts and 52 cards in total, so the probability is $\frac{13}{52}$, which simplifies to $\frac{1}{4}$ or 25%.
+orders, called *permutations*.
 
-#### Probability of Drawing a Face Card
-
-Face cards are the Jack, Queen, and King of each suit. There are 3 face cards per suit, and 4 suits, so there are 12 face cards in total.
+**Ordered choices.** Two people sit down at a table with four chairs. The first has 4 choices and the second 3, which makes 12. For $k$ out of $n$ the product stops after $k$ factors:
 
 $$
-P(\text{Face Card}) = \frac{\text{Number of face cards}}{\text{Total number of cards}} = \frac{12}{52} = \frac{3}{13}
+n(n-1)\cdots(n-k+1)=\frac{n!}{(n-k)!} .
 $$
 
-#### Probability of Drawing an Ace
-
-Since there are four Aces in a deck, one for each suit, the probability of drawing an Ace is:
+**Choices without order.** Now we only ask *which* two of the four chairs are taken. Every pair of chairs was counted twice above, once for each way to seat the two people on it. So there are $12/2=6$ pairs. In general each set of $k$ things appears in all its $k!$ orders, and we divide by that:
 
 $$
-P(\text{Ace}) = \frac{\text{Number of Aces}}{\text{Total number of cards}} = \frac{4}{52} = \frac{1}{13}
+\binom nk=\frac{n!}{k!\thinspace(n-k)!} .
 $$
 
-#### Probability of Drawing a Card Lower than 5
+These are the *combinations*. A poker hand is one of $\binom{52}{5}=2{,}598{,}960$ sets of five cards.
 
-For this event, “lower than 5” refers to the printed number cards 2, 3, and 4, excluding Aces and face cards. Four suits give 12 such cards. A different game might count an Ace as one, in which case there would be 16 cards and probability $4/13$. The event definition therefore needs to be specified separately from the numerical encoding used for the expected-value example below.
+**Orders with repetition.** How many orders do the faces 1, 4, 4 have? Paint one of the 4s red, and there are $3!=6$. Without the paint, each order appears twice, so three remain: 144, 414, 441. With three equal faces all six collapse into one. The rule is to divide by $m!$ for every group of $m$ equal things.
 
-$$
-P(\text{Card} < 5) = \frac{\text{Number of cards lower than 5}}{\text{Total number of cards}} = \frac{12}{52} = \frac{3}{13}
-$$
+That last rule solves the puzzle.
 
-#### Expected Value of Card Numbers
-If we assign numerical values to each card (Jack = 11, Queen = 12, King = 13, Ace = 1), we can calculate the expected value for the number on a card drawn at random from the deck. We'll denote this random variable as $X$.
+![Bars for the sums 9 and 10, divided into their six combinations. Combinations with three different faces are six units wide, with a pair three units, and 3+3+3 one unit. The bar for 9 is 25 units long, the bar for 10 is 27](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/probability/introduction_to_probability_nine_and_ten.svg)
 
-$$
-E(X) = \sum_{i=1}^{13} P(i) \cdot i
-$$
-
-Where $P(i)$ is the probability of drawing a card with number $i$, which is $\frac{1}{13}$ for each card number since there is an equal number of each card number in the deck. Hence
+Both sums have three combinations of different faces, worth 6 orders each. For 10, the other three contain a pair and are worth 3 orders each. For 9 only two of them do, and the third is 3+3+3, which can happen in just one way:
 
 $$
-E(X) = \frac{1}{13}(1 + 2 + \cdots + 13) = \frac{1}{13}\cdot\frac{13\cdot 14}{2} = 7.
+P(9)=\frac{6+6+6+3+3+1}{216}=\frac{25}{216}\approx0.116,\qquad
+P(10)=\frac{6+6+6+3+3+3}{216}=\frac{27}{216}=0.125 .
 $$
 
-These probabilities and expected values provide the fundamental basis for a wide range of card games and can be used to calculate more complex odds based on game rules and strategies.
+A computer can afford to list everything:
 
-### Example: Distinguishable Balls in Cells
+```python
+from collections import Counter
+from itertools import product
 
-Consider an experiment where r = 3 distinguishable balls, labeled a, b, and c, are to be placed in n = 3 cells. We'll enumerate the elementary events and then calculate the probabilities of several interesting events related to this setup.
+sums = Counter(sum(roll) for roll in product(range(1, 7), repeat=3))
+print(sums[9], sums[10], sum(sums.values()))
+```
 
-Elementary events are unique arrangements of the balls in the cells. Since the balls are distinguishable, each different arrangement counts as a separate event.
+```text
+25 27 216
+```
 
-| Index | Cell 1 | Cell 2 | Cell 3 |
-|-------|--------|--------|--------|
-| 1     | abc    |        |        |
-| 2     |        | abc    |        |
-| 3     |        |        | abc    |
-| 4     | ab     | c      |        |
-| 5     | ac     | b      |        |
-| 6     | bc     | a      |        |
-| 7     | ab     |        | c      |
-| 8     | ac     |        | b      |
-| 9     | bc     |        | a      |
-| 10    | c      | ab     |        |
-| 11    | b      | ac     |        |
-| 12    | a      | bc     |        |
-| 13    |        | ab     | c      |
-| 14    |        | ac     | b      |
-| 15    |        | bc     | a      |
-| 16    | c      |        | ab     |
-| 17    | b      |        | ac     |
-| 18    | a      |        | bc     |
-| 19    |        | c      | ab     |
-| 20    |        | b      | ac     |
-| 21    |        | a      | bc     |
-| 22    | a      | b      | c      |
-| 23    | a      | c      | b      |
-| 24    | b      | a      | c      |
-| 25    | b      | c      | a      |
-| 26    | c      | a      | b      |
-| 27    | c      | b      | a      |
+## Who decides what is equally likely?
 
-We can define several events based on these arrangements:
+The six combinations of the players were a perfectly good sample space. Their mistake was to give all six the same probability. But why are the 216 ordered results the ones that are equal, and not something else? Pure thought cannot settle it. We assume that each die is symmetric and that the dice do not influence each other, and we check with real dice.
 
-- The **event A**, "At least two balls are in one cell," includes any arrangement where a single cell contains two or three balls.
-- For **event B**, "The first cell is not empty," this event includes any arrangement where the first cell contains at least one ball.
-- The **event C**, "Both A and B occur," refers to the intersection of events A and B, meaning that both the first cell is not empty and at least one cell contains two or more balls.
-- In the **event D**, "Either A or B occurs," this event represents the union of events A and B, meaning that either the first cell is not empty, or at least two balls are in one cell, or both.
+That this is a question about the world shows in a problem that looks the same. Put three balls into three cells. If the balls carry the labels a, b, c and each is thrown independently into a random cell, there are $3^3=27$ equally likely placements. If the balls look alike, we can only see how many are in each cell, and there are 10 patterns:
 
-#### Probability Calculations
+| Pattern | How many such patterns | Placements behind each | Probability of each, balls thrown one by one | Probability of each, patterns equally likely |
+|---|--:|--:|--:|--:|
+| all three in one cell | 3 | 1 | 1/27 | 1/10 |
+| two in one cell, one in another | 6 | 3 | 3/27 | 1/10 |
+| one in each cell | 1 | 6 | 6/27 | 1/10 |
 
-With 27 possible outcomes, each equally likely, the probabilities of the events are:
+The probability that some cell holds at least two balls is $1-6/27=7/9$ in the first model and $9/10$ in the second. The probability that the first cell is not empty is $1-(2/3)^3=19/27$ in the first and $6/10$ in the second. Marbles follow the first model, whether or not we can tell them apart. Wiping off the labels does not change how marbles fall. But photons spread over states of the same energy follow the second one, which physicists call Bose-Einstein statistics. No amount of counting could have told us that.
 
-Equal likelihood here comes from independently assigning each labeled ball to one of three cells with probability $1/3$. There are $3^3=27$ assignments. The six assignments with one ball per cell are the $3!$ permutations of the three labels, so $A$ contains $27-6=21$ assignments. Cell one is empty in $2^3=8$ assignments, leaving $27-8=19$ for $B$. Every one-per-cell assignment has cell one occupied, so $A\cap B$ contains $19-6=13$ assignments. If $A$ fails, every cell is occupied and $B$ holds; hence $A\cup B$ is the whole sample space.
+## What does the number mean?
 
-$$
-P(A) = \frac{\text{Number of favorable outcomes for A}}{\text{Total outcomes}} = \frac{21}{27}
-$$
+We say that the probability of a 10 is $0.125$. What does this claim about the world?
 
-$$
-P(B) = \frac{\text{Number of favorable outcomes for B}}{\text{Total outcomes}} = \frac{19}{27}
-$$
+The first answer is the **long run**. If the three dice are thrown again and again under the same conditions, the share of 10s approaches $0.125$. We simulated this.
 
-$$
-P(C) = \frac{\text{Number of favorable outcomes for C}}{\text{Total outcomes}} = \frac{13}{27}
-$$
+![Left: in one simulated run of 100,000 throws the shares of 9s and 10s wander at first and then settle at 0.116 and 0.125. Right: in six runs the number of 10s minus the expected number wanders away from zero, up to about 200](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/probability/introduction_to_probability_long_run.svg)
 
-$$
-P(D) = \frac{\text{Number of favorable outcomes for D}}{\text{Total outcomes}} = \frac{27}{27} = 1
-$$
+On the left, the two shares are still in the wrong order after 200 throws, with 30 nines against 21 tens. From about throw 650 on, the 10s stay in front. This run was a lucky one. The exact calculation says that after 1,000 throws the 10s lead with probability 0.71 only, and after 10,000 throws with probability 0.97. The gamblers must have been patient observers.
 
-These values are consistent with the addition rule: $P(D) = P(A) + P(B) - P(C) = \frac{21 + 19 - 13}{27} = 1$.
+The right panel corrects a common misreading. The *number* of 10s does not approach its expected value. After 100,000 throws, deviations of about 100 are normal, while after 1,000 throws 10 was normal. The share settles only because we divide by $n$, and 100 out of 100,000 is less than 10 out of 1,000. Dice have no memory and never make up for a bad streak. Why the typical deviation grows like $\sqrt n$ is explained in the [note on the standard error](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/standard_error_and_lln.md).
 
-These probabilities can be simplified:
+The second answer is the **degree of belief**. "It will rain tomorrow with probability 70%" speaks about a single day that will never be repeated. Here the number says how strongly you expect the event, given what you know. It can be made concrete by a bet: 70% means that you find 70 cents a fair price for a ticket that pays one dollar if it rains. Two people with different knowledge may name different numbers, and neither has to be wrong. A forecaster can still be tested, by collecting all the days on which she said 70% and looking whether it rained on about 70% of them.
 
-$$
-P(A) = \frac{7}{9}, \quad P(B) = \frac{19}{27}, \quad P(C) = \frac{13}{27}, \quad P(D) = 1
-$$
+The two readings lead to two schools of statistics, which are compared in [Bayesian vs. frequentist](https://github.com/djeada/Statistics-Notes/blob/main/notes/extensions/bayesian_vs_frequentist.md). They do not disagree on how to calculate. Shares obey certain rules by their nature: they are never negative, and the shares of two events that exclude each other add up. That beliefs should obey the same rules is less obvious, and the note on the [axioms of probability](https://github.com/djeada/Statistics-Notes/blob/main/notes/probability/axioms_of_probability.md) shows what happens to someone whose beliefs do not.
 
-### Example: Indistinguishable Balls
+## Where counting ends
 
-In this scenario, we consider the placement of r = 3 indistinguishable balls into n = 3 cells. Since the balls are indistinguishable, the order in which they are placed does not matter, which reduces the number of elementary events compared to the case with distinguishable balls.
+Counting needs finitely many outcomes and a reason why they are equally likely. A bent coin gives no such reason, and neither do birth months, which differ in length and in the number of births. Then the probabilities must come from data or from a model of the mechanism. The formula with the sum over the outcomes still holds, only the shortcut with $1/N$ is gone.
 
-The elementary events are represented by the arrangements of the balls across the cells as follows:
+## Questions
 
-| Index | Cell 1 | Cell 2 | Cell 3 |
-|-------|--------|--------|--------|
-| 1     | ooo    |        |        |
-| 2     |        | ooo    |        |
-| 3     |        |        | ooo    |
-| 4     | oo     | o      |        |
-| 5     | oo     |        | o      |
-| 6     | o      | oo     |        |
-| 7     |        | oo     | o      |
-| 8     | o      |        | oo     |
-| 9     |        | o      | oo     |
-| 10    | o      | o      | o      |
+**1.** Two dice are thrown. What is the probability that the larger of the two numbers is 4?
 
-Events of Interest:
+<details>
+<summary>Answer</summary>
 
-- The **event A**, "At least two balls are in one cell," includes all arrangements where any cell contains two or more balls. This covers situations where a single cell has either two or three balls.
-- For **event B**, "The first cell is not empty," the event consists of all arrangements where the first cell contains at least one ball. This means the first cell cannot be empty in any valid outcome.
+Both numbers must be at most 4, which leaves $4\cdot4=16$ pairs. In $3\cdot3=9$ of them both are at most 3. So 7 pairs have 4 as their maximum, and the probability is $7/36\approx0.194$. In the grid these pairs form an L-shaped strip.
 
-#### Probability Calculations
+</details>
 
-If the 10 unique outcomes are treated as equally likely (the Bose-Einstein counting model), the probabilities are:
+**2.** How many different words, sensible or not, can be made by rearranging the letters of STATISTICS?
 
-$$
-P(A) = \frac{\text{Number of favorable outcomes for A}}{\text{Total unique outcomes}} = \frac{9}{10}
-$$
+<details>
+<summary>Answer</summary>
 
-$$
-P(B) = \frac{\text{Number of favorable outcomes for B}}{\text{Total unique outcomes}} = \frac{6}{10} = \frac{3}{5}
-$$
+There are 10 letters: S and T three times each, I twice, A and C once. Dividing the $10!$ orders by the orders within each group gives
 
-Note that this equal-likelihood assumption is a modeling choice. If the balls are physically placed independently into cells (the Maxwell-Boltzmann model), the 10 arrangements above are not equally likely: "ooo in cell 1" has probability $\frac{1}{27}$, "oo in one cell and o in another" has probability $\frac{3}{27}$, and "one ball in each cell" has probability $\frac{6}{27}$. Under that model $P(A)=\frac{21}{27}=\frac{7}{9}$ and $P(B)=\frac{19}{27}$, the same values as in the distinguishable-ball example.
+```math
+\frac{10!}{3!\thinspace3!\thinspace2!}=\frac{3{,}628{,}800}{72}=50{,}400 .
+```
+
+</details>
+
+**3.** What is the probability that a poker hand of five cards contains exactly two aces?
+
+<details>
+<summary>Answer</summary>
+
+All $\binom{52}{5}$ hands are equally likely. Choose two of the four aces and three of the 48 other cards:
+
+```math
+\frac{\binom42\binom{48}3}{\binom{52}5}=\frac{6\cdot17{,}296}{2{,}598{,}960}\approx0.040 .
+```
+
+The order of dealing may be ignored here, because every hand can be dealt in the same number of orders, namely $5!$. For the dice this was not so: there, 3+3+3 has fewer orders than 2+3+4.
+
+</details>
+
+**4.** A fair coin has shown heads ten times in a row. A friend says: "By the law of large numbers, tails must now come up more often." How does the share of heads get back to one half if the coin does not help?
+
+<details>
+<summary>Answer</summary>
+
+The ten heads are not balanced, they are diluted. In the next 1,000 tosses we expect 500 heads, whatever happened before. The expected share of heads among all 1,010 tosses is then $510/1010\approx0.505$, and after a million further tosses the first ten no longer matter. The lead of ten heads over tails is expected to stay for ever, but it hardly counts any more.
+
+</details>
+
+**5.** A bag contains one red and two blue marbles. Two are taken out together. Someone lists the outcomes "red and blue" and "two blue" and gives each the probability 1/2. What is right?
+
+<details>
+<summary>Answer</summary>
+
+Number the blue marbles. The pairs are red-blue1, red-blue2 and blue1-blue2, and by symmetry each has probability 1/3. So "red and blue" has probability 2/3. The numbers on the marbles do not have to exist. Imagining them helps to find outcomes that are equally likely.
+
+</details>
+
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/probability/introduction_to_probability.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/probability/introduction_to_probability.ipynb).

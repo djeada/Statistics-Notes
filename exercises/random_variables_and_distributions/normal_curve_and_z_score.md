@@ -1,51 +1,102 @@
-# Normal Curve and Z-Scores - Exercises
+# The Normal Curve and Z-Scores: Exercises
 
-Read [Normal Curve and Z-Scores](../../notes/random_variables_and_distributions/normal_curve_and_z_score.md) first. Heights of fathers: $\mu=68.3$ in, $\sigma=1.8$ in (as in the note) unless stated otherwise. Table values are rounded to four decimals; software gives slightly different last digits.
+These problems belong to the note [The Normal Curve and Z-Scores](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/normal_curve_and_z_score.md). There is also a [notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/random_variables_and_distributions/normal_curve_and_z_score.ipynb).
 
-## Problems
+## 1. Two examinations
 
-1. Using the empirical rule, give the interval containing about 95% of heights and the percentage of fathers taller than 71.9 in.
-2. Find $P(X<66)$.
-3. Find $P(67<X<70)$.
-4. Find the 90th percentile of heights.
-5. Exam A has $\mu=70,\ \sigma=8$ and you scored 78. Exam B has $\mu=55,\ \sigma=5$ and you scored 65. On which exam did you do relatively better?
-6. IQ scores are $N(100,15^2)$. Find $P(\text{IQ}>130)$ and the IQ needed to be in the top 1%.
-7. A measurement is normal with mean 50 and $P(X<40)=0.1587$. Find $\sigma$.
-8. For the data $4,8,6,5,12$ compute the sample mean, sample standard deviation and the z-score of each value. Verify that the z-scores have mean 0 and sample variance 1.
+In the first examination the mean was 70 with a standard deviation of 8, and you had 78 points. In the second the mean was 55 with a standard deviation of 5, and you had 65. Where were you better? If the points are normally distributed, which share of the others was better than you?
 
-## Solutions
+<details>
+<summary>Solution</summary>
 
-### 1.
-Empirical rule: $\mu\pm2\sigma=68.3\pm3.6=(64.7,\,71.9)$.
-The 5% outside is split evenly into two tails, so about $2.5\%$ lie above 71.9 in (indeed $71.9$ is $z=2$, and $1-0.9772=0.0228$).
+The z-scores are $(78-70)/8=1$ and $(65-55)/5=2$. The second result is better, although it has fewer points. In the first examination a share of $1-\Phi(1)=0.159$ was better than you, about one in 6, in the second $1-\Phi(2)=0.023$, one in 44.
 
-### 2.
-$z=\dfrac{66-68.3}{1.8}=\dfrac{-2.3}{1.8}=-1.28$. From the table $\Phi(-1.28)=0.1003$.
-So $P(X<66)\approx0.100$ (exact $z=-1.278$ gives $0.1007$).
+</details>
 
-### 3.
-$z_{70}=\dfrac{70-68.3}{1.8}=\dfrac{1.7}{1.8}=0.94$, $\Phi(0.94)=0.8264$.
-$z_{67}=\dfrac{67-68.3}{1.8}=\dfrac{-1.3}{1.8}=-0.72$, $\Phi(-0.72)=0.2358$.
-$P(67<X<70)=0.8264-0.2358=0.5906$ (unrounded: $0.5924$).
+## 2. Standardize five numbers
 
-### 4.
-For the 90th percentile $z_{0.90}=1.2816$.
-$x=\mu+z\sigma=68.3+1.2816(1.8)=68.3+2.307=70.61$ inches.
+Calculate the mean, the standard deviation $s$ and the z-scores of 4, 8, 6, 5 and 12. Check that the z-scores have the mean 0 and the variance 1. Are they now normally distributed?
 
-### 5.
-Exam A: $z=\dfrac{78-70}{8}=1.0$. Exam B: $z=\dfrac{65-55}{5}=2.0$.
-Exam B is 2 standard deviations above the mean versus 1 for A, so you did relatively better on B.
+<details>
+<summary>Solution</summary>
 
-### 6.
-$z=\dfrac{130-100}{15}=2$, so $P(\text{IQ}>130)=1-\Phi(2)=1-0.9772=0.0228$.
-Top 1%: $z_{0.99}=2.326$, IQ $=100+2.326(15)=100+34.9=134.9$.
+The mean is 7. The squared deviations 9, 1, 1, 4 and 25 add up to 40, so $s=\sqrt{40/4}=3.16$. The z-scores are $-0.95$, $0.32$, $-0.32$, $-0.63$ and $1.58$. They add up to 0, and their squares add up to $40/10=4$, so their variance is $4/4=1$.
 
-### 7.
-$\Phi(z)=0.1587\Rightarrow z=-1$. Hence $\dfrac{40-50}{\sigma}=-1\Rightarrow\sigma=10$.
+They are no more normal than before. The 12 is still far from the four others, with the same gaps in proportion. Standardizing changes the ruler and not the shape.
 
-### 8.
-$\bar x=\tfrac{4+8+6+5+12}{5}=\tfrac{35}{5}=7$.
-Deviations: $-3,\,1,\,-1,\,-2,\,5$; squares $9,1,1,4,25$ sum to 40.
-$s^2=\tfrac{40}{4}=10$, $s=\sqrt{10}=3.162$.
-z-scores: $-3/3.162=-0.949$, $0.316$, $-0.316$, $-0.632$, $1.581$.
-Sum $=(-3+1-1-2+5)/3.162=0$, so mean 0. Sum of squares $=40/10=4$, divided by $n-1=4$ gives sample variance 1.
+</details>
+
+## 3. Two quantiles are enough
+
+Of the adults in a (made-up) country, 10% are shorter than 160 cm and 5% are taller than 185 cm. Assume a normal distribution and find its mean and standard deviation. How many are taller than 195 cm?
+
+<details>
+<summary>Solution</summary>
+
+The two statements say $\mu-1.282\sigma=160$ and $\mu+1.645\sigma=185$. Subtract them:
+
+```math
+2.927\thinspace\sigma=25,\qquad\sigma=8.54,\qquad\mu=160+1.282\cdot8.54=170.9 .
+```
+
+For 195 cm the z-score is $(195-170.9)/8.54=2.82$, and the share is $0.0024$, one in about 420.
+
+This last number is less certain than it looks. Women and men together form a mixture of two groups, and the tail of a mixture is not that of a single normal curve.
+
+</details>
+
+## 4. The poorest 2.5 percent
+
+"Monthly incomes in the town have a mean of 3,000 and a standard deviation of 2,500 euros. So 2.5% of the inhabitants earn less than $3{,}000-1.96\cdot2{,}500=-1{,}900$ euros." What went wrong? What can be said for certain about incomes above 8,000 euros?
+
+<details>
+<summary>Solution</summary>
+
+The z-score is calculated correctly, but the step from $z=-1.96$ to 2.5% needs a normal distribution. A standard deviation nearly as large as the mean, for a quantity that is never negative, shows that the distribution has a long tail on the right.
+
+8,000 is two standard deviations above the mean. Without the shape, only Chebyshev's inequality is left: at most $\frac14$ of the inhabitants are two or more standard deviations away. The normal curve would say 2.3%. The truth depends on the shape, and to know it one has to count.
+
+</details>
+
+## 5. Grades by the curve
+
+A teacher gives the best 10% an A and the next 20% a B. The points are normal with mean 62 and standard deviation 12. Where are the limits? In the next year the class is much better and the mean is 70, with the same standard deviation. A pupil has 75 points in both years. What do you think of the system?
+
+<details>
+<summary>Solution</summary>
+
+An A needs the quantile 0.90, $62+1.282\cdot12=77.4$ points. A or B together are the best 30%, so a B needs the quantile 0.70, $62+0.524\cdot12=68.3$.
+
+With 75 points the pupil gets a B in the first year. In the second the limits are $85.4$ and $76.3$, and the same work is no longer worth a B. A z-score measures the place in a group. If the question is who may join the national team, that is right. If the question is who can speak French, it is wrong.
+
+</details>
+
+## 6. Good twice
+
+A pupil has $z=1.5$ in mathematics and $z=1.5$ in languages. In each subject 6.7% are better. How many are better in the *sum* of both z-scores, if the two are independent? And if their correlation is $0.6$? (Assume that both are normal, and jointly so.)
+
+<details>
+<summary>Solution</summary>
+
+The sum of the two scores is 3. For independent scores its variance is $1+1=2$, so the z-score of the sum is $3/\sqrt2=2.12$, and only 1.7% are better. With correlation $0.6$ the variance is $1+1+2\cdot0.6=3.2$, the z-score is $3/1.789=1.68$, and 4.7% are better.
+
+Being good in two things that have little to do with each other is rarer than being good in one. So z-scores of a sum are *not* averages of the single z-scores. The sum must be standardized again with its own standard deviation.
+
+</details>
+
+## 7. The tail without a table
+
+Show that $1-\Phi(z)<\varphi(z)/z$ for every $z>0$, where $\varphi$ is the density of the standard normal distribution. How good is this for $z=2$ and $z=4$?
+
+<details>
+<summary>Solution</summary>
+
+In the tail every $t$ is larger than $z$, so $t/z>1$. Putting this factor into the integral makes it larger and also easy, because $\varphi'(t)=-t\varphi(t)$:
+
+```math
+1-\Phi(z)=\int_z^\infty\varphi(t)\thinspace dt<\int_z^\infty\frac tz\varphi(t)\thinspace dt=\frac{\varphi(z)}z .
+```
+
+For $z=2$ the bound is $0.0540/2=0.0270$ against the true $0.0228$. For $z=4$ it is $0.0000335$ against $0.0000317$, only 6% too much. The further out, the better, since the tail falls so fast that only the values just above $z$ count. In the tail beyond 4, the average value is only about $4.2$.
+
+</details>

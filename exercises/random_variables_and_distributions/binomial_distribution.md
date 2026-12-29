@@ -1,53 +1,91 @@
-# Binomial Distribution - Exercises
+# Binomial Distribution: Exercises
 
-Read [Binomial distribution](../../notes/random_variables_and_distributions/discrete/binomial_distribution.md) first.
+These problems belong to the note [Binomial Distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/discrete/binomial_distribution.md). There is also a [notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/random_variables_and_distributions/binomial_distribution.ipynb).
 
-## Problems
+## 1. Which counts are binomial?
 
-1. $X\sim\text{Binomial}(8,0.25)$. Find $P(X=2)$ and $P(X\ge1)$.
-2. For $X\sim\text{Binomial}(20,0.3)$ find the mean, variance and standard deviation.
-3. Derive $E[X]$ and $E[X^2]$ for $\text{Binomial}(5,0.4)$ from the MGF $M(t)=(pe^t+1-p)^n$.
-4. For $\text{Binomial}(10,0.35)$ find the most likely value by computing the ratio $P(X=k+1)/P(X=k)$.
-5. Each of 12 items is independently defective with probability 0.05. Find the probability that at least one is defective, and the expected number of defectives.
-6. A multiple-choice quiz has 5 questions with 4 options each. A student guesses every answer. Find the probability of at least 3 correct.
-7. A shipment of $n=1000$ parts has defect probability $p=0.002$. Compare the exact binomial $P(X=3)$ with its Poisson approximation.
-8. Conceptual: a bag has 10 red and 10 blue balls; 5 balls are drawn without replacement and $X$ counts the red ones. Why is $X$ not exactly binomial? Which assumption fails?
+(a) The number of sixes in 10 throws of a die. (b) The number of throws until the third six. (c) The number of rainy days in a week. (d) The number of girls among 5 pupils drawn from a class of 12 girls and 12 boys. (e) The number of girls among 5 people drawn from a city. Say what fails where it is not.
 
-## Solutions
+<details>
+<summary>Solution</summary>
 
-### 1.
-$P(X=2)=\binom82(0.25)^2(0.75)^6=28(0.0625)(0.17798)=0.3115$.
-$P(X\ge1)=1-P(X=0)=1-0.75^8=1-0.1001=0.8999$.
+(a) Yes, with $n=10$ and $p=\frac16$. (b) No, the number of trials is not fixed. This belongs to the [negative binomial distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/discrete/negative_binomial_distribution.md). (c) No, or only badly. Rainy days come in spells, so the days are not independent, and the count varies more than the binomial distribution says. (d) No. Each girl who is drawn lowers the chance of the next, and the count is hypergeometric. (e) Practically yes. Strictly it is the same as (d), but in a city five draws change nothing that matters.
 
-### 2.
-$E[X]=np=20(0.3)=6$. $\operatorname{Var}(X)=np(1-p)=20(0.3)(0.7)=4.2$. $\text{SD}=\sqrt{4.2}=2.049$.
+</details>
 
-### 3.
-$M(t)=(0.4e^t+0.6)^5$.
-$M'(t)=5(0.4e^t)(0.4e^t+0.6)^4\Rightarrow M'(0)=5(0.4)(1)^4=2$.
-$M''(t)=5(0.4e^t)(0.4e^t+0.6)^4+20(0.4e^t)^2(0.4e^t+0.6)^3\Rightarrow M''(0)=2+20(0.16)=2+3.2=5.2$.
-So $E[X]=2$, $E[X^2]=5.2$ and $\operatorname{Var}(X)=5.2-4=1.2=np(1-p)=5(0.4)(0.6)$. This agrees with $E[X^2]=np(1-p)+n^2p^2=1.2+4$.
+## 2. Guessing
 
-### 4.
-$\dfrac{P(X=k+1)}{P(X=k)}=\dfrac{n-k}{k+1}\cdot\dfrac{p}{1-p}=\dfrac{10-k}{k+1}\cdot\dfrac{0.35}{0.65}$. This exceeds 1 when $(10-k)(0.35)>(k+1)(0.65)$, i.e. $3.5-0.35k>0.65k+0.65$, i.e. $k<2.85$.
-So the pmf increases up to $k=3$ and then falls: the mode is $k=3$, equal to $\lfloor(n+1)p\rfloor=\lfloor3.85\rfloor$.
-Check: $P(2)=0.1757$, $P(3)=0.2522$, $P(4)=0.2377$.
+A test has 5 questions with 4 possible answers each, and 3 right answers are needed to pass. How probable is it to pass by guessing? A second test has 20 questions of the same kind and also asks for 60%. Which one is better?
 
-### 5.
-$P(\text{at least one})=1-0.95^{12}=1-0.5404=0.4596$.
-Expected defectives $=12(0.05)=0.6$.
+<details>
+<summary>Solution</summary>
 
-### 6.
-$X\sim\text{Binomial}(5,0.25)$.
-$P(3)=\binom53(0.25)^3(0.75)^2=10(0.015625)(0.5625)=0.0879$.
-$P(4)=5(0.25)^4(0.75)=5(0.00390625)(0.75)=0.0146$.
-$P(5)=(0.25)^5=0.00098$.
-$P(X\ge3)=0.0879+0.0146+0.0010=0.1035$.
+With $p=\frac14$,
 
-### 7.
-Binomial: $\binom{1000}{3}(0.002)^3(0.998)^{997}=0.18063$.
-Poisson with $\lambda=np=2$: $\dfrac{e^{-2}2^3}{3!}=\dfrac{8(0.13534)}{6}=0.18045$.
-The two agree to three decimals because $n$ is large and $p$ small.
+```math
+P(X\geq3)=10\cdot\frac{3^2}{4^5}+5\cdot\frac3{4^5}+\frac1{4^5}=\frac{90+15+1}{1024}=0.104 .
+```
 
-### 8.
-Draws without replacement are not independent and the success probability changes after each draw (first red: $10/20$; second red given first red: $9/19$). The "independent trials with constant $p$" assumption fails; $X$ is hypergeometric. With a very large population relative to the sample size the binomial is a good approximation.
+One guesser in ten passes. With 20 questions, 12 are needed, and `binom(20, 0.25).sf(11)` gives $0.0009$. The limit is the same share, but the share of right guesses scatters half as much around 25% when there are four times as many questions. A longer test separates knowledge from luck.
+
+</details>
+
+## 3. At least one
+
+Each part is defective with probability $0.05$, independently. How probable is at least one defective part among 12? How many parts must one inspect to find at least one with a probability of 95%?
+
+<details>
+<summary>Solution</summary>
+
+$1-0.95^{12}=0.46$, although only $12\cdot0.05=0.6$ defective parts are expected.
+
+For $n$ parts we need $0.95^n\leq0.05$, so $n\geq\ln0.05/\ln0.95=58.4$, which means 59 parts. Since $\ln0.05\approx-3$ and $\ln(1-p)\approx-p$, the rule of thumb is $n\approx3/p$, here 60. An inspection of 12 parts without a defect proves very little.
+
+</details>
+
+## 4. A rule for deliveries
+
+A buyer takes 50 parts from every large delivery and accepts it if at most 2 of them are defective. A delivery with 2% defective parts is considered good, one with 10% bad. How often is a good one rejected and a bad one accepted? The buyer wants both errors below 6%. Is it enough to change the limit of 2? Try 100 parts and a limit of 4 or 5.
+
+<details>
+<summary>Solution</summary>
+
+| parts | limit | good one rejected | bad one accepted |
+|--:|--:|--:|--:|
+| 50 | 2 | 0.078 | 0.112 |
+| 50 | 3 | 0.018 | 0.250 |
+| 50 | 1 | 0.264 | 0.034 |
+| 100 | 4 | 0.051 | 0.024 |
+| 100 | 5 | 0.015 | 0.058 |
+
+(For the first line, `1 - binom(50, 0.02).cdf(2)` and `binom(50, 0.10).cdf(2)`.) A change of the limit only moves the errors from one side to the other. With 100 parts both limits meet the demand. With 4 the buyer is better protected, with 5 the supplier. These are the two errors of a [hypothesis test](https://github.com/djeada/Statistics-Notes/blob/main/notes/hypothesis_testing_and_confidence_intervals/type_i_and_type_ii_errors.md), and more data are the only way to reduce both.
+
+</details>
+
+## 5. The same number of heads
+
+Anna and Ben each toss a fair coin $n$ times. Show that they get the same number of heads with probability $\binom{2n}n/4^n$. How large is this for $n=10$?
+
+<details>
+<summary>Solution</summary>
+
+Let $X$ and $Y$ be the numbers of heads. $X=Y$ means the same as $X+(n-Y)=n$. Now $n-Y$ is the number of Ben's *tails*, and for a fair coin it has the same distribution as the number of heads. So $X+(n-Y)$ is $\mathrm{Binomial}(2n,\frac12)$, and it is $n$ with probability $\binom{2n}n/2^{2n}$.
+
+For $n=10$ this is $184{,}756/1{,}048{,}576=0.176$. For large $n$ it is about $1/\sqrt{\pi n}$, here $0.178$, so equal results become rarer with more tosses. The number of heads has more and more possible values. That the *shares* come closer to each other is no contradiction.
+
+</details>
+
+## 6. Twenty eggs in a nest
+
+A biologist looks at 30 nests with 20 eggs each. On average 16 eggs hatch, and the variance between the nests is $9.6$. Does this fit a binomial distribution? She reports the hatching rate as $0.80$ with the standard error $\sqrt{0.8\cdot0.2/600}=0.016$. What is wrong, and what is a better value? Which correlation between two eggs of a nest would explain the variance?
+
+<details>
+<summary>Solution</summary>
+
+With $p=0.8$ a binomial count would have the variance $20\cdot0.8\cdot0.2=3.2$. The observed one is three times as large. Eggs of one nest share the weather, the parents and the enemies.
+
+Her standard error treats 600 eggs as independent. But the independent units are the 30 nests. The mean number per nest has the estimated standard error $\sqrt{9.6/30}=0.566$, and divided by 20 that is $0.028$ for the rate. It is $\sqrt3$ times as large as hers.
+
+If any two eggs of a nest have the correlation $\rho$, the variance is $3.2\thinspace(1+19\rho)$, because there are $20\cdot19$ ordered pairs. Setting $1+19\rho=3$ gives $\rho=0.105$. That is a weak correlation, one that nobody would notice by looking at pairs of eggs, and it triples the variance.
+
+</details>

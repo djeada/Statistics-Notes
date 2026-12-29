@@ -21,9 +21,9 @@ For a positive series $x_t$:
 | year-over-year growth | $x_t/x_{t-12}-1$ | seasonal percent change |
 
 **Simple vs log.** For small changes $\ln(1+r) \approx r$ ($r = 0.02$ gives $0.0198$), but for large changes they differ:
-a $-25\,\%$ month has $g = \ln 0.75 = -0.288$. Log returns are **additive** over time,
+a $-25$% month has $g = \ln 0.75 = -0.288$. Log returns are **additive** over time,
 $\sum_{t=1}^{n} g_t = \ln(x_n/x_0)$, and symmetric ($+x$ then $-x$ in logs returns to the start). Simple returns compound
-multiplicatively: $+50\,\%$ followed by $-50\,\%$ is $1.5 \times 0.5 - 1 = -25\,\%$, not $0$. Use simple changes to
+multiplicatively: $+50$% followed by $-50$% is $1.5 \times 0.5 - 1 = -25$%, not $0$. Use simple changes to
 communicate, log returns to compute with.
 
 ## Compound annual growth rate
@@ -32,7 +32,7 @@ $$
 \mathrm{CAGR} = \left(\frac{x_n}{x_0}\right)^{\frac{12}{n}} - 1 \quad (n \text{ months between first and last observation}),
 $$
 
-and because the log returns telescope, $\mathrm{CAGR} = \exp\bigl(12\,\bar g\bigr) - 1$ where $\bar g$ is the mean monthly log
+and because the log returns telescope, $\mathrm{CAGR} = \exp\bigl(12\thinspace \bar g\bigr) - 1$ where $\bar g$ is the mean monthly log
 return. The shortcut $(1+\bar r)^{12}-1$ built from the *arithmetic* mean percent change overstates compound growth (the arithmetic mean of growth
 rates always exceeds the geometric mean), and the gap grows with volatility.
 

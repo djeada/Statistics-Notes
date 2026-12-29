@@ -48,7 +48,7 @@ $$
 - **Bias** tells you whether errors lean in one direction (plan for it), the others tell you how large they are.
 
 **Worked example** with actuals $(102,98,110,95)$, forecasts $(100,104,105,99)$ and an in-sample scale of 6.0: errors
-$(2,-6,5,-4)$, MAE $=4.25$, RMSE $=4.50$, MAPE $=4.21\%$, sMAPE $=4.17\%$, MASE $=0.71$, bias $=-0.75$. The
+$(2,-6,5,-4)$, MAE $=4.25$, RMSE $=4.50$, MAPE $=4.21$%, sMAPE $=4.17$%, MASE $=0.71$, bias $=-0.75$. The
 RMSE is larger than the MAE because of the $-6$ and $+5$ errors; the negative bias says the model slightly over-forecasts.
 
 ## Leakage: when the test is not a test

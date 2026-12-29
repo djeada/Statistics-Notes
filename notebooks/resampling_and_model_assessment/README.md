@@ -1,3 +1,3 @@
-# Resampling & Model Assessment Notebooks
+# Resampling and Model Assessment: Notebooks
 
-Interactive companions for [`notes/resampling_and_model_assessment`](../../notes/resampling_and_model_assessment/README.md). Use `resampling.ipynb` for bootstrap/permutation ideas, `metrics.ipynb` for predictive metrics, and `validation_and_model_selection.ipynb` for leakage-safe model selection.
+Each notebook belongs to the note of the same name in [`notes/resampling_and_model_assessment/`](../../notes/resampling_and_model_assessment/README.md) and goes one step further. It asks you to guess first, then to run the experiment and compare.

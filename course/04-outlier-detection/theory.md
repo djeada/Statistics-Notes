@@ -10,14 +10,14 @@ decision to correct, keep or delete needs context.
 
 ## Three standard rules
 
-Let $\bar x$ and $s$ be the mean and sample SD, $\tilde x$ the median, $\text{MAD}=\operatorname{median}|x_i-\tilde x|$, and $Q_1,Q_3$ the quartiles with
+Let $\bar x$ and $s$ be the mean and sample SD, $\tilde x$ the median, $\text{MAD}=\mathrm{median}|x_i-\tilde x|$, and $Q_1,Q_3$ the quartiles with
 $\text{IQR}=Q_3-Q_1$ (linear-interpolation quartiles, as `QUARTILE` computes).
 
-1. **z-score:** flag $|z_i|>c$ with $z_i=(x_i-\bar x)/s$ and $c=3$. For *normal* data a fraction $2\cdot0.00135 = 0.27\,\%$ of points exceed 3 by chance,
+1. **z-score:** flag $|z_i|>c$ with $z_i=(x_i-\bar x)/s$ and $c=3$. For *normal* data a fraction $2\cdot0.00135 = 0.27$% of points exceed 3 by chance,
    so about 0.8 false alarms are expected among 300 clean points.
-2. **Tukey fences:** flag $x_i<Q_1-k\,\text{IQR}$ or $x_i>Q_3+k\,\text{IQR}$, with $k=1.5$ ("outside") or $k=3$ ("far out"). Quartiles are robust and no normality
+2. **Tukey fences:** flag $x_i<Q_1-k\thinspace \text{IQR}$ or $x_i>Q_3+k\thinspace \text{IQR}$, with $k=1.5$ ("outside") or $k=3$ ("far out"). Quartiles are robust and no normality
    is assumed, but the fences are symmetric around the box, so they over-flag in skewed data.
-3. **Modified z-score (Iglewicz-Hoaglin):** $M_i = 0.6745\,(x_i-\tilde x)/\text{MAD}$, flag $|M_i|>3.5$. It is the z-score with median and MAD replacing
+3. **Modified z-score (Iglewicz-Hoaglin):** $M_i = 0.6745\thinspace (x_i-\tilde x)/\text{MAD}$, flag $|M_i|>3.5$. It is the z-score with median and MAD replacing
    mean and SD (lesson [robust statistics](../02-robust-statistics/theory.md)); the constant 0.6745 makes MAD comparable to $\sigma$ for normal data.
 
 ## Worked example: one outlier

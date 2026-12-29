@@ -1,218 +1,245 @@
 # Introduction to Distributions
 
-A probability distribution assigns probabilities to the possible values of a random quantity and to events involving those values. It describes a model for what could happen, rather than merely listing the values already observed. A dataset is one realization of that model; its relative frequencies need not equal the population probabilities exactly.
+In the board game Ludo you may not move until you have thrown a six. How many throws will that take?
 
-The first task is to define the quantity. “Draw a card” describes an experiment, while “count whether the card is a heart” defines a numerical outcome. Once the random variable is clear, its support tells us which values are possible, and its distribution tells us how probability is allocated among them.
+There are at least three good answers. The most likely number is 1, since no other number has a larger probability. A little more than half of all players have their six within 4 throws. And the average over many games is 6 throws. All three are correct, and each hides something. None of them says, for example, that about one player in six is still waiting after 10 throws.
 
-## Random variables and recorded values
+The complete answer is a list of all possible numbers together with their probabilities. Such a list is called a *distribution*. This note shows how to work with one, what has to change when a quantity is measured instead of counted, and how a mean and a variance are calculated from it.
 
-A real-valued **random variable** is a function that assigns a number to each outcome of an experiment. An uppercase letter such as $X$ denotes the random variable, while a lowercase $x$ denotes a particular value or threshold. Thus $P(X\le x)$ is a probability about the random outcome relative to a fixed number.
+## A number that depends on chance
 
-The underlying observation may be categorical, but a numerical random variable requires a stated coding. For a fair draw from a standard deck:
+A *random variable* gives a number to every outcome of a random experiment. In Ludo an outcome is a series of throws like 2, 5, 5, 6, and the random variable $X$, the number of throws, turns this series into 4. The capital $X$ is the quantity before the dice have fallen. A small $x$ stands for a value it may take, so $P(X=x)$ is the probability that the uncertain $X$ turns out to be the particular number $x$.
 
-- **Suit:** code hearts, diamonds, clubs, and spades as $1,2,3,4$. The suit variable is discrete, and the probability of code 1 is $13/52=1/4$.
-- **Rank:** assign ace the value 1, numbered cards their number, and jack, queen, and king the values 11, 12, and 13. State this convention because other games assign different numerical values to the same ranks.
-- **Color:** use an indicator $C=1$ for red and $C=0$ for black. Then $P(C=1)=1/2$.
+Which number belongs to an outcome is our decision. From a card drawn from a deck we can make 1, 2, 3 or 4 for the suit, or 1 to 13 for the rank, or 1 for red and 0 for black. All three are random variables, but one cannot calculate with all of them in the same way. If somebody numbers the suits in another order, their mean changes, although the cards are the same. The mean of the red-or-black variable does have a meaning. A variable that is 1 if an event happens and 0 otherwise is an *indicator*, and its mean is the probability of the event, here $\frac12$.
 
-Changing suit codes changes their arithmetic mean without changing the cards. The numerical coding therefore does not automatically give arithmetic operations a substantive meaning. An indicator mean does have a clear interpretation: it is the probability of the indicated event.
+## Counting: the probability function
 
-For weather, temperature and wind speed are commonly modeled as continuous measurements. An event such as $P(T>20)$ must specify the temperature units, for example degrees Celsius. Rainfall amount needs an additional distinction: a day can have exactly zero rainfall, while positive amounts can vary continuously. A model with a point mass at zero and a continuous positive component is **mixed**, showing why not every distribution fits only the discrete-or-continuous alternatives.
-
-## Support, mass, and density
-
-A discrete variable has a finite or countably infinite set of possible values. Its **probability mass function** gives the point probabilities:
+To need exactly $k$ throws, a player must fail $k-1$ times and then succeed. The throws are independent, so the probabilities multiply:
 
 $$
-p_X(x)=P(X=x),\qquad p_X(x)\ge0,\qquad \sum_xp_X(x)=1.
+P(X=k)=\left(\frac56\right)^{k-1}\cdot\frac16,\qquad k=1,2,3,\ldots
 $$
 
-For an event, add the masses of the values that satisfy it. In a count model, $X<3$ and $X\le3$ can differ because $P(X=3)$ can be positive.
+| throws | 1 | 2 | 3 | 4 | 5 | 6 | more than 6 |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| probability | 0.1667 | 0.1389 | 0.1157 | 0.0965 | 0.0804 | 0.0670 | 0.3349 |
 
-The continuous families in these notes have **probability density functions**. Their probabilities are areas:
+The function $p(x)=P(X=x)$ is the *probability function* of $X$ (also called probability mass function). Any function will do for this purpose if its values are never negative and add up to 1. Here there are infinitely many values, and the geometric series confirms the sum: $\frac16\bigl(1+\frac56+(\frac56)^2+\cdots\bigr)=\frac16\cdot\frac1{1-5/6}=1$.
 
-$$
-P(a\le X\le b)=\int_a^b f_X(x)\,dx,\qquad P(X=x)=0.
-$$
+![Bars that fall from 0.167 for one throw to 0.005 for twenty, with the most likely value 1, the median 4 and the mean 6 marked. The shares of 200 simulated games scatter around the bars](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/random_variables_and_distributions/introduction_to_distributions_ludo.svg)
 
-A density is nonnegative and has total integral 1. It is not bounded above by 1: a uniform distribution on $[0,0.5]$ has density 2 and total area $2(0.5)=1$. Density height has inverse measurement units; integrating it over an interval produces a dimensionless probability. For these continuous models, including or excluding a single endpoint changes no probability.
+The probability of an event is the sum of the bars that belong to it, but there is often a shorter way. "More than 3 throws" means that the first three failed, which has probability $(5/6)^3$. The small words matter:
 
-## One CDF for every type of distribution
+| event | in symbols | probability |
+|---|---|--:|
+| at most 3 throws | $X\leq3$ | $1-(5/6)^3=0.4213$ |
+| fewer than 3 | $X<3$ | $1-(5/6)^2=0.3056$ |
+| more than 3 | $X>3$ | $(5/6)^3=0.5787$ |
+| at least 3 | $X\geq3$ | $(5/6)^2=0.6944$ |
+| 3 or 4 | $X=3$ or $X=4$ | $0.1157+0.0965=0.2122$ |
 
-The **cumulative distribution function** is defined for discrete, continuous, and mixed variables:
+"At most" and "fewer than" differ by exactly $P(X=3)$. For a counted quantity, one must always ask whether the end of the range belongs to the event.
 
-$$
-F_X(x)=P(X\le x).
-$$
+## Measuring: why the list breaks down
 
-It is nondecreasing, approaches 0 as $x\to-\infty$, and approaches 1 as $x\to\infty$. It is also right-continuous: approaching a threshold from above retains the mass already included at the threshold.
+Now somebody throws a dart at a round board with closed eyes. Suppose that every part of the board is equally likely to be hit, and that we count only darts that hit it. Let $R$ be the distance of the dart from the centre, where the radius of the board is 1. What is the probability that $R$ is exactly 0.65?
 
-The CDF gives interval probabilities without requiring a new rule for each distribution type:
+It is zero. The distance could be 0.65 or 0.6500001 or any of infinitely many numbers around them, and the points with a distance of exactly 0.65 form a circle, a line without area. The same is true for every other distance. A list of the probabilities of single values would contain only zeros, so for a measured quantity it is useless.
 
-$$
-P(a<X\le b)=F_X(b)-F_X(a).
-$$
-
-The subtraction excludes any mass at $a$, since it subtracts all probability through $a$. To include $a$, subtract the left limit $F_X(a^-)=P(X<a)$ instead. A CDF jump at $a$ has size $F_X(a)-F_X(a^-)=P(X=a)$. For a density model, there are no point-mass jumps, and the density is the CDF derivative where that derivative applies.
-
-## Example: a finite discrete distribution
-
-Consider this distribution on the integers 1 through 10:
-
-| Value of $X$ | Probability $p_X(x)$ |
-|---:|---:|
-| 1 | 0.05 |
-| 2 | 0.10 |
-| 3 | 0.15 |
-| 4 | 0.20 |
-| 5 | 0.15 |
-| 6 | 0.10 |
-| 7 | 0.08 |
-| 8 | 0.07 |
-| 9 | 0.05 |
-| 10 | 0.05 |
-
-Every probability is nonnegative, and their sum is 1, so this is a valid complete PMF. The most probable value is 4, with probability 0.20; it is four times as likely as the value 10, whose probability is 0.05. The most probable value is called a **mode**, which is a different summary from the expected value.
-
-![Probability masses for the ten-value discrete example](https://github.com/djeada/Statistics-Notes/assets/37275728/f32e53be-7840-4574-b3e2-2e62782f3ec1)
-
-Each bar describes one possible outcome. Adding a set of bars calculates an event probability. Their heights are already probabilities, so no interval width is required as it would be for a density.
-
-## Example: rolling until the first 6
-
-Roll a fair six-sided die independently until the first 6. Let $X$ be the number of rolls, including the successful roll. For $X=k$, the first $k-1$ rolls must fail and roll $k$ must be a 6:
+What still works is to ask for "at most". The dart is at most $r$ away if it lands in the inner disk with radius $r$, and this disk is a share $\pi r^2/\pi$ of the board:
 
 $$
-P(X=k)=\left(\frac56\right)^{k-1}\frac16,\qquad k=1,2,\ldots.
+P(R\leq r)=r^2,\qquad 0\leq r\leq1 .
 $$
 
-The first six entries are
+From this we get every interval by subtraction. The probability of a distance between 0.6 and 0.7 is $0.49-0.36=0.13$. Now let the interval shrink around 0.65:
 
-| Number of rolls | Probability |
-|---:|---|
-| 1 | $1/6\approx0.1667$ |
-| 2 | $(5/6)(1/6)\approx0.1389$ |
-| 3 | $(5/6)^2(1/6)\approx0.1157$ |
-| 4 | $(5/6)^3(1/6)\approx0.0964$ |
-| 5 | $(5/6)^4(1/6)\approx0.0803$ |
-| 6 | $(5/6)^5(1/6)\approx0.0670$ |
+| interval | probability | probability divided by length |
+|---|--:|--:|
+| 0.6 to 0.7 | 0.13 | 1.3 |
+| 0.64 to 0.66 | 0.026 | 1.3 |
+| 0.649 to 0.651 | 0.0026 | 1.3 |
 
-This table is only the beginning of an infinite support. Its six entries do not sum to 1 because waiting beyond six rolls remains possible; that remaining probability is $(5/6)^6\approx0.3349$.
-
-![Geometric waiting probabilities for the first roll showing a 6](https://github.com/djeada/Statistics-Notes/assets/37275728/e2211233-f9ec-4ed0-b6d6-8696d465aa64)
-
-Translate each question into an event before adding probabilities:
-
-1. **On the third roll:** $P(X=3)=(5/6)^2(1/6)\approx0.1157$.
-2. **On the third or fourth roll:** the two events are disjoint, so $P(X=3\text{ or }X=4)=P(X=3)+P(X=4)\approx0.2122$.
-3. **In fewer than five rolls:** sum counts 1 through 4, or use $P(X<5)=1-(5/6)^4\approx0.5177$.
-4. **In no more than three rolls:** include the endpoint 3, giving $P(X\le3)=1-(5/6)^3\approx0.4213$.
-5. **After three rolls:** all three initial rolls must fail, giving $P(X>3)=(5/6)^3\approx0.5787$.
-6. **In at least three rolls:** only the first two rolls must fail, giving $P(X\ge3)=(5/6)^2\approx0.6944$.
-
-The difference between the last two probabilities is $P(X=3)$. Carry extra digits through calculations and round at the end: adding rounded PMF entries can give a different last digit from the exact sum.
-
-## Example: number of pets
-
-Let $N$ count the pets owned by an individual selected from the modeled population:
-
-| $N$ | $P(N)$ |
-|---:|---:|
-| 0 | 0.28 |
-| 1 | 0.35 |
-| 2 | 0.22 |
-| 3 | 0.10 |
-| 4 | 0.04 |
-| 5 | 0.01 |
-
-![Probability masses for the number of pets owned](https://github.com/djeada/Statistics-Notes/assets/37275728/9c429670-c886-40fa-8017-97ce0b756494)
-
-The table describes a complete model with no probability beyond five pets. Its values need not describe every population; they are the assumed probabilities for this example.
-
-| Question | Calculation | Probability |
-|---|---|---:|
-| Fewer than 2 pets | $P(N=0)+P(N=1)=0.28+0.35$ | 0.63 |
-| More than 3 pets | $P(N=4)+P(N=5)=0.04+0.01$ | 0.05 |
-| 1 or 4 pets | $P(N=1)+P(N=4)=0.35+0.04$ | 0.39 |
-| At most 3 pets | $0.28+0.35+0.22+0.10$ | 0.95 |
-| 2 or fewer, or more than 4 | $(0.28+0.35+0.22)+0.01$ | 0.86 |
-
-All additions combine disjoint possible counts. Here $F_N(2)=0.85$, but the left limit at 2 is 0.63. Their difference, 0.22, is the probability of exactly two pets and illustrates a discrete CDF jump.
-
-## Expected value as a weighted average
-
-For a discrete variable, multiply each possible value by its probability and add:
+The probability goes to zero, but the ratio of probability and length does not. That ratio is the *density* at 0.65. As a limit of difference quotients, it is the derivative of the function above:
 
 $$
-E[X]=\sum_i x_iP(X=x_i).
+f(r)=\frac{d}{dr}r^2=2r,\qquad f(0.65)=1.3 .
 $$
 
-For a density model, the analogous operation is
+![Top row: probabilities of distance intervals of length 0.2, 0.1 and 0.02, which become smaller and smaller. Bottom row: the same probabilities divided by the length, which settle on the line 2r](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/random_variables_and_distributions/introduction_to_distributions_zoom.svg)
+
+To get back from the density to a probability, multiply by the length of a short interval, or add up many short intervals, which is an integral:
 
 $$
-E[X]=\int_{-\infty}^{\infty}x f_X(x)\,dx.
+P(a\leq R\leq b)=\int_a^bf(r)\thinspace dr .
 $$
 
-These ordinary finite expectations require the absolute first moment to be finite. The mean summarizes location, but does not determine the mode, tail probabilities, or spread. Repeating independent copies of an integrable variable links the mean to the long-run average through the law of large numbers.
+A density must not be negative, and its total area must be 1.
 
-For one fair die roll, the weights and contributions are
+![Left: 600 simulated darts spread evenly over a round board, with the ring between 0.6 and 0.7 coloured. Right: the histogram of their distances rises along the line 2r, and the area above 0.6 to 0.7 is 0.13](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/random_variables_and_distributions/introduction_to_distributions_dart.svg)
 
-| Outcome $X$ | Probability | Contribution to the mean |
-|---:|---:|---|
-| 1 | $1/6$ | $1(1/6)$ |
-| 2 | $1/6$ | $2(1/6)$ |
-| 3 | $1/6$ | $3(1/6)$ |
-| 4 | $1/6$ | $4(1/6)$ |
-| 5 | $1/6$ | $5(1/6)$ |
-| 6 | $1/6$ | $6(1/6)$ |
+The picture explains why the density rises. Every spot on the board is equally likely, but the distances are not. A thin ring far out is longer than one near the centre, and so it catches more darts. Before saying "at random" one has to say what is random. The note on [geometric probability](https://github.com/djeada/Statistics-Notes/blob/main/notes/probability/geometric_probability.md) goes deeper into this.
 
-Adding the six contributions gives
+## A density is not a probability
 
-$$
-E[X]=(1\times\tfrac16)+(2\times\tfrac16)+(3\times\tfrac16)
-+(4\times\tfrac16)+(5\times\tfrac16)+(6\times\tfrac16)
-=\frac{1+2+3+4+5+6}{6}=\frac{21}{6}=3.5.
-$$
+The value 1.3 alone shows it, because no probability is larger than 1. A density may be as large as it likes, provided that it is large only over a short stretch.
 
-The die can never show 3.5. The expectation describes the average across repeated rolls, not a new possible outcome or the value predicted to appear most often on one roll.
+The units show it too. On a board with a radius of 20 cm, the distance 0.65 is 13 cm, and the density there is 0.065 per centimetre. In metres it is 6.5 per metre. The darts and all their probabilities are the same, only the unit of length has changed.
 
-## Joint distributions: recording two quantities together
+Think of the population density of a city. "4,000 people per square kilometre" does not mean that 4,000 people live there. We first have to know how large the area is. A density of 1.3 at 0.65 answers no question about probability until somebody names an interval. If the interval is short, say 0.01 long, the answer is about $1.3\cdot0.01=0.013$.
 
-A joint distribution describes two variables from the same experiment. For discrete variables,
+Densities can be compared, though. $f(0.8)$ is twice $f(0.4)$, so a dart is twice as likely to land near 0.8 as near 0.4, for equally short intervals. And since single points have probability 0, there is no difference between $R\leq0.7$ and $R<0.7$. The care about endpoints that Ludo demanded is unnecessary here.
+
+## One function for all cases
+
+Counting needed one description and measuring another. The question "at most?" worked in both. The function
 
 $$
-p_{X,Y}(x,y)=P(X=x,Y=y).
+F(x)=P(X\leq x)
 $$
 
-The masses are nonnegative and sum to 1 over the possible pairs. To obtain the marginal probability of $X=x$, sum the joint masses over all allowed values of $Y$. A pair's probability is not generally the product of the two marginal probabilities; that factorization requires independence.
+is the *distribution function* of $X$ (or cumulative distribution function, CDF). Every random variable has one, and it contains the whole distribution.
 
-![Joint probability masses for two discrete variables](https://github.com/djeada/Statistics-Notes/assets/37275728/a13cbdaa-3cc8-4582-b1ae-ae135119bd5a)
+![Three distribution functions. For Ludo a staircase whose step at 4 has the height 0.0965, for the dart a smooth curve with slope 1.3 at 0.65, for a traffic light a jump to 0.4 at zero followed by a straight rise to 1 at 45 seconds](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/random_variables_and_distributions/introduction_to_distributions_cdf.svg)
 
-![A second representation of a joint discrete distribution](https://github.com/djeada/Statistics-Notes/assets/37275728/370352a5-ffbd-467c-acd4-6610f18e109f)
+It never falls, and it climbs from 0 to 1. For a counted quantity it is a staircase, and the height of each step is the probability of that value. For a measured one it is a smooth curve, and its *slope* is the density.
 
-For two variables with a joint density $f_{X,Y}(x,y)$, integrate over a region to obtain its probability. A density height at a single pair is not the probability of that pair. Nonnegativity and a total double integral of 1 play the same normalization role as the sum of joint masses.
-
-![Joint continuous density over pairs of values](https://github.com/djeada/Statistics-Notes/assets/37275728/322cf1f9-e4cf-445d-9e3f-5cf106f41a84)
-
-![A second view of a joint continuous density](https://github.com/djeada/Statistics-Notes/assets/37275728/a6b7b175-2d5b-4bdb-b987-d427949de9da)
-
-The joint CDF works in either case:
+The third panel shows that nature need not keep to these two types. A traffic light is red for 45 of every 75 seconds. Whoever arrives at a random moment finds it green with probability 0.4 and does not wait at all. Otherwise all waiting times up to 45 seconds are equally likely:
 
 $$
-F(a,b)=P(X\le a,Y\le b).
+F(w)=0.4+0.6\cdot\frac w{45},\qquad 0\leq w\leq45 .
 $$
 
-It accumulates probability in the region below both thresholds. Letting the second threshold include its entire range leaves the marginal CDF of the first variable:
+This distribution is *mixed*, with a jump at zero and a density above it. The amount of rain on a day is of the same kind: on many days it is exactly zero, and otherwise it can be any positive amount.
+
+In all three cases
 
 $$
-F_X(a)=\lim_{b\to\infty}F(a,b).
+P(a<X\leq b)=F(b)-F(a) .
 $$
 
-![Joint cumulative probabilities below two thresholds](https://github.com/djeada/Statistics-Notes/assets/37275728/2322fa3e-f2fd-41d1-ab60-3ff1b9c30a50)
+The value $a$ itself is not included, since $F(a)$ has taken it away. If it should be, add $P(X=a)$, the jump at $a$.
 
-![A second representation of a joint cumulative distribution](https://github.com/djeada/Statistics-Notes/assets/37275728/d1c763a8-1ca8-4e7d-a27e-7bf2ca15cd6c)
+One can also read $F$ backwards and ask below which value a given share of the probability lies. For the dart, $r^2=0.5$ gives $r=0.707$. This is the *median*. A staircase may jump over the value 0.5, and then one takes the first value where $F$ reaches it. For Ludo $F(3)=0.42$ and $F(4)=0.52$, so the median is 4. Reading $F$ backwards is also the way in which a computer makes random numbers of every kind, as shown in the note on the [uniform distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/continuous/uniform_distribution.md).
 
-## Relating a probability model to data
+## The expected value
 
-A theoretical PMF, density, or CDF specifies probabilities for possible outcomes. An empirical distribution assigns relative frequencies to the values in a particular sample. Differences between the two can reflect ordinary sampling variation, an inappropriate family, a changing population, or dependence between observations. Check the support and the observation mechanism before choosing a familiar curve, and use the fitted model to calculate the event actually asked about rather than treating a density plot as a list of point probabilities.
+Imagine a very large number of games. In a share $p(1)$ of them one throw was enough, in a share $p(2)$ it took two, and so on. The average number of throws is then the sum of all numbers, each weighted with its share. This is the *expected value* or *mean* of $X$:
 
-**Practice:** [Exercises with worked solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/random_variables_and_distributions/introduction_to_distributions.md)
+$$
+\mu=E[X]=\sum_xx\cdot p(x) .
+$$
+
+That the average of real games does approach it is the [law of large numbers](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/standard_error_and_lln.md). The word "expected" is unfortunate. For a single throw of a die, $E=\frac16(1+2+3+4+5+6)=3.5$, and nobody expects to see 3.5. It is the point at which the bars of the probability function would balance.
+
+For Ludo the sum has infinitely many terms, but there is a shortcut. Call the mean $m$. The first throw is always needed. In five cases out of six it fails, and then the player is exactly where he was at the start and needs another $m$ throws on average. So
+
+$$
+m=1+\frac56m,\qquad\text{which gives}\qquad m=6 .
+$$
+
+For a measured quantity, the share of values near $r$ is $f(r)\thinspace dr$, and the sum becomes an integral. The mean distance of the darts is
+
+$$
+E[R]=\int_0^1r\cdot2r\thinspace dr=\frac23 .
+$$
+
+We often need the mean not of $X$ but of something calculated from it. For that we weight the results with the same probabilities, $E[g(X)]=\sum g(x)p(x)$, or $\int g(x)f(x)\thinspace dx$. For the square of the distance,
+
+$$
+E[R^2]=\int_0^1r^2\cdot2r\thinspace dr=\frac12 .
+$$
+
+This is not the square of $\frac23$, which is $\frac49$. In general the mean of a function is not the function of the mean. The exceptions are the straight lines, $E[aX+b]=aE[X]+b$. Sums are harmless as well: $E[X+Y]=E[X]+E[Y]$ holds for any two variables that have a mean, even if they depend on each other.
+
+## The variance
+
+The mean says where the distribution lies, but not how wide it is. For this one takes the average squared distance from the mean, the *variance*
+
+$$
+\sigma^2=\mathrm{Var}(X)=E\bigl[(X-\mu)^2\bigr] .
+$$
+
+Its square root $\sigma$, the *standard deviation*, has the same unit as $X$. Multiply out, and use that $\mu$ is a fixed number:
+
+$$
+E[X^2-2\mu X+\mu^2]=E[X^2]-2\mu\cdot\mu+\mu^2=E[X^2]-\mu^2 .
+$$
+
+So the variance is exactly the gap that we have just seen between $E[R^2]$ and $E[R]^2$. For the darts it is $\frac12-\frac49=\frac1{18}$, and $\sigma=0.236$. On the 20 cm board the mean distance is 13.3 cm and the standard deviation 4.7 cm. For Ludo the variance is 30 and $\sigma$ is about 5.5, nearly as large as the mean (the note on the [geometric distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/discrete/geometric_distribution.md) derives it).
+
+Adding a constant moves the distribution and leaves its width alone, while a factor $a$ stretches all distances. Hence $\mathrm{Var}(aX+b)=a^2\thinspace\mathrm{Var}(X)$. Variances of a sum may simply be added if the variables are independent. Otherwise their [covariance](https://github.com/djeada/Statistics-Notes/blob/main/notes/joint_distributions_and_covariance/covariance.md) comes in.
+
+A simulation checks everything at once. The distance of a dart is the square root of a random number between 0 and 1, because this is $F$ read backwards.
+
+```python
+import numpy as np
+
+rng = np.random.default_rng(6)
+throws = rng.geometric(1 / 6, 100_000)
+dart = np.sqrt(rng.random(100_000))
+for name, x in (("throws", throws), ("distance", dart)):
+    print(f"{name:9} median {np.median(x):.3f}  mean {x.mean():.3f}  variance {x.var():.3f}")
+```
+
+```text
+throws    median 4.000  mean 6.013  variance 29.898
+distance  median 0.707  mean 0.666  variance 0.056
+```
+
+## A model and its limits
+
+A distribution describes what *can* happen, and data show what did happen. The blue dots in the first figure are the shares in 200 simulated games. They miss the bars, although the simulated die is perfectly fair. So a deviation does not prove that a model is wrong. How large it may be before one should worry is a question for a [test](https://github.com/djeada/Statistics-Notes/blob/main/notes/hypothesis_testing_and_confidence_intervals/analysis_of_categorical_data.md).
+
+We did not find our distributions by looking at the shape of data. Each followed from a story: independent throws with a constant probability, an even spread over a board. The distributions with names in the following notes also belong to stories. The [binomial distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/discrete/binomial_distribution.md) counts successes in a fixed number of trials, the [exponential distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/continuous/exponential_distribution.md) describes the wait for an event that is never "due", the [normal distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/continuous/normal_distribution.md) what happens when many small influences add up. When you choose one, check the story first and the picture second. A dart player who aims does not spread his darts evenly, and then $f(r)=2r$ is wrong, however well we integrate.
+
+Two things a distribution of one variable cannot do. It says nothing about how two quantities go together, for which one needs a [joint distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/joint_distributions_and_covariance/joint_distributions.md). And it need not have a mean. Question 5 shows one that has none.
+
+## Questions
+
+**1.** The display of an electronic dart board shows the distance rounded to two decimals. How likely is it that a blind throw shows 0.65? Does this contradict $P(R=0.65)=0$?
+
+<details>
+<summary>Answer</summary>
+
+The display shows 0.65 for all distances from 0.645 to 0.655, so the probability is $0.655^2-0.645^2=0.013$. There is no contradiction. A rounded number stands for an interval, and all measured numbers are rounded. The density tells us the probability of a rounded value: about $f(0.65)$ times the width of the rounding, $1.3\cdot0.01$.
+
+</details>
+
+**2.** A better player aims at the centre, and the density of her distance is $f(r)=2(1-r)$ for $0\leq r\leq1$. Compare her with the blind player: how likely is a dart within 0.1 of the centre, and what is the mean distance?
+
+<details>
+<summary>Answer</summary>
+
+Her distribution function is $F(r)=\int_0^r2(1-t)\thinspace dt=2r-r^2$, so $F(0.1)=0.19$. The blind player has $0.1^2=0.01$. Her mean is $\int_0^1r\cdot2(1-r)\thinspace dr=1-\frac23=\frac13$, half that of the blind player. Her density is largest at $r=0$, but hitting the exact centre still has probability 0.
+
+</details>
+
+**3.** In a made-up town the number of pets $N$ of a person has the probabilities 0.28, 0.35, 0.22, 0.10, 0.04 and 0.01 for 0 to 5 pets. Find $P(N<2)$, the height of the jump of $F$ at 2, the mean and the variance.
+
+<details>
+<summary>Answer</summary>
+
+$P(N<2)=0.28+0.35=0.63$. The jump at 2 is $P(N=2)=0.22$, from 0.63 to $F(2)=0.85$. The mean is $0.35+2\cdot0.22+3\cdot0.10+4\cdot0.04+5\cdot0.01=1.30$. In the same way $E[N^2]=0.35+4\cdot0.22+9\cdot0.10+16\cdot0.04+25\cdot0.01=3.02$, and the variance is $3.02-1.69=1.33$.
+
+</details>
+
+**4.** What is the median waiting time at the traffic light, what is the mean, and how likely is a wait of more than 30 seconds?
+
+<details>
+<summary>Answer</summary>
+
+$F(w)=0.5$ gives $0.6\cdot w/45=0.1$ and $w=7.5$ seconds. The mean combines the two cases: $0.4\cdot0+0.6\cdot22.5=13.5$ seconds. The probability of more than 30 seconds is $0.6\cdot15/45=0.2$. The mean of 13.5 seconds describes hardly anybody. Many wait zero seconds and many wait half a minute.
+
+</details>
+
+**5.** A coin is tossed until it shows heads for the first time. If this takes $k$ tosses, you win $2^k$ euros. What is the expected win? Would you pay 100 euros to play?
+
+<details>
+<summary>Answer</summary>
+
+$P(k)=1/2^k$, so $E=2\cdot\frac12+4\cdot\frac14+8\cdot\frac18+\cdots=1+1+1+\cdots$, which is infinite. Still, half of all games end with 2 euros, and only one in 64 pays more than 100. This is the *St. Petersburg paradox*. The infinite mean comes entirely from gigantic wins with tiny probabilities, which no casino could pay. If the bank has only $2^{20}$ euros, about a million, and pays at most that, the expected win is 21 euros. An expected value is a long-run average, and here the long run is longer than anybody lives.
+
+</details>
+
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/random_variables_and_distributions/introduction_to_distributions.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/random_variables_and_distributions/introduction_to_distributions.ipynb).

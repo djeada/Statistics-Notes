@@ -1,984 +1,226 @@
-# Spatial Data, Support, and Distance
+# Spatial Data and Distance
 
-A map supplies coordinates, but coordinates alone do not define a statistical observation. A dot might represent a sensor reading, an event location, or a district total plotted at its centroid. Those three cases require different probability models. Before calculating Moran's $I$, fitting a variogram, using kriging, or analyzing a point pattern, identify what was measured, over which region, and through which observation process. The most important questions are:
+On a hot evening a town of 3 by 3 kilometres measures two things in each of its 36 blocks: the share of green area and the air temperature. (Town and numbers are made up.) Are green places cooler?
 
-1. What is the spatial object?
-2. What coordinate reference system is being used?
-3. What spatial support does each observation represent?
-4. What study boundary defines what could have been observed?
-5. What notion of distance is scientifically meaningful?
-6. At what spatial scale should the conclusion be interpreted?
+One clerk takes the 36 blocks and finds the correlation $-0.47$. A second takes the averages of the nine districts and finds $-0.78$. A third averages over the six rows of the map from north to south and finds $-0.95$. Nobody has made a mistake.
 
-These choices affect every method that follows.
+A number on a map belongs to a place of a certain size and shape. Change the size or the shape, and you have another variable with another correlation. This note is about what has to be settled before the first formula: what a dot on the map stands for, how far apart two dots are, and what area a value describes.
 
-## Define the Observational Unit and the Quantity of Interest
+## The same dots, three meanings
 
-Suppose a map contains one dot for each of 100 districts. A dot might mark the location of an air-quality instrument, the centroid used to display a district average, or the location of a recorded event. In the first case we observe a measurement at a site; in the second we observe an aggregate over a population or region; in the third the location is itself part of the outcome. The dots can look identical while the variables and probability models differ.
+![Three maps of the town: nine thermometers with their readings, crosses for ambulance calls, and nine square districts coloured by mean temperature](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/spatial_statistics/spatial_data_and_distance_objects.svg)
 
-Write a point measurement as $Y_i=Z(s_i)+\epsilon_i$, where $Z(s_i)$ is the underlying field value and $\epsilon_i$ is measurement error. An area average instead has the form
+On the left, somebody chose nine places and hung up thermometers. The places are fixed and the readings are random. Between the thermometers there is a temperature too, only nobody has read it. Such *point-referenced* data are the subject of [geostatistics](https://github.com/djeada/Statistics-Notes/blob/main/notes/spatial_statistics/geostatistics.md) and [kriging](https://github.com/djeada/Statistics-Notes/blob/main/notes/spatial_statistics/kriging.md).
 
-$$
-Y_i=\frac{1}{|A_i|}\int_{A_i}Z(s)\,ds+\epsilon_i.
-$$
-
-Here $A_i$ is the measurement region and $|A_i|$ is its area. Placing its value at a centroid does not replace that integral by $Z(s_i)$. A county can contain a hot city center and cool countryside; the temperature at its centroid can differ from its area average or its population-weighted average.
-
-A regional count has another interpretation. If $C_i$ is a case count and $n_i$ is the population at risk, the rate $C_i/n_i$ has a precision that depends on $n_i$. For a simple independent Bernoulli model with common probability $p_i$ within a district,
-
-$$
-E\left[\frac{C_i}{n_i}\right]=p_i,
-\qquad
-\mathrm{Var}\left(\frac{C_i}{n_i}\right)
-=\frac{p_i(1-p_i)}{n_i}.
-$$
-
-Two districts with the same underlying rate can therefore show very different sampling variation. Apparent clusters of extreme observed rates can partly reflect small denominators. The data definition should retain counts and denominators, rather than only the plotted rates.
-
-Finally, distinguish the sampling locations from the quantity sampled. Treating monitoring stations as fixed is a conditional modeling choice. If stations were placed preferentially near suspected high concentrations, the observed values need not represent the landscape uniformly. A field model can still be useful, but interpreting a simple sample average as the regional average would require justification for the sampling design or adjustment for it. Accurate coordinates alone do not resolve this selection issue.
-
-## Three common spatial data objects
-
-Many spatial analyses go wrong because the analyst starts with a technique instead of identifying the data-generating object. Three spatial data objects recur throughout spatial statistics.
-
-### Areal or lattice data
-
-For areal data, one value is attached to each region or cell. Write
-
-$$
-y_i
-\quad\text{for region }A_i.
-$$
-
-Examples include:
-
-- unemployment rate by county;
-- disease incidence by district;
-- crop yield by field;
-- average income by census tract;
-- vegetation index by raster cell.
-
-The region itself is part of what is observed. A county unemployment rate is not a point measurement taken at the county centroid. It summarizes people or households distributed across the county.
-
-![Three spatial data objects](https://raw.githubusercontent.com/djeada/Statistics-Notes/refs/heads/main/assets/spatial_statistics/data_support_distance/01_spatial_data_objects.png)
-
-### Point-referenced measurements
-
-For point-referenced data, a quantity is measured at sampling locations. Write
-
-$$
-Z(s_i),
-\qquad
-s_i\in\mathbb R^2.
-$$
-
-Examples include:
-
-- soil pH measured at sampling sites;
-- rainfall measured at gauges;
-- groundwater level measured at wells;
-- air pollution measured at monitoring stations.
-
-The sampling locations are usually treated as known design locations. The spatially varying quantity $Z(s)$ is the random object of interest. This is the setting used in geostatistics and kriging.
-
-### Point patterns
-
-For point-pattern data, the locations themselves are the observed outcome. Write $\{s_1,\ldots,s_N\}$. Examples include:
-
-- tree stems;
-- earthquake epicenters;
-- disease cases;
-- animal nests;
-- retail stores;
-- crime incidents.
-
-Here both the number of events and their locations can be random. This is fundamentally different from measuring a value at a fixed sampling location.
-
-### Why the distinction matters
-
-Suppose we have 40 geographic coordinates. Those 40 coordinates could represent:
-
-- 40 fixed air-quality stations;
-- 40 tree locations;
-- 40 district centroids.
-
-They may look identical in a scatterplot, but they represent different statistical objects. For the air-quality stations, we may model $Z(s)$. For the trees, we model the point process generating locations. For districts, we model region-level outcomes and neighborhood relationships. The appropriate method depends on what the coordinates represent.
-
-## Coordinate reference systems
-
-Coordinates have meaning only relative to a coordinate reference system (CRS). A CRS specifies how positions on or near the Earth are represented numerically. Two broad cases are important:
-
-- geographic coordinates;
-- projected coordinates.
-
-### Geographic coordinates: longitude and latitude
-
-Longitude and latitude are angular coordinates. They are usually measured in degrees. A coordinate such as $(13.4^\circ E, 52.5^\circ N)$ does not mean 13.4 km east and 52.5 km north. A naive Euclidean calculation in degree space is
-
-$$
-d_{\text{deg}} =
-\sqrt{
-(\Delta\text{lon})^2+
-(\Delta\text{lat})^2
-}.
-$$
-
-The result is in degrees, not meters or kilometers.
-
-### Why one degree is not one fixed distance
-
-One degree of latitude corresponds to roughly the same north-south distance over much of the Earth. One degree of longitude does not correspond to a fixed physical distance. Its east-west length decreases as latitude increases. Approximately,
-
-$$
-\text{longitude distance}
-\propto
-\cos(\phi),
-$$
-
-where $\phi$ is latitude. At the equator,
-
-$$
-\cos(0^\circ)=1.
-$$
-
-At latitude $60^\circ$,
-
-$$
-\cos(60^\circ)=0.5.
-$$
-
-So one degree of longitude near $60^\circ$ latitude is roughly half the east-west distance of one degree at the equator.
-
-![Longitude distortion](https://raw.githubusercontent.com/djeada/Statistics-Notes/refs/heads/main/assets/spatial_statistics/data_support_distance/02_longitude_distance_by_latitude.png)
-
-### Numerical example: one degree of longitude
-
-The Earth's mean radius is approximately
-
-$$
-R=6371\text{ km}.
-$$
-
-The length of one degree along a great circle is approximately $\frac{2\pi R}{360}$. Substitute:
-
-$$
-\frac{2\pi(6371)}{360}
-\approx111.2\text{ km}.
-$$
-
-At latitude $\phi$, one degree of longitude is approximately
-
-$$
-111.2\cos(\phi)\text{ km}.
-$$
-
-#### At the equator
-
-$$
-111.2\cos(0^\circ) =
-111.2\text{ km}.
-$$
-
-#### At $45^\circ$
-
-$$
-111.2\cos(45^\circ)
-\approx
-111.2(0.7071)
-$$
-
-$$
-\approx78.6\text{ km}.
-$$
-
-#### At $60^\circ$
+In the middle, each cross is a place where an ambulance picked up a patient. Here the places themselves are random, and so is their number. An empty spot is not a missing value but information. This is a *point pattern*, and it is treated in the [note on point processes](https://github.com/djeada/Statistics-Notes/blob/main/notes/spatial_statistics/point_processes.md).
 
-$$
-111.2\cos(60^\circ) =
-111.2(0.5)
-$$
-
-$$
-\boxed{
-55.6\text{ km}
-}.
-$$
-
-The same one-degree longitude difference therefore represents very different physical distances.
-
-## Great-circle distance
-
-For large geographic extents, distance along the Earth's surface is often more appropriate than planar Euclidean distance. A common formula for great-circle distance is the haversine formula. For two points with latitude/longitude $(\phi_1,\lambda_1)$ and $(\phi_2,\lambda_2)$, in radians, define
-
-$$
-\Delta\phi=\phi_2-\phi_1,
-\qquad
-\Delta\lambda=\lambda_2-\lambda_1.
-$$
-
-Then
-
-$$
-a =
-\sin^2\left(\frac{\Delta\phi}{2}\right)
-+
-\cos(\phi_1)\cos(\phi_2)
-\sin^2\left(\frac{\Delta\lambda}{2}\right).
-$$
-
-The central angle is
-
-$$
-c =
-2\arctan2(\sqrt a,\sqrt{1-a}).
-$$
-
-The great-circle distance is
-
-$$
-\boxed{
-d=Rc
-}.
-$$
-
-The haversine calculation treats Earth as a sphere of radius $R$. An ellipsoidal geodesic, such as one calculated on WGS84, represents its shape more accurately. Whether the difference matters depends on the distance tolerance and the downstream analysis, rather than a blanket distinction between ordinary and high-accuracy work. Convert angles to radians before trigonometric evaluation. In floating-point code, clipping the computed $a$ to $[0,1]$ avoids invalid square roots caused by tiny rounding excursions. See the [GeographicLib explanation of ellipsoidal geodesics](https://geographiclib.sourceforge.io/html/python/geodesics.html) for the distinct spherical and ellipsoidal problems.
-
-### Why the Haversine Formula Measures Surface Separation
-
-On a sphere, a location with latitude $\phi$ and longitude $\lambda$ corresponds to the unit vector
-
-$$
-v(\phi,\lambda)=
-(\cos\phi\cos\lambda,\ \cos\phi\sin\lambda,\ \sin\phi).
-$$
-
-The dot product of the two location vectors is the cosine of their central angle $c$:
-
-$$
-\cos c
-=\sin\phi_1\sin\phi_2
-+\cos\phi_1\cos\phi_2\cos(\lambda_2-\lambda_1).
-$$
-
-An arc of angle $c$ on a sphere of radius $R$ has length $Rc$. Thus the probability or covariance model should receive $Rc$ when separation means the shortest spherical surface route. The straight three-dimensional chord has length $2R\sin(c/2)$ and passes through the sphere; it represents a different geometry.
-
-The identity $\sin^2(c/2)=(1-\cos c)/2$ turns the dot-product relation into the expression $a$ used above. Computing small coordinate differences through squared sines avoids subtracting two numbers extremely close to one, a difficulty with directly taking $\arccos$ of a rounded dot product for nearby sites. The $\mathrm{atan2}$ form then recovers the angle in the correct range from zero to $\pi$.
-
-For a short displacement around latitude $\phi$, this spherical geometry also gives the local approximation
-
-$$
-d^2\approx R^2\{(\Delta\phi)^2+\cos^2\phi\,(\Delta\lambda)^2\}.
-$$
-
-This explains the latitude-dependent longitude conversion. It also shows why applying one global “kilometers per degree” factor to both axes is inadequate. A local projection packages an approximation of this geometry into Cartesian coordinates; its suitability depends on the region and the accuracy required.
-
-### Worked great-circle example
-
-Consider two locations on the equator: $(0^\circ,0^\circ)$ and $(0^\circ,1^\circ)$. Then
-
-$$
-\Delta\phi=0
-$$
-
-and
-
-$$
-\Delta\lambda=1^\circ =
-\frac{\pi}{180}
-\text{ radians}.
-$$
-
-So
+On the right, each value belongs to a whole district. These are *areal* data, and a satellite image with its pixels is of the same kind. People often draw such a value as a dot in the middle of the district, and then the map looks like the first one. But no thermometer hangs there. The questions about areal data are how [neighbours](https://github.com/djeada/Statistics-Notes/blob/main/notes/spatial_statistics/spatial_weights.md) are defined and whether [neighbours are alike](https://github.com/djeada/Statistics-Notes/blob/main/notes/spatial_statistics/spatial_autocorrelation.md).
 
-$$
-a =
-\sin^2\left(
-\frac{\pi/180}{2}
-\right).
-$$
+Two warnings belong here, because no later calculation can repair them.
 
-This gives
+The first concerns who chose the places. The mean of all 36 blocks is 27 °C. If thermometers had been hung only where people complain about the heat, at the three red dots, their mean would be 30.7 °C. Exact coordinates do not help against a choice of places that depends on the values.
 
-$$
-c
-\approx0.0174533.
-$$
+The second concerns rates. Suppose 1 percent of the residents of every district fall ill. In a district with $n$ residents the observed rate still varies, with the standard deviation $\sqrt{p(1-p)/n}$. That is 0.44 percentage points for 500 residents and 0.04 for 50,000. On a map of rates the smallest districts will therefore show the highest and the lowest values even if there is nothing to see. Keep the counts and the populations, not only the rates. A Poisson regression of the counts with the logarithm of the population as a fixed term (an *offset*) uses both.
 
-With
+## Degrees are not kilometres
 
-$$
-R=6371\text{ km},
-$$
+Coordinates mean nothing without a *coordinate reference system*, which says how numbers become places. Longitude and latitude are angles. Berlin lies near 52.5° N, 13.4° E and Warsaw near 52.2° N, 21.0° E. Pythagoras gives $\sqrt{0.3^2+7.6^2}=7.61$, but 7.61 what?
 
-$$
-d =
-6371(0.0174533)
-$$
+Take the earth as a sphere with the radius $R=6371$ km. One degree along a great circle, for example one degree of latitude, is
 
 $$
-\boxed{
-d\approx111.2\text{ km}
-}.
+\frac{2\pi\cdot6371}{360}=111.2\text{ km} .
 $$
 
-The same one-degree longitude difference at $60^\circ$ latitude is only about 55.6 km.
+A degree of longitude is that long only at the equator. The circle of latitude $\phi$ has the radius $R\cos\phi$, so one degree on it measures $111.2\cos\phi$ km. This is 78.6 km at 45°, 67.7 km in Berlin and 55.6 km in Oslo at 60°.
 
-### Projected coordinate systems
+![Left: the length of a degree of longitude falls from 111 km at the equator to zero at the pole. Right: around Berlin, all places within 200 km form an ellipse in degrees, much wider than a circle of 1.8 degrees](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/spatial_statistics/spatial_data_and_distance_degrees.svg)
 
-A projected CRS maps part of the curved Earth onto a plane. Coordinates are then often expressed in linear units such as:
+Multiplying 7.61 by 111.2 gives 846 km from Berlin to Warsaw. The right answer is 517 km. If we shrink the east-west part first, we get close:
 
-- meters;
-- feet.
-
-For a suitable local projection, Euclidean distance
-
 $$
-d =
-\sqrt{
-(x_2-x_1)^2+
-(y_2-y_1)^2
-}
+111.2\cdot\sqrt{0.3^2+(7.6\cos52.35^\circ)^2}=517\text{ km} .
 $$
 
-can be interpreted directly in meters.
+The right panel shows what the error does to a rule such as "all stations within 200 km". A circle drawn in degrees misses the places in the east and west.
 
-#### Example
+For a town or a region one *projects* the coordinates onto a plane and gets metres. The points $(500000, 5700000)$ and $(500300, 5700400)$ are then $\sqrt{300^2+400^2}=500$ m apart. But no flat map can keep all areas, angles and distances of a sphere, and metres on paper need not be metres on the ground. The projection of most web maps stretches every length by $1/\cos\phi$, which is a factor of 1.64 in Berlin. The question is therefore not whether the data are projected, but whether the projection suits this region and this measurement.
 
-Suppose projected coordinates are
+## The distance on the globe
 
-$$
-s_1=(500000,5700000)
-$$
+For large regions we leave the plane and calculate on the sphere. The shortest path between two points on it is an arc of a great circle. If the arc covers the angle $c$, seen from the centre of the earth, its length is $Rc$. So we need the angle between two directions, and for that there is the dot product.
 
-and
+The point with latitude $\phi$ and longitude $\lambda$ lies in the direction
 
 $$
-s_2=(500300,5700400),
+v=(\cos\phi\cos\lambda,\enspace\cos\phi\sin\lambda,\enspace\sin\phi) .
 $$
 
-in meters. Then
+For two such vectors of length 1 the dot product is the cosine of the angle between them. With $\cos\lambda_1\cos\lambda_2+\sin\lambda_1\sin\lambda_2=\cos(\lambda_2-\lambda_1)$ we get
 
 $$
-\Delta x=300,
-\qquad
-\Delta y=400.
+\cos c=\sin\phi_1\sin\phi_2+\cos\phi_1\cos\phi_2\cos\Delta\lambda ,\qquad\Delta\lambda=\lambda_2-\lambda_1 .
 $$
 
-Therefore
+This is already the answer, but not a good one for a computer. If the two points are close, $\cos c$ is almost 1, and the difference from 1 is lost in rounding. For two points 10 cm apart the formula gives 13 cm.
 
-$$
-d =
-\sqrt{300^2+400^2} =
-\sqrt{90000+160000} =
-\sqrt{250000}
-$$
+The cure is to replace each cosine by a squared sine, with $\cos u=1-2\sin^2(u/2)$. First do it for $\Delta\lambda$. The terms without the sine combine to $\cos(\phi_2-\phi_1)$:
 
 $$
-\boxed{
-d=500\text{ m}
-}.
+\cos c=\cos\Delta\phi-2\cos\phi_1\cos\phi_2\sin^2\frac{\Delta\lambda}2 .
 $$
 
-This is the familiar 3-4-5 triangle scaled by 100.
+Now do it for $c$ and $\Delta\phi$. The ones cancel, and after dividing by $-2$ there remains
 
-### Projection choice still matters
-
-No projection can preserve every spatial property simultaneously. Different projections may preserve different properties better:
-
-- area;
-- shape;
-- direction;
-- distance over limited regions.
-
-A projection appropriate for a local city-scale analysis may be poor for a continent-wide study. The important question is therefore not:
-
-> Is the data projected?
-
-It is:
-
-> Is the projection suitable for the region and measurement being analyzed?
-
-## Spatial support
-
-**Spatial support** is the spatial region over which a measurement is defined, measured, or averaged. Examples:
-
-- a sensor reading approximates point support;
-- a satellite pixel summarizes an area;
-- a county rate summarizes a polygon;
-- a soil composite sample may summarize several subsamples over a field plot.
-
-Support describes what a single observed value represents spatially.
-
-![Different supports](https://raw.githubusercontent.com/djeada/Statistics-Notes/refs/heads/main/assets/spatial_statistics/data_support_distance/03_spatial_support.png)
-
-### Point support versus area support
-
-Suppose temperature is measured in two ways.
-
-#### Point-support measurement
-
-A weather station reports $22.4^\circ C$. That reading describes conditions near the sensor location.
-
-#### Area-support measurement
-
-A satellite product reports average temperature over a
-
 $$
-1\text{ km}\times1\text{ km}
+\sin^2\frac c2=\sin^2\frac{\Delta\phi}2+\cos\phi_1\cos\phi_2\sin^2\frac{\Delta\lambda}2 .
 $$
-
-pixel. That value averages conditions over an entire square kilometer. Even if the pixel center is exactly at the station coordinate, the two observations do not have the same spatial support. A matching centroid does not make the measurements equivalent.
 
-### Why support changes variability
+This is the *haversine formula*. Call the right side $h$. Then the distance is $d=2R\arcsin\sqrt h$. Nothing is subtracted from 1 any more, and two points 10 cm apart come out as 10 cm. For small angles each sine is nearly the angle itself, and we are back at $d^2\approx R^2(\Delta\phi^2+\cos^2\phi\Delta\lambda^2)$, the shrunk Pythagoras from above.
 
-Averaging over larger regions tends to smooth local variation. Suppose four point-level values inside a block are $8,\ 10,\ 14,\ 16$. Their mean is
-
-$$
-\bar x =
-\frac{8+10+14+16}{4} =
-12.
-$$
+```python
+import numpy as np
 
-If many small-scale fluctuations occur inside regions and only region averages are retained, the resulting area-level data will usually vary less than the original point-level data. This is called a **change-of-support** effect. The amount of smoothing depends on covariance, not just on the number of values being averaged. For $m$ point measurements with common variance $\sigma^2$,
+def great_circle(lat1, lon1, lat2, lon2, R=6371):
+    lat1, lon1, lat2, lon2 = np.radians([lat1, lon1, lat2, lon2])
+    h = (np.sin((lat2 - lat1) / 2) ** 2
+         + np.cos(lat1) * np.cos(lat2) * np.sin((lon2 - lon1) / 2) ** 2)
+    return 2 * R * np.arcsin(np.sqrt(min(h, 1)))
 
-```math
-\mathrm{Var}\left(\frac1m\sum_iZ(s_i)\right)
-=\frac1{m^2}\sum_i\sum_j C(s_i,s_j).
+print(round(great_circle(52.5, 13.4, 52.2, 21.0), 1))
 ```
 
-Independent values give $\sigma^2/m$. Perfectly correlated values give $\sigma^2$, so averaging them provides no variance reduction. For a continuous area average $Z_A=|A|^{-1}\int_A Z(s)\,ds$, the corresponding variance is $|A|^{-2}\int_A\int_A C(s,t)\,ds\,dt$. These expressions explain why a covariance fitted to point support cannot automatically be reused for block averages.
+```text
+517.0
+```
 
-![Aggregation smooths variability](https://raw.githubusercontent.com/djeada/Statistics-Notes/refs/heads/main/assets/spatial_statistics/data_support_distance/04_support_and_aggregation.png)
+The angles must be in radians, and the `min` protects against a rounding error for points on opposite sides of the earth. How good is the sphere? The real earth is flattened. A degree of latitude measures 110.6 km at the equator and 111.7 km at the poles, so expect errors of up to about half a percent. Where that matters, use the geodesic of an ellipsoid, for example with [GeographicLib](https://geographiclib.sourceforge.io/html/python/geodesics.html).
 
-### How Much Does Averaging Four Nearby Sensors Help?
+## Which distance does the process know?
 
-Suppose four sensors measure the same kind of spatial quantity, each with variance $\sigma^2=16$. Assume every distinct pair has correlation $\rho=0.75$. Their average has variance
+A correct distance can still be the wrong one. Two houses face each other across a river, 500 m apart, but the next bridge makes it 6 km by car. For noise the 500 m count, for the ambulance the 6 km, or better the minutes, since 10 km on a motorway and 10 km through the old town are not the same. A pollutant follows the river, and two sites on different tributaries may have no connection at all, however close they are. Animals and seeds cross a forest more easily than a motorway, and ecologists speak of *resistance distance*.
 
-$$
-\begin{aligned}
-\mathrm{Var}(\bar Z)
-&=\frac{1}{4^2}\{4\sigma^2+12\rho\sigma^2\}\\
-&=\frac{\sigma^2}{4}(1+3\rho)\\
-&=4(1+2.25)=13.
-\end{aligned}
-$$
-
-The 12 off-diagonal contributions count ordered sensor pairs. If the sensors were independent, the variance would be four and the standard deviation two. Here the standard deviation is $\sqrt{13}\approx3.606$, only moderately below the individual standard deviation four. Nearby sensors share information, so four readings do not provide the precision of four independent readings.
-
-More generally, $m$ equal-variance measurements with a common pairwise correlation have average variance $\sigma^2\{1+(m-1)\rho\}/m$. An equivalent number of independent measurements for this particular average is $m/[1+(m-1)\rho]$. For the four sensors, it is about $1.231$. This is a summary of the assumed covariance for the mean, rather than a universal effective sample size for every spatial statistic.
-
-If sensors also have independent instrument errors of variance $\tau^2$, averaging reduces that error contribution to $\tau^2/m$ while the shared field component can remain substantial. Increasing instrument precision and increasing spatial coverage therefore address different sources of uncertainty. This distinction helps explain why a densely sampled small patch can estimate a local average well while still providing limited information about the whole landscape.
-
-### Numerical aggregation example
-
-Suppose eight fine-scale values are $2,\ 4,\ 6,\ 8,\ 12,\ 14,\ 16,\ 18$. Their mean is $10$. The population variance is
+Even in open country directions can differ. If the wind blows from the west, a plume may reach twice as far to the east as to the north. One then measures with a different scale $a_x$ or $a_y$ in each direction,
 
 $$
-\frac{
-(2-10)^2+
-(4-10)^2+
-(6-10)^2+
-(8-10)^2+
-(12-10)^2+
-(14-10)^2+
-(16-10)^2+
-(18-10)^2
-}{8}.
+d=\sqrt{\left(\frac{\Delta x}{a_x}\right)^2+\left(\frac{\Delta y}{a_y}\right)^2} ,
 $$
 
-The squared deviations are $64,\ 36,\ 16,\ 4,\ 4,\ 16,\ 36,\ 64$. Their sum is $240$. So the fine-scale variance is
+and with $a_x=2$ and $a_y=1$ two kilometres along the wind count as much as one across it. This is called *anisotropy*.
+
+The choice travels through everything that follows. It decides who is a neighbour, how fast a covariance falls, and which places count as far enough away for an honest [validation](https://github.com/djeada/Statistics-Notes/blob/main/notes/spatial_statistics/spatial_validation.md).
+
+There is one trap. A formula for the covariance that is valid for straight-line distances may break down for others. Four houses stand at the corners of a square pond with sides of 1 km. Let the covariance of two temperatures be $e^{-(d/2)^2}$. Along the shore, neighbours are 1 km apart and opposite houses 2 km. The contrast $Z_1-Z_2+Z_3-Z_4$ then has the variance
 
 $$
-\frac{240}{8} =
-30.
+4\bigl(1-2e^{-1/4}+e^{-1}\bigr)=-0.76 ,
 $$
 
-Now aggregate neighboring pairs: $(2,4)\rightarrow3$, $(6,8)\rightarrow7$, $(12,14)\rightarrow13$, $(16,18)\rightarrow17$. The four block means are $3,\ 7,\ 13,\ 17$. Their mean is still $10$. Their squared deviations are $49,\ 9,\ 9,\ 49$. The variance is
+and a negative variance is nonsense. With the straight line of $\sqrt2$ km between opposite houses the same formula gives $+0.20$. So a new distance needs a covariance that is valid for it, not just a new number in the old formula.
+
+## What a value stands for
+
+The region over which a value is measured or averaged is its *support*. A thermometer has practically a point as its support, a satellite pixel a square kilometre, an admission rate a whole district. A pixel whose centre lies exactly on the thermometer still measures something else.
+
+Averages vary less than their parts, but how much less depends on how alike the parts are. For $m$ values with variance $\sigma^2$ and correlation $\rho$ between any two of them, the mean has the variance
 
 $$
-\frac{116}{4} =
-29.
+\mathrm{Var}(\bar Z)=\frac{\sigma^2}m\bigl(1+(m-1)\rho\bigr) ,
 $$
 
-The total variance splits into the variance of the block means plus the average within-block variance:
+as derived in the [note on covariance](https://github.com/djeada/Statistics-Notes/blob/main/notes/joint_distributions_and_covariance/covariance.md). Four sensors in one street, each with variance 16 and with $\rho=0.75$, give a mean with variance $4\cdot3.25=13$, not 4. They are worth 1.2 independent sensors. If each instrument also has its own error with variance $\tau^2$, averaging reduces that part to $\tau^2/4$. Better instruments and more places are two different improvements.
+
+For the average over an area $A$, $Z_A=\frac1{|A|}\int_AZ(s)\thinspace ds$, the sum over pairs of sensors becomes a double integral of the covariance $C(s,t)$ over pairs of points, $\mathrm{Var}(Z_A)=\frac1{|A|^2}\int_A\int_AC(s,t)\thinspace ds\thinspace dt$. A covariance that was fitted to thermometers therefore does not describe pixels.
+
+In our town we can watch this happen.
+
+![Two maps of the 36 blocks, green area and temperature, with the borders of the nine districts](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/spatial_statistics/spatial_data_and_distance_blocks.svg)
+
+The variance of the 36 temperatures (divided by $n$) is 12.33. The nine district means have the variance 8.44, and the average variance inside the districts is 3.89. The two add up to 12.33, as they always do for districts of equal size. Averaging removes the inner part, and only that. If the blocks of a district had all been equal, nothing would have been lost.
+
+## Where the borders run
+
+Now back to the three clerks. The slope of the [regression line](https://github.com/djeada/Statistics-Notes/blob/main/notes/regression/simple_linear_regression.md) says how the temperature changes per 10 percentage points of green.
+
+| unit | number | correlation | slope (°C) |
+|---|--:|--:|--:|
+| block | 36 | −0.47 | −0.76 |
+| three blocks side by side | 12 | −0.51 | −0.88 |
+| square district | 9 | −0.78 | −1.45 |
+| row of the map | 6 | −0.95 | −1.60 |
+| column of the map | 6 | −0.44 | −0.96 |
+| quarter of the town | 4 | −0.66 | −1.17 |
+
+Two things change the result: the size of the units (the *scale effect*) and, for rows and columns of the same size, the course of the borders (the *zoning effect*). Together they are called the *modifiable areal unit problem*, MAUP for short.
+
+Why does it happen? Write the deviation of a block from the town mean as its deviation from the district mean plus that of the district mean from the town mean. Multiply out the sums of squares and products. The mixed terms vanish, because the deviations inside a district add up to zero. So both $S_{xx}$ and $S_{xy}$ split into a part inside and a part between districts, and the slope $S_{xy}/S_{xx}$ is a weighted average of two slopes. The weights are the shares of the variation in green, here 0.488 inside and 0.512 between:
 
 $$
-30 = 29 + 1,
+0.488\cdot(-0.04)+0.512\cdot(-1.45)=-0.76 .
 $$
 
-because each pair has within-block variance $1$. Aggregation removes only the within-block part. This small example shows some smoothing, although the amount depends on how the values are arranged. Here neighboring values are very similar, so little variance is lost. In spatial fields with strong high-frequency variation, aggregation can reduce variance much more dramatically.
+Inside the districts there is practically no relation. A block with a park is not cooler than the block next to it. But green districts are cooler than grey ones. In a real town this could mean that the air mixes over some hundred metres, so that the green of the whole neighbourhood counts. Redraw the borders, and part of the variation moves from inside to between or back. The correlation moves with it.
 
-### Support can change correlation
+How far can it go? There are exactly 178,939 ways to divide the 36 blocks into nine connected districts of four blocks. We tried them all.
 
-Suppose two fine-scale variables are noisy: $X(s)$ and $Y(s)$. At point level, measurement noise may weaken their observed correlation. If both variables are averaged over larger regions, some small-scale noise may cancel. The area-level correlation can therefore be larger than the point-level correlation.
+![Histogram of the correlations for all zonings, from minus 0.91 to minus 0.22, with the values for blocks and square districts marked, and maps of the two extreme zonings](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/spatial_statistics/spatial_data_and_distance_zonings.svg)
 
-This change does not show that the individual-level relationship became stronger. Aggregation can alter the mixture of within-region and between-region variation, as well as average away some noise. With unequal population sizes, a mean of regional means also weights people differently from the individual-level mean unless population weights are used. Report both the spatial support and the weighting scheme when interpreting an aggregated association. The reverse can also happen. This is one reason area-level correlations cannot automatically be interpreted as individual-level relationships.
+The correlation runs from $-0.91$ to $-0.22$, and 90 percent of the zonings lie between $-0.78$ and $-0.53$. All of them are averages of the same blocks. With borders chosen after a look at the data one could tell nearly any story, and electoral districts have been drawn in this way.
 
-### An Area-Level Association Can Reverse a Within-Area Association
+So "green areas are cooler" is an incomplete result. "Across the nine districts, 10 points more green go with a temperature lower by 1.5 °C" is a complete one. It does not say what happens when one block plants trees, and it says nothing about single persons either. To conclude from groups to their members is the *ecological fallacy*. The groups can even show the opposite of what holds in each of them (question 2, and the [lesson on Simpson's paradox](https://github.com/djeada/Statistics-Notes/blob/main/course/05-sampling-bias-and-simpson-s-paradox/theory.md)).
 
-Consider two hypothetical districts, each with 100 people. A binary exposure and a binary outcome have the following counts:
+## Joining maps that do not match
 
-| District | Exposed people | Outcomes among exposed | Unexposed people | Outcomes among unexposed |
-|---|---:|---:|---:|---:|
-| A | 80 | 16 | 20 | 2 |
-| B | 20 | 16 | 80 | 56 |
+Temperatures come in pixels, hospital admissions in districts, incomes in census tracts. To compare them we must bring them to common units, and the weights depend on the question.
 
-In A, the observed outcome fractions are $16/80=0.20$ for exposed people and $2/20=0.10$ for unexposed people. In B, they are $16/20=0.80$ and $56/80=0.70$. Within each district, exposure is associated with a ten-percentage-point higher outcome fraction.
+Say a tenth of a district is hot, with 30 °C, and the rest has 20 °C. Weighted by area the district has $0.1\cdot30+0.9\cdot20=21$ °C. But 900 of its 1000 residents live in the hot tenth. Weighted by population it has $0.9\cdot30+0.1\cdot20=29$ °C. The first number describes the land, the second what people are exposed to, and only the second belongs next to a rate of heat strokes.
 
-Now discard the individual records and retain only district summaries. A has exposure prevalence $0.80$ and overall outcome fraction $18/100=0.18$. B has exposure prevalence $0.20$ and outcome fraction $72/100=0.72$. Across the two district summaries, greater exposure prevalence is associated with a lower outcome fraction. The slope through these two aggregate points is
+Rates are joined through their counts. One case among 10 people and nine among 990 make 10 among 1000, or 1.0 percent. The mean of the two rates, 10.0 and 0.9 percent, would be 5.5 percent, since it gives ten people as much say as 990.
 
-$$
-\frac{0.72-0.18}{0.20-0.80}=-0.90.
-$$
+Also ask what the counts count. Do the admissions refer to the home of the patients or to the hospital? Does a second stay count again? Do temperature and admissions refer to the same days?
 
-Both calculations are arithmetically correct. They summarize different variation: the individual comparison within districts and the contrast between districts with different baseline outcomes. Aggregation hides the composition needed to distinguish them. The table illustrates an ecological interpretation problem and a form of Simpson's reversal; it does not identify a causal effect of exposure in either direction.
+## Where the map ends
 
-This is why a district-level regression coefficient cannot automatically be used as an individual-level coefficient. Reporting the geography is necessary, but the substantive target must also be stated: are we explaining differences between district averages, or differences between people within comparable districts?
+Of the nine districts only the central one has neighbours on all sides in the data. More than half of the town, five ninths of its area, lies within 500 m of the border. The heat does not stop there, and neither do groundwater, commuters or wildlife. A district at the edge has neighbours that we do not see, and an ambulance call at the edge has nearby calls missing from the file. If such data can be had, include a strip around the study area. If not, say so.
 
-## The modifiable areal unit problem
+Before a spatial method is applied, one should be able to answer in a sentence each: what is random here, in which coordinates and units, what area does a value describe, where does the map end and why there, what does "near" mean for this process, and about which units will the conclusion speak?
 
-For areal data, statistical results can depend on how space is divided into regions. This is the **modifiable areal unit problem (MAUP)**. It has two related forms:
+## Questions
 
-1. scale effect;
-2. zoning effect.
+**1.** Two places at 60° N lie on opposite sides of the earth, 180° of longitude apart. How long is the way along the circle of latitude, and how long is the shortest way?
 
-### MAUP scale effect
+<details>
+<summary>Answer</summary>
 
-The scale effect occurs when small regions are aggregated into larger ones. For example:
+Along the circle it is $180\cdot55.6$, about 10,000 km. The great circle runs over the pole. From 60° to the pole are 30 degrees, and down again another 30, so the way is $60\cdot111.2=6670$ km. The haversine formula agrees: $\Delta\phi=0$ gives $h=\cos^260^\circ=0.25$, hence $c=2\arcsin0.5=60^\circ$.
 
-- census blocks;
-- census tracts;
-- districts;
-- provinces.
+</details>
 
-The same underlying spatial field can produce different:
+**2.** In each of two districts live 100 people. In A, 80 are exposed to noise and 16 of them sleep badly, as do 2 of the other 20. In B, 20 are exposed and 16 of them sleep badly, as do 56 of the other 80. What do you find inside the districts, and what with one pair of numbers per district?
 
-- means;
-- variances;
-- correlations;
-- regression slopes;
-- cluster statistics
+<details>
+<summary>Answer</summary>
 
-at different aggregation levels.
+Inside A the shares are $16/80=0.20$ and $2/20=0.10$, inside B $16/20=0.80$ and $56/80=0.70$. In both, bad sleep is 10 points more frequent among the exposed. The district numbers are 0.80 exposed and 0.18 sleeping badly for A, and 0.20 and 0.72 for B. The line through them has the slope $(0.72-0.18)/(0.20-0.80)=-0.9$, as if noise were good for sleep. B sleeps worse for some other reason. Neither calculation alone shows what noise causes.
 
-![MAUP scale effect](https://raw.githubusercontent.com/djeada/Statistics-Notes/refs/heads/main/assets/spatial_statistics/data_support_distance/05_maup_scale.png)
+</details>
 
-### Numerical scale-effect example
+**3.** The six rows of the map give a correlation of $-0.95$, the six columns only $-0.44$. Look at the maps. Where does the difference come from?
 
-Suppose six small regions have values $2,\ 3,\ 4,\ 8,\ 9,\ 10$. The mean is $6$. Now combine them into three larger regions: $(2,3)\rightarrow2.5$, $(4,8)\rightarrow6$, $(9,10)\rightarrow9.5$. The larger-unit data are $2.5,\ 6,\ 9.5$. They retain the same broad gradient, but with fewer observations and smoother values. Any statistic based on local variation or adjacency can change because:
+<details>
+<summary>Answer</summary>
 
-- the number of units changed;
-- the values changed;
-- the neighborhood graph changed.
+The town gets hotter and less green from north to south. Rows collect blocks of similar latitude, so this change stays between the units. The row means of the temperature have the variance 4.65. A column runs through the cool north and the hot south, and averaging mixes them. The column means have only the variance 3.57, and what is left between them is a weaker, different pattern.
 
-The statistic now describes the aggregated regions rather than the original six units.
+</details>
 
-### MAUP zoning effect
+**4.** A town can afford eight thermometers for the mean temperature of its 36 blocks. Is it better to put two in each of four blocks, or one in each of eight blocks? When does it not matter?
 
-The zoning effect occurs when boundaries change while the number of regions remains similar. Imagine four fine-scale cells with values $2,\ 4,\ 8,\ 10$. One zoning scheme could group:
+<details>
+<summary>Answer</summary>
 
-$$
-(2,4)
-\quad\text{and}\quad
-(8,10),
-$$
+Spread them. Two thermometers in one block share the temperature of that block. If they have the correlation $\rho$ and different blocks are independent, the mean of eight has the variance $\frac{\sigma^2}8(1+\rho)$ in the first case and $\frac{\sigma^2}8$ in the second. It does not matter if $\rho=0$, that is, if the readings differ only by errors of the instruments and not from block to block.
 
-producing regional means $3,\ 9$. Another scheme could group:
+</details>
 
-$$
-(2,8)
-\quad\text{and}\quad
-(4,10),
-$$
-
-producing $5,\ 7$. The same fine-scale data can therefore produce very different apparent regional contrasts.
-
-![MAUP zoning effect](https://raw.githubusercontent.com/djeada/Statistics-Notes/refs/heads/main/assets/spatial_statistics/data_support_distance/06_maup_zoning.png)
-
-### Why MAUP is not just a plotting issue
-
-Suppose a regression coefficient is estimated using district-level data. If district boundaries are redrawn, both:
-
-- predictor averages;
-- outcome averages
-
-can change. The fitted coefficient may change even though the underlying individuals or fine-scale values have not changed. Conclusions should therefore state the spatial unit of analysis explicitly. A statement such as
-
-> income is strongly associated with disease
-
-is incomplete if the analysis was actually conducted on county averages. A better statement is
-
-> county-level average income is associated with county-level disease rate under the chosen county geography.
-
-## Distance is a modeling choice
-
-The shortest straight-line distance is not always the scientifically relevant distance. Euclidean distance is
-
-$$
-d_{ij} =
-\sqrt{
-(x_i-x_j)^2+
-(y_i-y_j)^2
-}.
-$$
-
-It is appropriate when straight-line spatial separation is scientifically meaningful. Many processes, however, do not operate along straight-line paths.
-
-### Road-network distance
-
-Suppose two houses lie on opposite sides of a river. Their Euclidean distance may be only
-
-$$
-500\text{ m}.
-$$
-
-If the nearest bridge is several kilometers away, road distance may be
-
-$$
-6\text{ km}.
-$$
-
-For ambulance response, shopping access, or commuting, the 500 m Euclidean distance may be misleading.
-
-### Travel-time distance
-
-Two locations can be the same road distance apart but have different travel times. For example:
-
-- 10 km along a motorway;
-- 10 km through a dense city center.
-
-If the scientific mechanism depends on human movement, travel time may be more meaningful than physical distance.
-
-### River-network distance
-
-For aquatic organisms or pollutants, movement may follow a river network. Two sampling sites can be physically close in straight-line distance but belong to different tributaries. Their hydrological connection may be weak or nonexistent. River-network distance can therefore be more meaningful than Euclidean distance for such processes.
-
-### Ecological resistance distance
-
-Animals, seeds, or genes may move more easily through some land-cover types than others. A resistance surface assigns movement cost to the landscape. Movement through forest might have low resistance while highways or steep terrain have high resistance. The resulting effective distance can be much larger than the straight-line distance.
-
-### Worked network-distance example
-
-Suppose locations A and B have coordinates
-
-$$
-A=(0,0),
-\qquad
-B=(3,4).
-$$
-
-Their Euclidean distance is
-
-$$
-\sqrt{3^2+4^2} =
-5.
-$$
-
-But suppose travel must follow a road from A to C to B. If
-
-$$
-d(A,C)=4
-$$
-
-and
-
-$$
-d(C,B)=5,
-$$
-
-then network distance is
-
-$$
-4+5 =
-9.
-$$
-
-Thus:
-
-$$
-d_{\text{Euclidean}}=5,
-$$
-
-while
-
-$$
-d_{\text{network}}=9.
-$$
-
-![Euclidean versus network distance](https://raw.githubusercontent.com/djeada/Statistics-Notes/refs/heads/main/assets/spatial_statistics/data_support_distance/07_distance_metrics.png)
-
-The appropriate distance depends on the process being modeled.
-
-### Distance affects spatial weights
-
-Suppose a spatial weights matrix defines neighbors using
-
-$$
-d_{ij}\le5\text{ km}.
-$$
-
-Changing from Euclidean to road-network distance may change whether two locations satisfy the threshold. That changes:
-
-- the weights matrix;
-- Moran's $I$;
-- local cluster categories;
-- spatial regression structure.
-
-Distance choice therefore propagates into later statistics.
-
-### Distance affects geostatistical covariance
-
-A variogram model may use $\gamma(h)$ where $h$ is separation distance. If the wrong distance metric is used, the estimated range and covariance structure may be misleading. For example, two stream sites separated by 1 km Euclidean distance but 12 km along the stream network should not necessarily be treated as strongly related.
-
-A scientifically meaningful distance is necessary but does not by itself guarantee a valid covariance model. Substituting an arbitrary network or travel-time distance into a covariance formula valid in Euclidean space can produce a matrix that is not positive semidefinite. The dependence model must be valid on the chosen domain and geometry; river networks can also require flow connectivity and direction, rather than distance alone.
-
-### Distance affects validation design
-
-Spatial validation often groups observations into blocks. If blocks are defined using straight-line distance while the scientific process follows travel corridors or rivers, the validation design may not represent the intended transfer problem. Distance is therefore more than a preprocessing choice. It affects the scientific question being evaluated.
-
-### Directional and anisotropic distance
-
-Some processes propagate more strongly in one direction than another. Examples include:
-
-- wind-driven pollution;
-- groundwater flow;
-- ocean currents;
-- geological structures.
-
-An anisotropic distance can stretch one direction relative to another. A simple example is
-
-$$
-d_A =
-\sqrt{
-\left(\frac{\Delta x}{a_x}\right)^2
-+
-\left(\frac{\Delta y}{a_y}\right)^2
-}.
-$$
-
-If
-
-$$
-a_x>a_y,
-$$
-
-then separation in the $x$ direction is treated as effectively shorter than the same physical separation in $y$. This represents longer spatial dependence along the $x$ direction.
-
-## Study-region boundaries
-
-Every spatial study has a domain or observation window. For areal data, this may be a set of administrative units. For geostatistics, it may be the sampled landscape. For a point process, it is the region in which events could have been observed. The boundary is part of both the data-generating process and the observation process.
-
-![Boundary effect](https://raw.githubusercontent.com/djeada/Statistics-Notes/refs/heads/main/assets/spatial_statistics/data_support_distance/08_boundary_effect.png)
-
-### Why boundaries matter
-
-Consider a point near the edge of a study region. It has less observed surrounding area than an interior point. A point-process neighborhood of radius $r$ may extend outside the observation window. Similarly, a location near a national border may have relevant neighbors across the border that are absent from the dataset. Ignoring boundaries can create:
-
-- missing neighbors;
-- biased pair counts;
-- artificial edge effects;
-- misleading spatial weights.
-
-### Administrative boundaries versus process boundaries
-
-A dataset may end at an administrative boundary even when the physical process does not. Examples:
-
-- air pollution crosses state borders;
-- groundwater crosses county boundaries;
-- commuter flows cross municipal boundaries;
-- wildlife moves across park boundaries.
-
-The data boundary and the scientific process boundary are not necessarily the same. This should be documented explicitly.
-
-## Support mismatch
-
-Two datasets may cover the same geographic area but have incompatible support. Example:
-
-- air pollution: 1 km raster cells;
-- health outcome: county-level rate;
-- income: census-tract average.
-
-A naive merge based only on centroid proximity can combine incompatible spatial supports. Before regression or correlation, determine which transformation is scientifically appropriate. Possible approaches include:
-
-- area-weighted aggregation;
-- population-weighted aggregation;
-- point-to-area integration;
-- explicit change-of-support models.
-
-### Example: area-weighted aggregation
-
-Suppose a county overlaps two raster cells. Cell 1 has value $10$ and contributes 70% of the county area. Cell 2 has value $20$ and contributes 30%. An area-weighted county average is
-
-$$
-0.7(10)+0.3(20).
-$$
-
-Therefore
-
-$$
-7+6 =
-\boxed{
-13
-}.
-$$
-
-A simple unweighted average would be $15$, which gives the two cells equal importance even though their overlap with the county differs greatly.
-
-### Area weighting is not always enough
-
-Suppose the raster represents air pollution and the county outcome represents human exposure. If nearly all people live in the 30% portion of the county associated with the second raster cell, area weighting may poorly represent population exposure. A population-weighted average might be more appropriate.
-
-For a rate, preserve its denominator during aggregation. If two districts have case counts $c_1,c_2$ and populations $n_1,n_2$, the combined rate is $(c_1+c_2)/(n_1+n_2)$, equivalently a population-weighted average of their rates. Averaging the two rates equally instead describes an average district, which can differ substantially from the average person's exposure or risk. The target quantity determines the weights. This illustrates a general principle:
-
-> Aggregation weights should reflect the spatial and scientific support of the target quantity.
-
-## Before modeling: a spatial data audit
-
-Before running a spatial method, document the following.
-
-### Spatial object
-
-Is the dataset:
-
-- areal/lattice;
-- point-referenced;
-- a point pattern?
-
-### CRS and units
-
-Are coordinates:
-
-- longitude/latitude in degrees;
-- projected meters;
-- another system?
-
-### Support
-
-Does each value represent:
-
-- a point;
-- pixel;
-- polygon;
-- moving window;
-- population average?
-
-### Boundary
-
-What region defines the study? Is it:
-
-- physical;
-- administrative;
-- observational?
-
-### Distance or neighborhood
-
-What notion of closeness represents the scientific process?
-
-### Intended scale of inference
-
-Does the conclusion apply to:
-
-- individuals;
-- pixels;
-- neighborhoods;
-- districts;
-- regions?
-
-## A complete worked example
-
-Suppose a researcher wants to study heat and health. Available data are:
-
-- temperature raster: 1 km pixels;
-- hospital admissions: counts by district;
-- district population;
-- district boundaries in longitude/latitude.
-
-Several decisions must be made before the analysis begins.
-
-### Identify the spatial objects
-
-Temperature is area-supported raster data. Hospital admissions are areal counts. Population is also areal, but may represent residential exposure rather than physical area.
-
-### Choose a suitable CRS
-
-For local planar calculations, project the district boundaries and raster to an appropriate local CRS.
-
-### Reconcile support
-
-Aggregate raster temperature to districts. If health risk relates to where people live, population-weighted temperature may be more relevant than area-weighted temperature.
-
-### Define neighborhood
-
-For spatial autocorrelation in residual disease risk, adjacency may be scientifically meaningful. For heat exposure, physical distance might be more meaningful.
-
-### Interpret results at the correct scale
-
-A district-level association is a district-level ecological result. It does not automatically describe individual-level risk.
-
-## Common mistakes
-
-### Treating longitude and latitude as Cartesian meters
-
-Degree differences are angular quantities, not linear distances.
-
-### Assuming any projected CRS is suitable
-
-Projection distortion depends on the region and the intended use.
-
-### Treating polygon centroids as if observations had point support
-
-The value usually summarizes the entire polygon.
-
-### Aggregating without considering change of support
-
-Aggregation changes variance and can also change correlation.
-
-### Ignoring MAUP
-
-Results can depend on both scale and zoning.
-
-### Assuming Euclidean distance is always scientifically meaningful
-
-Relevant movement may follow roads, rivers, currents, or resistance surfaces.
-
-### Forgetting the boundary
-
-Missing space outside the study region can bias neighborhood and point-process summaries.
-
-### Mixing spatial scales in interpretation
-
-A county-level result is not automatically an individual-level result.
-
-## Worked Design: Temperature Exposure and District Admissions
-
-Suppose the available measurements are temperature averages on one-kilometer cells, admission counts by district, district populations, and a map of residential population within each cell. The question is whether districts with greater population exposure to heat tend to have higher admission rates. This requires specifying two aggregates, with different denominators.
-
-For district $i$, let $T_{ij}$ be the temperature assigned to the part of cell $j$ overlapping the district. Let $n_{ij}$ be the population in that part, so $n_i=\sum_j n_{ij}$. A population-weighted exposure is
-
-$$
-H_i=\frac{\sum_jn_{ij}T_{ij}}{n_i}.
-$$
-
-If a district's two contributing cell parts contain 900 and 100 people at temperatures 30°C and 20°C, then $H_i=29$°C. If those cell parts cover 10% and 90% of district area, the area-weighted temperature is $0.1(30)+0.9(20)=21$°C. The difference arises because most residents occupy the small hotter part. Neither weighting is intrinsically wrong; population exposure and land-surface average are different targets.
-
-Let $C_i$ denote admissions. A simple rate is $R_i=C_i/n_i$, assuming the denominator represents the relevant population and observation period. When combining districts, preserve the counts and populations. For example, one admission among 10 people and nine among 990 people give a combined rate $10/1000=0.01$. The equally weighted average of the two district rates is approximately $0.0545$, because it gives the ten-person district as much influence as the 990-person district.
-
-Before fitting a spatial model, check whether admission counts refer to residence or hospital location, whether repeat admissions are included, whether exposure and outcome periods match, and whether population information has the same geographic boundaries. These choices alter the meaning of $H_i$ and $R_i$, rather than merely altering the appearance of a map.
-
-A district-level Poisson count model might use $\log n_i$ as an offset and $H_i$ as a predictor, with additional covariates and spatial structure as justified. It would describe associations among district-level rates conditional on that specification. Individual exposure-response inference would need additional information about people and their exposures. For prediction in another district, the validation unit and available exposure map should match that intended use.
-
-## Questions students should be able to answer
-
-1. What is the difference between point-referenced data and a point pattern?
-2. Why is an areal value not simply a point located at its centroid?
-3. Why is Euclidean distance in longitude/latitude degree space problematic?
-4. Why does one degree of longitude represent different distances at different latitudes?
-5. When is a projected CRS useful?
-6. What is spatial support?
-7. Why does aggregation usually smooth spatial data?
-8. What is the difference between the MAUP scale effect and zoning effect?
-9. Why can different zoning systems change a regression result?
-10. When might road-network distance be preferable to Euclidean distance?
-11. When might geodesic distance be preferable to projected Euclidean distance?
-12. Why can a study boundary create missing neighbors?
-13. Why can area-weighted aggregation be inappropriate for human exposure?
-14. What should be documented before computing a spatial statistic?
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/spatial_statistics/spatial_data_and_distance.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/spatial_statistics/spatial_data_and_distance.ipynb).

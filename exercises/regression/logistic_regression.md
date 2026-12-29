@@ -1,41 +1,126 @@
-# Logistic Regression Exercises
+# Logistic Regression: Exercises
 
-Read [Logistic Regression](../../notes/regression/logistic_regression.md) first. Solutions are at the end.
+These problems belong to the note [Logistic Regression](https://github.com/djeada/Statistics-Notes/blob/main/notes/regression/logistic_regression.md). There is also a [notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/regression/logistic_regression.ipynb).
 
-## Problems
+## 1. Seeds in a warm room
 
-1. Convert between probability, odds and log-odds: (a) $p=0.8$; (b) logit $=-1.2$.
-2. In the note's example, $\hat\beta_1=0.618$ per hour studied. Compute the odds ratio for one hour and for five extra hours, holding practice exams fixed.
-3. Using $\hat\beta=(-4.530,\,0.618,\,0.613)$ from the note, compute the predicted pass probability for a student with 5 hours and 2 practice exams, and for one with 7 hours and 3 practice exams.
-4. A one-predictor model has $\hat\beta_0=-3$, $\hat\beta_1=0.5$. (a) At what $x$ is $p=0.5$? (b) Find $p$ at $x=8$. (c) Compare the increase in probability when $x$ goes from 6 to 7 with the increase from 2 to 3. What does that say about the effect of $x$ on the probability scale?
-5. For $x=(0,1,2,3)$, $y=(0,1,0,1)$ and $\beta=(-1,1)$, compute each predicted probability and the log-likelihood.
-6. For an intercept-only logistic model with 6 successes among 10 trials, perform one Newton-Raphson step from $\beta_0^{(0)}=0$ and compare with the exact MLE.
-7. For the note's example, the first Newton step from $\boldsymbol\beta=\mathbf 0$ needs $\mathbf g=\mathbf X^\top(\mathbf y-\mathbf p)$. Compute $\mathbf g$ using $\mathbf y=(0,0,0,1,0,1,0,1,1,1)$, hours $=1,\dots,10$, and exams $=(0,1,2,3,0,2,3,1,4,2)$.
-8. With the 0.5 threshold the note's model classifies 10 students with TP=4, TN=4, FP=1, FN=1. Compute accuracy, precision, recall and F1. If the threshold is lowered to 0.4 (fitted probabilities: 0.020, 0.064, 0.190, 0.445, 0.192, 0.600, 0.837, 0.736, 0.970, 0.947 for students 1 to 10, with $y=(0,0,0,1,0,1,0,1,1,1)$), recompute these four metrics.
-9. In a 2x2 table, 30 of 100 exposed subjects and 10 of 100 unexposed subjects have the event. Compute the odds in each group, the odds ratio, and the logistic regression coefficient for the exposure indicator.
-10. Data: $x=(1,2,3,4)$, $y=(0,0,1,1)$. Explain why the MLE does not exist, and what practical symptoms you would see in software.
-11. Explain why a linear model for a binary response is unsatisfactory and what role the logit link plays. Why can we not interpret $\beta_j$ as a change in probability?
+Seeds were kept warm for $x$ days, and the model for the probability of germination is $\ln\frac{\hat p}{1-\hat p}=-3+0.5x$ (invented). After how many days is $\hat p=0.5$? What is $\hat p$ after 8 days? Compare the gain from day 2 to day 3 with that from day 6 to day 7. How long does it take from 10% to 90%?
 
-## Solutions
+<details>
+<summary>Solution</summary>
 
-**1.** (a) Odds $=0.8/0.2=4$, log-odds $=\ln4\approx1.386$. (b) Odds $=e^{-1.2}\approx0.301$, $p=\frac{1}{1+e^{1.2}}\approx0.2315$.
+The log-odds are zero for $x=6$, and there $\hat p=0.5$. After 8 days they are 1, and $\hat p=1/(1+e^{-1})=0.73$.
 
-**2.** One hour: $e^{0.618}\approx1.855$. Five hours: $e^{5\times0.618}=e^{3.09}\approx21.98$ (equivalently $1.855^5$); odds multiply, they do not add.
+From day 2 to day 3 the probability rises from 0.12 to 0.18, by 0.06, and from day 6 to day 7 from 0.50 to 0.62, by 0.12. The step on the log-odds scale is 0.5 in both cases, and the odds are multiplied by $e^{0.5}=1.65$. The quick rule of dividing by 4 gives $0.5/4=0.125$, the gain in the middle.
 
-**3.** (5,2): $z=-4.530+0.618(5)+0.613(2)=-4.530+3.090+1.226=-0.214$, $p=1/(1+e^{0.214})\approx0.447$. (7,3): $z=-4.530+4.326+1.839=1.635$, $p=1/(1+e^{-1.635})\approx0.837$.
+The log-odds of 0.1 and 0.9 are $-2.20$ and 2.20. The distance of 4.39 takes $4.39/0.5=8.8$ days. In general the slope tells how *wide* the transition is, and the point $-\beta_0/\beta_1$ where it lies.
 
-**4.** (a) $p=0.5$ when $-3+0.5x=0$, so $x=6$. (b) $z=-3+4=1$, $p=1/(1+e^{-1})\approx0.731$. (c) From 6 to 7: $z$ goes $0\to0.5$, $p$ goes $0.5\to0.622$, an increase of $0.122$. From 2 to 3: $z$ goes $-2\to-1.5$, $p$ goes $0.119\to0.182$, an increase of $0.063$. The same one-unit change in $x$ (constant change of $0.5$ in log-odds) produces a larger probability change near $p=0.5$ than near the tails.
+</details>
 
-**5.** $z=(-1,0,1,2)$, $p=(0.269,0.5,0.731,0.881)$. Log-likelihood contributions: $y=0$ with $p=0.269$: $\ln(0.731)=-0.313$; $y=1$ with $p=0.5$: $\ln0.5=-0.693$; $y=0$ with $p=0.731$: $\ln(0.269)=-1.313$; $y=1$ with $p=0.881$: $\ln0.881=-0.127$. Sum $\ell\approx-2.447$.
+## 2. A regression with two dots
 
-**6.** At $\beta_0=0$, $p=0.5$. Gradient $g=\sum(y_i-p)=6-5=1$. Hessian $H=-\sum p(1-p)=-10(0.25)=-2.5$. Update $\beta_0^{(1)}=0-(-2.5)^{-1}(1)=0.4$. The exact MLE is $\ln(0.6/0.4)=\ln1.5\approx0.405$, so one step is already close.
+Of 100 people exposed to a dust, 30 have a cough, and of 100 others 10. Fit a logistic regression with the predictor $x=1$ for exposed and 0 for the others, without a computer. Give the 95% interval for the odds ratio with $\mathrm{SE}(b_1)=\sqrt{\frac1{30}+\frac1{70}+\frac1{10}+\frac1{90}}$. Why can no iteration be necessary?
 
-**7.** At $\boldsymbol\beta=\mathbf0$, $y_i-p_i=\pm0.5$, so $\mathbf g=0.5\,\mathbf X^\top(2\mathbf y-1)$. Intercept: $0.5(5-5)=0$. Hours: passes have hours $4+6+8+9+10=37$, fails $1+2+3+5+7=18$, so $0.5(37-18)=9.5$. Exams: passes $3+2+1+4+2=12$, fails $0+1+2+0+3=6$, so $0.5(12-6)=3$. Hence $\mathbf g=(0,9.5,3)^\top$, matching the note.
+<details>
+<summary>Solution</summary>
 
-**8.** Threshold 0.5: accuracy $=(4+4)/10=0.8$, precision $=4/5=0.8$, recall $=4/5=0.8$, $F1=0.8$. Threshold 0.4: predictions are 1 for students 4,6,7,8,9,10, so TP=5 (4,6,8,9,10), FP=1 (7), FN=0, TN=4. Accuracy $=9/10=0.9$, precision $=5/6\approx0.833$, recall $=5/5=1$, $F1=2(0.833)(1)/(1.833)\approx0.909$. Lowering the threshold raised recall at a small cost in precision.
+Two coefficients for two groups can match any two probabilities. The conditions for the maximum demand that the residuals $y_i-\hat p_i$ add up to zero over all people and over the exposed ones. So the fitted probabilities are the observed shares, 0.10 and 0.30.
 
-**9.** Exposed odds $=30/70\approx0.429$; unexposed odds $=10/90\approx0.111$. $OR=0.429/0.111\approx3.857$. In a logistic regression with an exposure indicator, $\hat\beta_1=\ln3.857\approx1.350$ and $\hat\beta_0=\ln(0.111)\approx-2.197$.
+For $x=0$ the log-odds are $b_0=\ln\frac{10}{90}=-2.197$. For $x=1$ they are $\ln\frac{30}{70}$, and
 
-**10.** The classes are separated perfectly by $x>2.5$. For $\beta=(-2.5k,k)$, every observation is classified correctly and its predicted probability tends to the observed class as $k\to\infty$, so $\ell$ increases toward 0 without a maximum; no finite MLE exists. In software you see enormous coefficients and standard errors, convergence warnings or perfect-separation warnings. Remedies: penalization (ridge or Firth), more data, or dropping the predictor.
+```math
+b_1=\ln\frac{30/70}{10/90}=\ln3.86=1.350 .
+```
 
-**11.** A linear model can predict probabilities outside $[0,1]$ and has non-constant error variance $p(1-p)$ and non-normal errors. The logit link $\ln\frac{p}{1-p}=\mathbf x^\top\boldsymbol\beta$ maps $(0,1)$ to the real line, so any linear predictor gives a valid probability. Because $p$ is a nonlinear (S-shaped) function of the linear predictor, a unit change in $x_j$ changes the log-odds by $\beta_j$ (odds by factor $e^{\beta_j}$) while the change in probability depends on the current value of $p$ (see Problem 4).
+The slope is the logarithm of the odds ratio in the table. The standard error is 0.398, so the interval for $\beta_1$ is $1.350\pm0.780$, and for the odds ratio it goes from 1.8 to 8.4.
+
+The method therefore contains the analysis of a table with two rows and two columns. What it adds is that age, smoking and other predictors can join in.
+
+</details>
+
+## 3. Age hardly matters?
+
+In a study of a heart disease the slope for age, in years, is 0.05 with a tiny p-value. The slope for smoking (0 or 1) is 0.7. Somebody concludes: "Smoking is fourteen times as important as age." What is wrong? Compare a person of 30 with one of 70. If the risk at 30 is 2%, what is it at 70?
+
+<details>
+<summary>Solution</summary>
+
+The two slopes have different units. The first belongs to one *year*, the second to the whole step from non-smoker to smoker.
+
+One year multiplies the odds by $e^{0.05}=1.05$. Forty years multiply them by $e^{40\cdot0.05}=e^2=7.4$, not by $40\cdot1.05$, and not by $1+40\cdot0.05$ either. Smoking multiplies them by $e^{0.7}=2.0$. Between 30 and 70, age matters far more than smoking.
+
+At 30 the odds are $0.02/0.98=0.0204$. At 70 they are $0.0204\cdot7.4=0.151$, and the risk is $0.151/1.151=0.13$. That is six and a half times the risk at 30, a little less than the factor for the odds. All this assumes that each year counts the same between 30 and 70, which should be checked before one speaks about forty years.
+
+</details>
+
+## 4. Four observations by hand
+
+The data are $x=0,1,2,3$ with $y=0,1,0,1$. Calculate the log-likelihood of the curve with $\beta_0=-1$, $\beta_1=1$, and of the model in which every probability is 0.5. The best curve has $b_0=-1.362$, $b_1=0.908$ and the log-likelihood $-2.347$. Do the data show an influence of $x$?
+
+<details>
+<summary>Solution</summary>
+
+The log-odds are $-1,0,1,2$, and the probabilities of $y=1$ are 0.269, 0.5, 0.731 and 0.881. What happened was no, yes, no, yes, so
+
+```math
+\ell=\ln0.731+\ln0.5+\ln0.269+\ln0.881=-2.447 .
+```
+
+Without any influence $\ell=4\ln0.5=-2.773$. The curve is better, and the best one is better still, but not by much. The largest loss comes from the third observation. The curve expected a success with probability 0.731, and a failure occurred.
+
+The likelihood-ratio statistic is $2\cdot(2.773-2.347)=0.85$, and the chi-square distribution with one degree of freedom gives the p-value 0.36. The data show nothing. With four observations this is no surprise.
+
+</details>
+
+## 5. Proof of a perfect model
+
+A bank has fitted a logistic regression to 100 former customers, of whom 62 paid back their loan. The report says: "The average of the predicted probabilities is 0.62, exactly the share of those who paid. This proves how well the model works." What does it prove?
+
+<details>
+<summary>Solution</summary>
+
+Nothing. The first condition for the maximum is $\sum_i(y_i-\hat p_i)=0$. Every logistic regression with an intercept, fitted by maximum likelihood, has an average prediction equal to the share of successes in its own data. This is also true if the predictor is the last digit of the telephone number. A model without any predictor, which gives everybody 0.62, does it too.
+
+Better questions are whether customers with a prediction near 0.9 paid back in about 90% of the cases and those near 0.3 in about 30% (*calibration*), and whether the payers received higher predictions than the others (*discrimination*). Both should be asked with customers who were not used for the fit. The note on [metrics](https://github.com/djeada/Statistics-Notes/blob/main/notes/resampling_and_model_assessment/metrics.md) shows how.
+
+On new customers even the average can be wrong, for instance after a rise in unemployment.
+
+</details>
+
+## 6. Coughing or not coughing
+
+In problem 2 a colleague codes the outcome the other way round, 1 for *no* cough. What happens to the coefficients, to the odds ratio and to the fitted probabilities? Compare this with the ratio of the two risks.
+
+<details>
+<summary>Solution</summary>
+
+The probability of not coughing is $1-p$, and
+
+```math
+\ln\frac{1-p}{p}=-\ln\frac p{1-p}=-\beta_0-\beta_1x .
+```
+
+All coefficients change their sign. The odds ratio becomes its reciprocal, $1/3.86=0.26$, and the fitted probabilities are 0.90 and 0.70 instead of 0.10 and 0.30. The two models say the same.
+
+The risk ratio does not behave like this. For coughing it is $0.30/0.10=3$. For not coughing it is $0.70/0.90=0.78$, and that is not one third. "Three times the risk of a cough" and "22% less chance of staying healthy" describe the same table, and the first sounds far more dramatic. This symmetry is a good property of the odds ratio. Its weakness is that hardly anybody can imagine odds.
+
+</details>
+
+## 7. Who gets a tutor?
+
+The model of the note, $-3.722+0.677x$, gives the ten students these probabilities of passing after 1 to 10 hours: 0.05, 0.09, 0.16, 0.27, 0.42, 0.58, 0.73, 0.84, 0.91, 0.95. The students with 1, 2, 3, 5 and 7 hours failed. A school wants to offer tutoring to those at risk. A student who fails without having been offered help costs four times as much as an unnecessary tutor. Below which probability of passing should the school offer help? Compare the costs with those of the threshold 0.5.
+
+<details>
+<summary>Solution</summary>
+
+Let a needless tutor cost 1. Without an offer the expected cost is $4(1-p)$, with an offer it is $p$, since the tutor is needless if the student would pass anyway. An offer is better if
+
+```math
+p<4(1-p),\qquad\text{that is}\qquad p<0.8 .
+```
+
+With the threshold 0.5 the students with up to 5 hours get a tutor. One of the five would have passed (4 hours), and the one with 7 hours fails without help. The cost is $1+4=5$. With the threshold 0.8 the seven students with up to 7 hours get one. Two did not need it (4 and 6 hours), nobody is missed, and the cost is 2.
+
+The model is the same. Only the decision has changed, and it follows from the costs and not from the statistics. The comparison is a little flattering, because the ten students were also used to fit the curve.
+
+</details>

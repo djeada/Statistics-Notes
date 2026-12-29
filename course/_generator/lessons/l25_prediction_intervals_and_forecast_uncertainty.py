@@ -329,7 +329,7 @@ that its ends are noisy.
 
 **Worked example.** Calibration errors $e = (-9,-4,-2,0,1,3,4,6,9,14)$, $n=@@N@@$, mean @@MEAN@@, SD @@SD@@, point forecast 200,
 90% interval. *Normal:* $z=@@Z@@$, half-width $=@@HW@@$, interval $[@@NLO@@, @@NHI@@]$. *Empirical* (linear-interpolation percentiles,
-as Excel's `PERCENTILE`): $Q_{5\%}=@@QLO@@$, $Q_{95\%}=@@QHI@@$, interval $[@@ELO@@, @@EHI@@]$. The empirical interval leans to the
+as Excel's `PERCENTILE`): $Q_{0.05}=@@QLO@@$, $Q_{0.95}=@@QHI@@$, interval $[@@ELO@@, @@EHI@@]$. The empirical interval leans to the
 right because the error sample has a long right tail (+14); the normal one is symmetric and puts the same weight on both sides.
 
 ## Checking coverage

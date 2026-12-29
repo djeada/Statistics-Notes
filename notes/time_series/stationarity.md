@@ -1,605 +1,229 @@
-# Stationarity in Time Series
+# Stationarity
 
-Stationarity is a statement about a process across possible realizations, not a demand that one plotted path look flat. Imagine moving an observation window from one date to another. If the relevant probability laws stay the same after that common shift, information from one part of the record can describe another part under those laws.
+Here are four simulated series. Exactly one of them follows the same rules at the beginning and at the end. Which one?
 
-**Weak stationarity** requires a common finite mean and variance, with covariance determined by lag. **Strict stationarity** requires every finite joint distribution to be unchanged by a time shift. A process can fluctuate strongly and remain stationary; it can also look quiet over a short interval while violating stationarity over the full record.
+![Four series of 200 values. A swings slowly between about minus 6 and 10. B wanders similarly. C fluctuates around zero, more and more strongly. D fluctuates around a level that rises slowly](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/stationarity_quiz.svg)
 
-Stationary ARMA theory uses common moments and lag relationships to make estimation and forecasting tractable. A changing deterministic mean, a unit root, a break, and changing variance violate different parts of that setup. Their remedies differ: removing a fitted trend, differencing an accumulated level, including an intervention, and modeling variance are not interchangeable ways of making a plot appear stable.
+It is not C, whose fluctuations become larger, and not D, whose level rises. B is a random walk, and we know from [its own note](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/random_walk.md) that the spread of its possible values grows all the time. The answer is A, the series with the highest peaks and the longest swings. It looks restless, but the law behind it never changes.
 
-## Worked calculation: the stationary AR(1) mean and variance
+A process with this property is called *stationary*. The question matters because every calculation with a series carries something from one part of it to another. We take the mean of the last 30 years and expect it to hold for the next year. We estimate the relation between neighbours from 200 pairs, as if all pairs told the same story. All of this is justified only if the rules stay the same. A series does not have to be calm. It has to be the same game all the time.
 
-Consider
+## The definition
 
-$$
-X_t=1+0.8X_{t-1}+\varepsilon_t,
-\qquad \mathrm{Var}(\varepsilon_t)=1.
-$$
+Imagine a window through which we see a few points in time, say the days 3, 4 and 7. Move it 100 days ahead, to 103, 104 and 107. If the joint probability distribution of the values in the window is the same as before, for every window and every shift, the process is *strictly stationary*.
 
-The stationary mean solves
+This is a strong demand, and it can hardly be checked. For most purposes something weaker is enough. A process is *weakly stationary* if
 
 $$
-\mu=1+0.8\mu
-\quad\Longrightarrow\quad
-\mu=5.
+E[x_t]=\mu,\qquad\mathrm{Var}(x_t)=\gamma(0),\qquad\mathrm{Cov}(x_t,x_{t-h})=\gamma(h)
 $$
 
-After centering around 5, the stationary variance is
+do not depend on the time $t$. There is one mean, one finite variance, and the covariance of two values depends only on their distance $h$. If a note speaks of stationarity without an adjective, the weak version is meant.
+
+Stationarity is a property of the process, not of the curve. Averages here are taken over all possible histories, as in the columns of the table in the note on [stochastic processes](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/stochastic_processes_and_white_noise.md). One curve can only give hints.
+
+Neither version contains the other completely. Take independent values which are drawn from a standard normal distribution on even days and by tossing a coin for $+1$ or $-1$ on odd days. Mean 0, variance 1 and no correlation: weakly stationary. But on odd days a value of 0.5 is impossible, so the process is not strictly stationary. In the other direction, independent draws from the [Cauchy distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/central_limit_theorem.md) follow the same law on all days and are strictly stationary. They have no mean and no variance, so the weak definition cannot even be applied. If the variance is finite, strict implies weak. If all joint distributions are normal, the two are the same, because a normal distribution is fixed by its means and covariances.
+
+A regular season violates the definition. If December is always the best month, the mean depends on the month. A process whose noise has quiet and stormy phases may, however, well be stationary, if one cannot say in advance when the storms will come.
+
+## When does a process with memory settle down?
+
+The simplest process with memory is the [autoregressive process](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autoregressive_models.md) of order one. Take
 
 $$
-\mathrm{Var}(X_t)
-=\frac{1}{1-0.8^2}
-=\frac{1}{0.36}
-\approx2.778.
+x_t=1+0.8\thinspace x_{t-1}+w_t,
 $$
 
-Taking expectations gives $\mu=1+0.8\mu$, hence $\mu=5$. Centering leaves a recursion for deviations. Its variance satisfies $v=0.8^2v+1$, because the new shock is uncorrelated with the previous value. Solving yields $v=1/(1-0.8^2)$. The condition $|0.8|<1$ makes the past-driven shock weights decay. At a unit root they do not decay, and from a fixed starting value the variance keeps increasing.
+with independent noise $w_t$ of variance 1, and let it start with $x_0=0$. Is it stationary?
 
-The figure below contrasts these cases. A stationary AR(1) fluctuates around a stable level, a unit-root process wanders as shocks accumulate, and an explosive process moves increasingly far from its starting region.
-
-![Stationary, unit-root, and explosive AR(1) behavior](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/student/10_stationarity_cases.png)
-
-![Stationarity cases](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/foundations/06_stationarity_cases.png)
-
-Stationarity describes which probabilistic features of a time series remain stable as time shifts. For weak stationarity, the mean and variance are constant and autocovariance depends only on lag. This condition matters because ARMA models are formulated for stationary series, while ARIMA models handle certain non-stationary series by differencing them before applying an ARMA structure.
-
-## What remains unchanged when time shifts?
-
-Two common definitions are used:
-
-1. Strict stationarity requires the entire joint distribution to be unchanged by a shift in time.
-2. Weak, or second-order, stationarity requires a constant mean and variance and an autocovariance that depends only on lag.
-
-## Why Do We Care About Stationarity?
-
-Suppose synthetic stock prices contain an upward deterministic trend together with shorter-term fluctuations, and the goal is to study recurring seasonal variation. The changing level can obscure that seasonal structure, so the mean pattern should be addressed before interpreting the remaining dependence.
-
-**Addressing non-stationarity by detrending**
-
-If a linear trend is a reasonable description of the changing mean, it can be estimated by least squares:
+At the start it is not. We follow the mean. Since the noise has the mean zero, the mean $m_t$ obeys $m_t=1+0.8\thinspace m_{t-1}$:
 
 $$
-\text{Stock Price} = z + b \times \text{Time}.
+0,\quad1,\quad1.8,\quad2.44,\quad2.952,\ldots
 $$
 
-The fitted line estimates a deterministic mean, with intercept $z$ and slope $b$. Subtracting it changes the question from the level itself to departures around that line. If those departures have stable variance and lag dependence, a stationary residual model may be suitable. If the apparent trend was instead an accumulated random walk, subtracting a line does not undo the shock accumulation; a smooth residual plot alone cannot establish the required condition.
-
-The next figure shows this progression: the upper panel contains the original series and fitted trend, while the lower panel shows the detrended residuals. The key point is that detrending changes the mean structure; it does not automatically guarantee stationarity.
-
-![Synthetic Stock Prices Analysis](https://github.com/user-attachments/assets/db1f2c1c-f1ce-4aa8-b3e0-34d821a4a001)
-
-The following examples provide two additional views of detrending and its effect on the series.
-
-![detrending example](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/detrending_example.png)
-
-![Detrending](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/diagnostics/01_detrending.png)
-
-## Intuition for Stationary Time Series
-
-A stationary series has a stable probabilistic structure over time. For weak stationarity:
-
-- the mean does not systematically change with time;
-- the variance remains constant; and
-- dependence between observations is determined by their lag, not by their absolute position in time.
-
-A fixed December uplift violates a constant unconditional mean, even if December behaves similarly every year. Modeling that uplift explicitly may leave stationary errors. Conversely, a stationary AR process can have long runs above its mean and oscillating covariance without any deterministic trend or seasonal mean. Stationarity concerns which probability features change with the time origin, not whether the process has visible temporal structure.
-
-## Strict Stationarity
-
-A process is said to be **strictly stationary** if the joint distribution of any subset of observations $X_{t_1}, X_{t_2}, \dots, X_{t_k}$ is the same as the distribution of $X_{t_1 + \tau}, X_{t_2 + \tau}, \dots, X_{t_k + \tau}$ for all $\tau$.
-
-The shift must be common to every time in the selected collection. Matching each one-date marginal distribution is insufficient if the dependence between dates changes. Strict stationarity preserves the entire finite-dimensional distribution, including tail behavior and nonlinear dependence. It does not require moments to exist: an IID Cauchy process is strictly stationary even though its mean and variance are undefined.
-
-## Weak (Second-Order) Stationarity
-
-Weak stationarity, also known as **second-order stationarity**, requires only a constant **mean**, a constant finite **variance**, and an **autocovariance** that depends solely on the lag between observations, not on time itself.
-
-A time series $\{X_t\}$ is weakly stationary if:
-
-1. The **mean** of the series is constant: $E[X_t] = \mu$ for all $t$.
-2. The **variance** is constant: $\mathrm{Var}(X_t) = \sigma^2$ for all $t$.
-3. The **autocovariance** between $X_t$ and $X_{t+k}$ depends only on the lag $k$, not on $t$:
+For the variance $v_t$ note that $w_t$ is new and independent of $x_{t-1}$. Variances add, and a factor in front is squared, so $v_t=0.8^2v_{t-1}+1$:
 
 $$
-\mathrm{Cov}(X_t, X_{t+k}) = \gamma(k)
+0,\quad1,\quad1.64,\quad2.05,\quad2.31,\ldots
 $$
 
-Weak stationarity makes second-order calculations reusable across dates without specifying the full joint law. It neither implies independence nor fixes higher moments. For example, independent observations could alternate between a standard normal distribution and equally likely values $-1$ and $1$. Every date then has mean 0 and variance 1, with zero cross-time covariance, but the marginal distribution alternates. The process is weakly stationary and not strictly stationary.
-
-## Properties of Stationary Processes
-
-### Mean, Variance, and Autocovariance Functions
-
-To analyze a stationary process, we focus on three key functions:
-
-- The **mean function** $\mu(t) = E[X_t]$ represents the expected value of the process at time $t$, and for a stationary process, this should remain constant.
-- The **variance function** $\sigma^2(t) = \mathrm{Var}(X_t)$ gives the variance at time $t$, which must also be constant for stationarity.
-- The **autocovariance function** $\gamma(k) = \mathrm{Cov}(X_t, X_{t+k})$ measures how the process correlates with itself at different time lags $k$, and for a stationary process, it depends only on the lag $k$, not on time $t$.
-
-More generally, the covariance function can be written as:
+Both sequences change, but more and more slowly. If they come to rest at values $\mu$ and $v$, these values must reproduce themselves. In general, with $x_t=c+\phi x_{t-1}+w_t$,
 
 $$
-\gamma(r, s) = \mathrm{Cov}(X_r, X_s)
+\mu=c+\phi\mu\ \Rightarrow\ \mu=\frac{c}{1-\phi}=\frac{1}{0.2}=5,\qquad
+v=\phi^2v+\sigma_w^2\ \Rightarrow\ v=\frac{\sigma_w^2}{1-\phi^2}=\frac{1}{0.36}\approx2.78 .
 $$
 
-Weak stationarity implies $\mu(t) = \mu$ and $\gamma(r, s)$ depends only on the lag $h = s - r$.
-
-The figure below illustrates the contrast between stable moments and moments that change over time. Changes in the local mean or variance are visual evidence against global weak stationarity.
-
-![Moments changing over time](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/foundations/04_moments_change_over_time.png)
-
-### Autocorrelation and Bounds
-
-For a weakly stationary process, the **autocorrelation function** $\rho(k)$, which measures the correlation between two points in the series separated by lag $k$, is bounded by -1 and 1:
+Do they come to rest there? Subtract the equation for the limit from the equation for $t$:
 
 $$
--1 \leq \rho(k) \leq 1
+m_t-\mu=\phi\thinspace(m_{t-1}-\mu),\qquad v_t-v=\phi^2(v_{t-1}-v) .
 $$
 
-This bound can be derived from basic linear algebra principles that apply to correlations between random variables.
-
-### q-Dependence and q-Correlation
-
-A **q-dependent** process makes groups of observations independent when the groups are separated by more than $q$ dates. An MA($q$) driven by independent shocks has this property because sufficiently separated groups use disjoint shock sets. An AR process generally retains a decaying contribution from a shock at arbitrarily long lags, so short memory does not necessarily mean independence after some finite cutoff.
-
-A weaker property is **q-correlation**: the autocovariance is zero beyond lag $q$:
+With each step the distance from the limit is multiplied by $\phi$ or $\phi^2$. It shrinks to zero exactly if
 
 $$
-\gamma(h) = 0 \quad \text{for} \quad |h| > q.
+|\phi|\lt1 .
 $$
 
-Weak white noise is 0-correlated: all nonzero-lag covariances vanish. That statement concerns linear association and is weaker than independence. An MA($q$) with weak-white-noise shocks is q-correlated even when its shocks are not independent. Conversely, a valid stationary covariance sequence with a finite cutoff admits an appropriate finite MA second-order representation; this matches covariance behavior without establishing a unique independent-shock mechanism.
+This is the condition for an autoregressive process of order one to become stationary, whatever its starting value was. If the start itself is drawn at random with the mean $\mu$ and the variance $v$, it is stationary from the first day.
 
-### Linear Processes and Linear Filters
-
-If $\{Y_t\}$ is a stationary series with mean 0 and autocovariance $\gamma_Y$, then a linear filter:
+It remains to look at the covariance. Take the deviations $d_t=x_t-\mu$, multiply $d_t=\phi d_{t-1}+w_t$ by $d_{t-1}$ and take the mean. The noise drops out, and $\gamma(1)=\phi\gamma(0)=0.8\cdot2.78\approx2.22$. In the same way each further step brings another factor $\phi$:
 
 $$
-X_t = \sum_{j=-\infty}^{\infty} \psi_j Y_{t-j} = \psi(B) Y_t
+\gamma(h)=\phi^h\gamma(0) .
 $$
 
-is weakly stationary under the sufficient condition $\sum_{j=-\infty}^{\infty}|\psi_j|<\infty$. The condition controls the infinite weighted sum and permits its second moments to be calculated consistently. A filter can nevertheless use future values when negative lags are included. Such a stationary filtered process may be suitable for retrospective analysis while the same filter would be unavailable for a live forecast at its endpoint.
+Only the distance $h$ appears, as required. The correlation of neighbours is 0.8, and after 10 steps it has fallen to $0.8^{10}\approx0.11$. A shock is forgotten at the same rate. After $\ln0.5/\ln0.8\approx3.1$ steps half of it is gone.
 
-The autocovariance of the filtered process is:
+![Forty simulated paths for each of three processes. With the coefficient 0.8 they stay in a band of constant width, with 1 the band widens like a square root, with 1.05 the paths run away](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/stationarity_fans.svg)
 
-$$
-\gamma_X(h) = \sum_{j=-\infty}^{\infty} \sum_{k=-\infty}^{\infty} \psi_j \psi_k\, \gamma_Y(h - k + j)
-$$
+The figure shows what the condition separates. For $\phi=1$ a shock is never forgotten, the variance is $t\sigma_w^2$, and we have a random walk. For $\phi=1.05$ each deviation feeds itself, and after 60 steps the variance is about 3,400. Growth of this kind is rarely seen for long. (For $|\phi|>1$ a stationary solution of the equation does exist, but in it today's value depends on future shocks, so it is of no use as a model.) A negative $\phi$ such as $-0.8$ is as good as 0.8. The process then jumps from side to side, with the same variance.
 
-## Examples of Stationary Processes
+With more than one past value the condition is stated with the roots of a polynomial. Write the first-order equation without $c$ as $x_t-\phi x_{t-1}=w_t$ and look at $1-\phi z$. It is zero at $z=1/\phi$, and $|\phi|\lt1$ means that this root is larger than 1 in absolute value. For higher orders *all* roots of $1-\phi_1z-\cdots-\phi_pz^p$ must be. A root at exactly 1 is called a *unit root*. It is the case of the random walk. A [moving average model](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/moving_average_models.md) needs no condition at all. A sum of finitely many noise terms is always stationary.
 
-### IID Noise vs. White Noise
+## Two series that rise, two different cures
 
-IID noise with mean 0 and variance $\sigma^2$ is the simplest stationary building block. White noise is slightly weaker: it only requires zero mean and zero autocovariance for nonzero lags (uncorrelated), not full independence.
+Models such as ARMA are made for stationary series, and most real series are not stationary. The usual way out is to transform them first. Which transformation is right depends on *why* the series is not stationary.
 
-### White Noise
+Consider a line with noise, $x_t=a+bt+w_t$, and a random walk with drift, $x_t=b+x_{t-1}+w_t$. Both rise by $b$ per step on average. In the first, a deviation from the line is gone the next day. In the second it stays forever. The first is called *trend-stationary*, the second *difference-stationary*.
 
-White noise is a basic stationary building block. In the weak white-noise definition, the process has mean zero, constant finite variance, and zero autocovariance at every nonzero lag. Independence and Gaussianity are stronger assumptions, not part of the basic second-order definition. A common special case is Gaussian white noise, for which
+![Two rising series, each with a line subtracted and with differences taken. For the noisy line the subtraction leaves clean noise and differencing leaves an autocorrelation of minus 0.53. For the walk the subtraction leaves long waves with an autocorrelation of 0.95 and differencing leaves clean noise](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/stationarity_remedies.svg)
 
-$$
-X_t \sim \mathcal{N}(0, \sigma^2).
-$$
-
-Its second-order properties are:
-
-- the mean is $E[X_t]=0$;
-- the variance is $\mathrm{Var}(X_t)=\sigma^2$;
-- the autocovariance function is:
+Each cure works for its own disease and does harm to the other one. Take differences of the noisy line:
 
 $$
-\gamma(k) =
-\begin{cases}
-\sigma^2 & \text{if } k = 0 \\
-0 & \text{if } k \neq 0
-\end{cases}
+x_t-x_{t-1}=b+w_t-w_{t-1} .
 $$
 
-- the autocorrelation function is:
+The trend is gone, but each shock now appears twice, once with a plus and once with a minus sign. The variance is $2\sigma_w^2$, neighbours share one shock with opposite signs, and their covariance is $-\sigma_w^2$. So the autocorrelation is $-1/2$, in a series that had none before.
+
+If a line is subtracted from the walk, the picture looks tamer, but the shocks are still added up. What remains shows long waves that seem to be cycles, although they are nothing but the walk. Whoever interprets them as business cycles explains noise.
+
+Other causes need other means. If the fluctuations grow with the level, take logarithms. If a season repeats itself, estimate it or compare each value with that of the year before. Both belong to the note on [seasonality and trends](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/seasonality_and_trends.md). If the level jumped at a known date, like that of the Nile in 1899, treat the two parts separately. If the behaviour changes slowly, a model that is refitted on recent data may do.
+
+## Testing for a unit root
+
+Is the coefficient 1 or a little less than 1? The question decides whether shocks last or fade, and so what a forecast looks like. The *Dickey-Fuller test* turns it into a regression. Subtract $x_{t-1}$ on both sides of $x_t=c+\phi x_{t-1}+w_t$:
 
 $$
-\rho(k) =
-\begin{cases}
-1 & \text{if } k = 0 \\
-0 & \text{if } k \neq 0
-\end{cases}
+x_t-x_{t-1}=c+(\phi-1)\thinspace x_{t-1}+w_t .
 $$
 
-Below is a plot of synthetically generated white noise:
-
-![Simulated white noise around a stable mean](https://github.com/user-attachments/assets/a24cc561-f34a-431e-bac0-2f9cd5e62a49)
-
-These properties make weak white noise weakly stationary. Gaussian white noise is also strictly stationary because its joint Gaussian distribution is determined by the constant mean and lag-based covariance structure.
-
-### Moving Average (MA) Process
-
-A moving average process of order $q$, denoted MA($q$), is another weakly stationary model. It is defined as:
+Now the slope is $\phi-1$. The null hypothesis is
 
 $$
-X_t = \beta_0 Z_t + \beta_1 Z_{t-1} + \dots + \beta_q Z_{t-q}
+H_0:\ \phi-1=0\quad\text{(unit root)},\qquad H_1:\ \phi-1\lt0\quad\text{(stationary)} .
 $$
 
-where $Z_t$ is independent white noise with variance $\sigma_Z^2$; Gaussian innovations are a common special case.
+The idea is easy to picture. If the process has a level to return to, high values are followed by falls and low ones by rises, and the slope is negative.
 
-For an MA(q) process:
+So far this is an ordinary regression with an ordinary t ratio, the slope divided by its estimated standard error. The surprise is its distribution. If $H_0$ holds, $x_{t-1}$ is a random walk, and the reasoning that leads to Student's t breaks down.
 
-- The **mean** is zero: $E[X_t] = 0$.
-- The **variance** is constant:
+![Histogram of the ratio for 20,000 simulated random walks. It lies far to the left of Student's t distribution, with the centre near minus 1.5 and the 5 percent limit at minus 2.89](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/stationarity_dickey_fuller.svg)
 
-$$
-\mathrm{Var}(X_t) = \sigma_Z^2 \sum_{i=0}^{q} \beta_i^2
-$$
+Even without any pull towards a level the ratio is negative in 95% of the cases. In hindsight one can see why. Every single stretch of a walk has a highest and a lowest region, and within the stretch it must have come back from there. The 5% limit for 100 observations is −2.89. Someone who used −1.66 from the t table would declare 45% of all random walks to be stationary.
 
-- The **autocovariance** function $\gamma(k)$ depends on the lag $k$:
+In practice the steps often have a short memory of their own. One adds a few past differences $x_{t-1}-x_{t-2}$, and so on, to the regression until its residuals look like noise. This is the *augmented Dickey-Fuller test*, or ADF. One also has to decide whether the alternative has a constant level or a level that rises along a line. For a series that obviously rises, the line must be included. Otherwise the test compares two wrong descriptions.
 
-$$
-\gamma(k) =
-\begin{cases}
-\sigma_Z^2 \sum_{i=0}^{q-|k|} \beta_i \beta_{i+|k|}, & |k| \leq q, \\
-0, & |k| > q.
-\end{cases}
-$$
+## Turning the question round
 
-The autocorrelation function $\rho(k)$ is obtained by normalizing the autocovariance by the variance:
+If the ADF test does not reject, a unit root has not been shown. The *KPSS test* makes stationarity the null hypothesis. It subtracts the mean, or a line, and adds up the remainders $e_1,e_2,\ldots$ step by step:
 
 $$
-\rho(k) = \frac{\gamma(k)}{\gamma(0)}
+S_t=e_1+e_2+\cdots+e_t,\qquad
+\text{KPSS}=\frac{1}{n^2\hat\lambda^2}\sum_{t=1}^{n}S_t^2 .
 $$
 
-The following plot shows an MA(2) realization. Its values can look locally dependent even though the theoretical autocovariance is exactly zero beyond lag 2:
+Here $\hat\lambda^2$ is an estimate of the variance that takes the autocorrelation at short distances into account. If the series is stationary around its level, positive and negative remainders alternate and the sums stay moderate. If it wanders, there are long stretches with one sign, and the sums pile up. Large values speak against stationarity. The 5% limit is 0.463 for a constant level and 0.146 for a line.
 
-![A stationary MA(2) realization](https://github.com/user-attachments/assets/28e1d7fa-243b-4841-afba-afd2188ac400)
+The two tests have opposite null hypotheses, so a small p-value means the opposite in each of them. Together they can give four answers, and all four occur in real data.
 
-The MA(q) process is weakly stationary because its mean and variance are constant, and the autocovariance depends only on the lag.
+| Series | ADF, $H_0$: unit root | KPSS, $H_0$: stationary | Reading |
+|---|---|---|---|
+| Nile from 1899, level | −6.91, rejected | 0.12, not rejected | stationary |
+| Logarithm of US GDP, line | −2.38, not rejected | 0.21, rejected | unit root |
+| Nile from 1871, level | −4.05, rejected | 0.87, rejected | neither fits |
+| US unemployment, level | −2.54, not rejected | 0.23, not rejected | undecided |
 
-## Non-Stationary Processes
+The third line is the most instructive. The whole Nile series is not a random walk, for it returns quickly to its level. It is not stationary either, because that level changed in 1899. Two rejections are a hint that the truth is not among the two hypotheses, and that one should look at the plot. The fourth line means that 203 quarters are not enough to decide. It does *not* mean that both hypotheses are right.
 
-Identify which feature fails before deciding how to respond. A deterministic linear trend changes the mean; a zero-drift random walk keeps the mean constant but has growing variance; a break can change several features at once. Conditional variance can also vary while unconditional moments remain stationary, as in a covariance-stationary GARCH model. Distinguish changing conditional volatility from a claim that global weak stationarity must fail.
-
-Two important forms of non-stationarity are:
-
-1. trend-stationary processes;
-2. difference-stationary processes.
-
-### Trend-Stationary Processes
-
-A **trend-stationary** process has a deterministic trend plus a stationary remainder. Its mean can change with time because of the trend, while the remainder has stable moments and lag dependence. In the usual short-memory case, a shock to that remainder fades, so the process returns toward its trend rather than carrying the shock permanently in its level.
-
-**Detrending.**
-
-To achieve stationarity in such series, one can remove the trend component. This is typically done by fitting a trend line (e.g., linear or polynomial) to the data and subtracting it from the original series. The resulting series, with the trend removed, should exhibit stationary behavior.
-
-### Difference-Stationary Processes
-
-A difference-stationary process becomes stationary after an appropriate number of differences. The simplest case is a random walk: $X_t-X_{t-1}$ removes all previously accumulated shocks and leaves the new one. A fitted deterministic trend does not perform that cancellation. The distinction matters for forecasts because a shock to a trend-stationary remainder fades under the usual short-memory model, while a random-walk shock permanently shifts the forecast level.
-
-**Differencing.**
-
-Ordinary differencing compares adjacent dates; seasonal differencing compares the same position in successive cycles. Each is justified by a particular accumulation or repeating component that cancels in the subtraction. Afterward, inspect the transformed series again: differencing can leave variance changes, seasonal predictors, or structural breaks, and unnecessary differencing can create negative short-lag correlation rather than improve the model.
-
-### Transformations to Achieve Stationarity
-
-When a model requires a stationary input, choose a transformation that addresses the identified source of nonstationarity. In ARIMA, for example, the ARMA component is applied after the specified differences; the original level series can remain nonstationary. The transformations below have different purposes and should be assessed separately:
-
-**Differencing**
-
-- Differencing can remove a stochastic trend and stabilize the mean when the integration structure justifies it.
-- It involves computing the difference between consecutive observations in the series.
-- The first difference of a series $Y_t$ is defined as $\Delta Y_t = Y_t - Y_{t-1}$.
-- Higher-order differencing can be applied if trends persist, such as the second difference $\Delta^2 Y_t = \Delta Y_t - \Delta Y_{t-1}$.
-- Use the smallest differencing order that produces an adequately stationary series; unnecessary differencing can create additional dependence.
-
-**Logarithmic Transformations**
-
-- Logarithmic transformations stabilize variance when variability increases with the magnitude of the data.
-- The natural logarithm (or another logarithm base) is applied to each data point in the series.
-- For a series $Y_t$, the transformed series becomes $\log(Y_t)$.
-- This method is particularly effective for data exhibiting exponential growth or multiplicative seasonality.
-- It also compresses large values, which can make proportional changes easier to compare.
-
-**Box-Cox Transformations**
-
-The Box-Cox transform generalizes the log transform for positive series:
-
-$$
-Y_t^{(\lambda)} =
-\begin{cases}
-\frac{Y_t^{\lambda} - 1}{\lambda}, & \lambda \neq 0 \\
-\log(Y_t), & \lambda = 0
-\end{cases}
-$$
-
-Choosing $\lambda$ can stabilize variance and improve linearity before modeling.
-
-**Detrending**
-
-- Detrending removes long-term trends from data to highlight short-term fluctuations.
-- A trend line is fitted to the data and then subtracted from the original series.
-- For a linear trend $Y_t = \alpha + \beta t + \epsilon_t$, the detrended series is computed as $Y_t - (\alpha + \beta t)$.
-- Non-linear trends can be removed by fitting polynomial or exponential functions.
-- Detrending helps in isolating cyclical or seasonal patterns from broader trends.
-
-## The Random Walk Model
-
-A random walk is a classic difference-stationary process. Each value equals the previous value plus a new innovation, so shocks accumulate permanently in the level of the series.
-
-### Definition
-
-A random walk can be mathematically expressed as:
-
-$$
-X_t = X_{t-1} + Z_t
-$$
-
-where $Z_t$ is an uncorrelated innovation sequence with mean $\mu_Z$ (zero under the usual white-noise convention, nonzero when the increments include drift) and variance $\sigma_Z^2$. For a fixed starting value $X_0$, repeated substitution gives $X_t=X_0+\sum_{j=1}^t Z_j$.
-
-### Properties of a Random Walk
-
-**Mean.** With fixed $X_0$,
-
-$$
-E[X_t] = X_0 + t\mu_Z.
-$$
-
-For the common zero-drift random walk, $\mu_Z=0$, so the mean remains at $X_0$.
-
-**Variance.** If the innovations are uncorrelated,
-
-$$
-\mathrm{Var}(X_t) = t\sigma_Z^2.
-$$
-
-Thus even a zero-drift random walk is non-stationary: its variance increases with time, and shocks have permanent effects on the level.
-
-### Transforming a Random Walk into a Stationary Series
-
-To apply a stationary model to the dynamics of a random walk, work with its **first differences**. This transformation reverses the accumulation of shocks exactly under the assumed model. Forecasts for changes can then be accumulated back to the level scale, with uncertainty propagated through that reconstruction.
-
-#### Differencing Operator
-
-For a random walk, the difference operator $\Delta$ removes the accumulated stochastic trend by recovering the innovation:
-
-$$
-\Delta X_t = X_t - X_{t-1} = Z_t.
-$$
-
-If $Z_t$ is stationary white noise, the differenced series $\Delta X_t$ is stationary.
-
-The resulting series has the properties of the innovations:
-
-- The differenced series has constant mean $\mu_Z$ (zero in the usual zero-drift example).
-- The variance is constant over time.
-- There is no autocorrelation in the differenced series if $Z_t$ is truly white noise.
-
-Thus, first differencing a random walk recovers $Z_t$. If $Z_t$ is stationary white noise, the differenced series is stationary.
-
-#### Example of Differencing
-
-The following example simulates a zero-drift random walk and computes its first difference:
+The product of the United States becomes stationary by taking differences. For its growth rates the tests give −6.97 and 0.32, the pattern of the first line.
 
 ```python
 import numpy as np
-import matplotlib.pyplot as plt
+from statsmodels.datasets import macrodata
+from statsmodels.tsa.stattools import adfuller, kpss
 
-# Simulate a random walk
-np.random.seed(42)
-N = 1000
-Z = np.random.normal(0, 1, N)
-X = np.cumsum(Z)  # Random walk as cumulative sum of white noise
-
-# Apply differencing to make it stationary
-diff_X = np.diff(X)
-
-# Plot the original random walk and the differenced series
-plt.figure(figsize=(10, 6))
-plt.subplot(2, 1, 1)
-plt.plot(X, label='Random Walk')
-plt.title('Random Walk (Non-Stationary)')
-plt.grid(True)
-
-plt.subplot(2, 1, 2)
-plt.plot(diff_X, label='Differenced Series')
-plt.title('Differenced Series (Stationary)')
-plt.grid(True)
-
-plt.tight_layout()
-plt.show()
+x = 100 * np.log(macrodata.load_pandas().data["realgdp"].to_numpy())
+print(f"ADF  {adfuller(x, regression='ct')[0]:.2f}")
+print(f"KPSS {kpss(x, regression='ct', nlags='auto')[0]:.2f}")
 ```
 
-**Simulating the random walk.**
+```text
+ADF  -2.38
+KPSS 0.21
+```
 
-- A random walk is generated by taking the cumulative sum of normally distributed random numbers. This produces a series where each value depends on the previous one plus some random noise.
-- With a fixed initial value and zero-mean increments, this random walk has a constant expected level. It is nonstationary because its variance grows with time; the wandering appearance of one realized path is not evidence that its population mean changes.
+The argument `ct` stands for "constant and trend". For KPSS the p-value of this function never leaves the range from 0.01 to 0.1, because its table ends there. A printed 0.1 means "0.1 or more".
 
-**Differencing.**
+## How much can the tests see?
 
-- For this random walk, subtracting the previous observation from the current one recovers the simulated innovations. This removes the accumulated stochastic trend in the level series.
-- The `np.diff()` call computes these consecutive differences directly.
+A simulation shows how far one may trust them. For each coefficient, 5,000 series were produced, all with the constant level 0, and tested at the 5% level.
 
-The result plot would look like the following:
+| $\phi$ | ADF rejects, $n=100$ | KPSS rejects, $n=100$ | ADF rejects, $n=400$ | KPSS rejects, $n=400$ |
+|---|--:|--:|--:|--:|
+| 0.5 | 100% | 9% | 100% | 9% |
+| 0.8 | 87% | 25% | 100% | 28% |
+| 0.9 | 34% | 44% | 100% | 54% |
+| 0.95 | 13% | 61% | 87% | 79% |
+| 1 | 5% | 82% | 5% | 99% |
 
-![A random-walk level and its stationary first differences](https://github.com/user-attachments/assets/2cebba56-7d3b-470c-9511-56d617be7159)
+(KPSS was used with a fixed window of 4 lags for $\hat\lambda^2$. Longer windows reduce the false rejections and also the true ones.)
 
-The upper panel shows the wandering random-walk level, while the lower panel shows the much more stable differenced series. The visual demonstrates why a difference-stationary process is modeled through its changes rather than by treating the original levels as stationary.
+Read the column of the ADF test for 100 observations from the bottom to the top. A coefficient of 0.95 is stationary, but the test finds it out in only 13% of the cases. "The unit root was not rejected" is therefore almost empty for a short series with strong memory. The KPSS test errs on the other side. For $\phi=0.9$ stationarity is *true* and is rejected in 44% of the samples instead of 5%, because the test confuses long memory with wandering.
 
-## Formal Tests for Stationarity
+Both tests are helpful when the coefficient is far from 1 or the series is long. Near 1 with a short series, no test can separate two processes whose curves look alike. Then one should ask what the choice changes. For a forecast of the next few steps, $\phi=0.95$ and $\phi=1$ give nearly the same answer. For the next 50 steps they give very different ones, and one should say so instead of hiding the choice behind a p-value.
 
-ADF and KPSS formalize different null hypotheses, so their p-values cannot be read with one common rule such as “small means stationary.” An ADF rejection is evidence against a unit-root specification; a KPSS rejection is evidence against the chosen level- or trend-stationarity specification. Their usefulness comes from comparing these targeted questions with the equation and deterministic terms appropriate to the series.
+How the transformed series is then modelled is the subject of the [ARIMA models](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/arima_models.md). What stationarity permits, and what it does not, when averages are taken over time, follows in [moments and time series](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/statistical_moments_and_time_series.md). The course lesson on [differencing and growth rates](https://github.com/djeada/Statistics-Notes/blob/main/course/09-differencing-and-growth-rates/theory.md) has a practical example.
 
-### Augmented Dickey–Fuller (ADF) Test
+## Questions
 
-The ADF test evaluates a unit-root null using a regression of the form:
+**1.** A process follows $x_t=3-0.5\thinspace x_{t-1}+w_t$ with $\sigma_w^2=3$. Is it stationary? Calculate its mean, its variance and the correlation of neighbours.
 
-$$
-\Delta X_t = \alpha + \beta t + \gamma X_{t-1} + \sum_{i=1}^{p} \delta_i \Delta X_{t-i} + \epsilon_t
-$$
+<details>
+<summary>Answer</summary>
 
-where $\Delta X_t = X_t - X_{t-1}$ and $p$ lagged differences absorb serial correlation. The hypotheses are:
+Yes, since $|-0.5|\lt1$. The mean is $3/(1+0.5)=2$, the variance $3/(1-0.25)=4$, and the correlation of neighbours $-0.5$. A value above the mean tends to be followed by one below it.
 
-- $H_0$: $\gamma=0$, corresponding to a unit root under the chosen deterministic specification.
-- $H_1$: $\gamma<0$, corresponding to stationarity around the included deterministic terms.
+</details>
 
-In the ADF regression, $\gamma$ corresponds to the deviation of an AR coefficient from the unit-root value. Lagged differences absorb remaining short-run correlation, while an intercept or time trend changes the deterministic alternative. The null distribution is not the ordinary regression t distribution, so use unit-root critical values or the corresponding p-value calculation. A rejection applies to that specification rather than proving that every moment and every regime of the series is stationary.
+**2.** A pure wave is $x_t=\cos(2\pi t/12)$. Change it in one respect: before the start somebody draws at random, with equal probabilities, at which of the twelve positions the wave begins. Is the new process stationary?
 
-### KPSS Test
+<details>
+<summary>Answer</summary>
 
-The Kwiatkowski–Phillips–Schmidt–Shin (KPSS) test reverses the direction of evidence:
+Yes. On each day all twelve positions are equally likely, so the mean is 0 and the variance $1/2$ on every day, and the covariance depends only on the distance. Shifting the window merely rotates the positions. Still, each single realisation is a perfect wave. This shows that stationarity is a statement about the whole ensemble. A real season is different. Its starting point is not random, for we know when December is.
 
-- $H_0$: the series is level-stationary or trend-stationary, depending on the test specification;
-- $H_1$: the stationarity assumption is violated.
+</details>
 
-Using both tests helps organize the evidence:
+**3.** White noise is stationary. Somebody takes differences anyway, and then once more. What are the variance and the correlation of neighbours after the second time?
 
-| ADF result | KPSS result | Interpretation |
-|---|---|---|
-| Reject unit-root null | Fail to reject stationarity | Evidence supports stationarity |
-| Fail to reject unit-root null | Reject stationarity | Evidence supports non-stationarity |
-| Reject | Reject | Possible break, deterministic misspecification, or other model mismatch; inspect the series |
-| Fail to reject | Fail to reject | Evidence is inconclusive; power may be limited |
+<details>
+<summary>Answer</summary>
 
+The second difference is $w_t-2w_{t-1}+w_{t-2}$. Its variance is $(1+4+1)\sigma_w^2=6\sigma_w^2$. Neighbours share two shocks with the products $-2$ and $-2$, so their covariance is $-4\sigma_w^2$ and the correlation $-2/3$. Each unnecessary difference makes the series noisier and adds a dependence that was not there. A strongly negative first autocorrelation is a sign of one difference too many.
 
-## Choosing a stationary representation and interpreting test evidence
+</details>
 
-Stationarity is not a synonym for “the plot looks flat.” It describes which features of the joint distribution remain unchanged when the time index is shifted. The version needed depends on the model and question.
+**4.** A colleague tests 80 monthly values, gets an ADF p-value of 0.30 and writes: "The series is a random walk." What is wrong, and what should be done?
 
-### Strict and weak stationarity
+<details>
+<summary>Answer</summary>
 
-A process is strictly stationary if, for every collection of times and every shift $h$,
+A null hypothesis that is not rejected is not proven. For 100 values even a coefficient of 0.9 escapes the test in two thirds of the cases. The text should say that a unit root cannot be excluded. A look at the KPSS result, the plot and the nature of the quantity helps further. If it is a temperature or a percentage, which has natural limits, a level to which it returns is more plausible. Finally, one can compare the forecasts of both models on later data.
 
-$$
-(X_{t_1},\ldots,X_{t_k})
-\overset{d}{=}
-(X_{t_1+h},\ldots,X_{t_k+h}).
-$$
+</details>
 
-Weak stationarity requires only:
-
-$$
-E(X_t)=\mu,
-\qquad
-\mathrm{Var}(X_t)=\gamma(0),
-\qquad
-\mathrm{Cov}(X_t,X_{t-h})=\gamma(h),
-$$
-
-with no dependence on $t$. Many ARMA calculations use weak stationarity. A jointly Gaussian process with a constant mean and covariance depending only on lag is also strictly stationary, because those moments determine every finite-dimensional Gaussian distribution. Weak stationarity does not generally imply strict stationarity for a non-Gaussian process.
-
-### Numerical AR(1) example
-
-Consider
-
-$$
-X_t=1+0.8X_{t-1}+\varepsilon_t,
-\qquad
-\mathrm{Var}(\varepsilon_t)=1.
-$$
-
-The stationary mean is
-
-$$
-\mu=\frac{1}{1-0.8}=5,
-$$
-
-and the stationary variance is
-
-$$
-\gamma(0)=\frac{1}{1-0.8^2}=2.7778.
-$$
-
-The lag-1 covariance is
-
-$$
-\gamma(1)=0.8\gamma(0)=2.2222,
-$$
-
-and the lag-1 correlation is $0.8$. The process can move substantially from one observation to the next while its distribution remains stable over time.
-
-If $\phi=1$, the mean formula divides by zero and the variance does not settle. This is the unit-root boundary. If $|\phi|>1$, deviations grow and the process is explosive.
-
-### Deterministic trend versus stochastic trend
-
-For
-
-$$
-y_t=10+0.2t+\varepsilon_t,
-$$
-
-subtracting the deterministic trend can produce a stationary remainder. For a random walk,
-
-$$
-y_t=y_{t-1}+\varepsilon_t,
-$$
-
-the uncertainty accumulates permanently. Both can look like an upward trend in one realization, but their forecasts and variance behavior differ.
-
-Use domain knowledge, differencing behavior, plots, and diagnostics together. A stationarity test can assess a statistical specification, but it cannot identify the scientific mechanism by itself.
-
-### ADF and KPSS are complementary
-
-The Augmented Dickey-Fuller test has a unit-root null. The KPSS test usually has a stationarity null. Their p-values are not interchangeable:
-
-| ADF | KPSS | reading |
-|---|---|---|
-| reject unit root | fail to reject stationarity | evidence for stationarity |
-| fail to reject unit root | reject stationarity | evidence against stationarity |
-| both reject | possible trend stationarity, break, or misspecification | inspect plots and specifications |
-| neither reject | low power or insufficient information | gather more evidence |
-
-A trend omitted from the test regression can be mistaken for persistence. Too few lagged differences can leave serial correlation in the test errors; too many can reduce power. A break can make either null a poor approximation to the data. If ADF and KPSS disagree or both reject, inspect these specification choices and the time plot rather than forcing the result into a binary label.
-
-### Transformations
-
-Common transformations have different meanings:
-
-- log or Box-Cox: stabilize a variance that grows with level;
-- detrending: remove a specified deterministic mean structure;
-- first difference: model changes from one period to the next;
-- seasonal difference: compare observations one seasonal cycle apart;
-- seasonal adjustment: remove a repeating component before modeling residual dynamics.
-
-After transforming, inspect the transformed series. The goal is not to erase every pattern; it is to create a series whose remaining structure is appropriate for the proposed model.
-
-### Local stationarity
-
-Real data can be approximately stationary over a moving window and non-stationary globally. Examine rolling:
-
-$$
-\hat\mu_t=\frac1w\sum_{j=0}^{w-1}y_{t-j},
-\qquad
-\hat\sigma_t^2=\frac1{w-1}\sum_{j=0}^{w-1}(y_{t-j}-\hat\mu_t)^2.
-$$
-
-Rolling moments describe local behavior, not direct observations of the process mean and variance. Short windows are noisy; long windows average across changes. Overlapping windows share data, making adjacent estimates look smoothly related even under a stable process. Examine whether a change is sustained and meaningful relative to that sampling variation, then consider a local or time-varying model if one global specification is unsuitable.
-
-### Stationarity workflow
-
-1. Plot the level and relevant transforms.
-2. Inspect rolling moments and missingness.
-3. Check ACF behavior and seasonal lags.
-4. State the deterministic terms used in any test.
-5. Use ADF/KPSS or other tests as evidence, not as a single decision rule.
-6. Fit a simple candidate after transformation.
-7. Diagnose residuals and forecast behavior.
-8. Reassess whether the transformation matches the deployment question.
-
-## Formula reference
-
-| Concept / case | General formula | Condition / interpretation |
-|---|---|---|
-| Strict stationarity | $(X_{t_1},\ldots,X_{t_k})\overset d=(X_{t_1+h},\ldots,X_{t_k+h})$ | Holds for every finite set of times and every common shift $h$. |
-| Weak stationarity: mean | $E[X_t]=\mu$ | Constant over time. |
-| Weak stationarity: variance | $\mathrm{Var}(X_t)=\gamma(0)<\infty$ | Constant finite variance. |
-| Weak stationarity: covariance | $\mathrm{Cov}(X_t,X_{t-h})=\gamma(h)$ | Depends only on lag, not calendar time. |
-| ACF | $\rho(h)=\gamma(h)/\gamma(0)$ | For a stationary process, $\rho(-h)=\rho(h)$. |
-| White noise | $E\varepsilon_t=0$, $\mathrm{Var}(\varepsilon_t)=\sigma^2$, $\gamma(h)=0$ for $h\ne0$ | Basic stationary reference process. |
-| MA($q$) covariance (with $\theta_0=1$) | $\gamma(h)=\sigma_\varepsilon^2\sum_{j=0}^{q-\lvert h\rvert}\theta_j\theta_{j+\lvert h\rvert}$ for $\lvert h\rvert\le q$ | Zero for $\lvert h\rvert>q$. |
-| AR(1) | $X_t=c+\phi X_{t-1}+\varepsilon_t$ | Standard causal stationary solution requires $\lvert\phi\rvert<1$. |
-| AR(1) mean | $\mu=c/(1-\phi)$ | Valid for the stationary solution. |
-| AR(1) variance | $\gamma(0)=\sigma_\varepsilon^2/(1-\phi^2)$ | Finite only when $\lvert\phi\rvert<1$. |
-| AR(1) ACF | $\rho(h)=\phi^{\lvert h\rvert}$ | Geometric or alternating decay. |
-| AR($p$) stationarity/causality | $\phi(z)=1-\phi_1z-\cdots-\phi_pz^p=0\Rightarrow \lvert z\rvert>1$ | Standard backshift-root condition. |
-| Linear filter | $X_t=\sum_j\psi_jY_{t-j}$ | Absolute summability $\sum_j\lvert\psi_j\rvert<\infty$ is a strong stability condition. |
-| Random walk | $X_t=X_{t-1}+\varepsilon_t$ | Unit-root boundary; $\mathrm{Var}(X_t\mid X_0)=t\sigma^2$. |
-| First difference | $\Delta X_t=(1-B)X_t=X_t-X_{t-1}$ | Removes one unit-root factor; a random walk becomes white noise. |
-| Seasonal difference | $\Delta_sX_t=(1-B^s)X_t=X_t-X_{t-s}$ | Removes one seasonal unit-root factor at period $s$. |
-| ADF regression | $\Delta X_t=\alpha+\beta t+\gamma X_{t-1}+\sum_{i=1}^{p}\delta_i\Delta X_{t-i}+\varepsilon_t$ | Unit-root null: $H_0:\gamma=0$. |
-| KPSS decomposition | $X_t=d_t+r_t+u_t$, $r_t=r_{t-1}+\eta_t$ | Stationarity null corresponds to zero random-walk variance, $\mathrm{Var}(\eta_t)=0$. |
-| Box-Cox transform | $g_\lambda(x)=(x^\lambda-1)/\lambda$ for $\lambda\ne0$; $g_0(x)=\log x$ | Used mainly to stabilize level-dependent variance, not to remove a unit root by itself. |
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/time_series/dependence_and_identification.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/stationarity.ipynb).

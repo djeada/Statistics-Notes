@@ -1,434 +1,198 @@
-# Central Limit Theorem (CLT)
+# Central Limit Theorem
 
-The central limit theorem describes the fluctuations of a sum or average around its expectation. For independent, identically distributed observations with finite, positive variance, the centered and standardized mean approaches a standard normal distribution as sample size grows. The population can remain skewed or discrete throughout: it is the distribution of the statistic across repeated samples that is approximated.
+A help desk expects 50 calls this morning. A call lasts 6 minutes on average, but the lengths are very uneven. Most calls are over quickly, and now and then one takes half an hour. One person is on duty for six hours, that is 360 minutes. What is the probability that the 50 calls do not fit?
 
-## Mathematical Background
+The note on the [standard error](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/standard_error_and_lln.md) gets us halfway. If the lengths have the mean $\mu=6$ and the standard deviation $\sigma=6$ minutes, the total of 50 independent calls has the mean $50\cdot6=300$ and the standard deviation $6\sqrt{50}=42.4$ minutes. So 360 minutes are 1.41 standard deviations above the mean. But how likely is it to be that far above? This depends on the shape of the distribution of the total, and about the shape we know nothing.
 
-Suppose a population has mean $\mu$ and standard deviation $\sigma$. If we repeatedly take sufficiently large random samples of size $n$, then the distribution of the sample means is approximately normal under the usual CLT assumptions.
+The *central limit theorem* says that we need not know much. A sum of many independent quantities has nearly the same shape whatever the quantities are, the bell of the normal distribution. Under that bell, the probability of being more than 1.41 standard deviations above the mean is 0.079.
 
-The sampling distribution of the mean has:
+## Watching the bell appear
 
-I. Mean equal to the population mean (this holds exactly for every $n$, not only approximately):
+![Exact distributions of the sum of 1, 2, 3 and 10 dice and of the total length of 1, 2, 5 and 50 calls, each with the normal curve of the same mean and spread; the dice match after three, the calls after about fifty](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/sampling_and_sampling_distributions/central_limit_theorem_sums.svg)
 
-$$
-E[\bar{X}] = \mu
-$$
-
-II. Standard deviation, called the standard error:
-
-$$
-SE(\bar{X}) = \frac{\sigma}{\sqrt{n}}
-$$
-
-As $n$ increases, the standard error decreases, so sample means become more tightly concentrated around $\mu$.
-
-## Formal Description
-
-Let $X_1, X_2, \ldots, X_n$ be independent and identically distributed random variables, each with mean $\mu$ and variance $0<\sigma^2<\infty$. Centering a sum subtracts $n\mu$, and dividing by its standard deviation $\sigma\sqrt n$ produces a dimensionless quantity with variance one.
-
-As $n$ tends to infinity, the standardized sum
-
-$$
-\frac{X_1 + X_2 + \cdots + X_n - n\mu}{\sigma\sqrt{n}}
-$$
-
-converges in distribution to a standard normal distribution. Equivalently,
-
-$$
-P\left(
-\frac{X_1 + X_2 + \cdots + X_n - n\mu}
-{\sigma\sqrt{n}}
-\leq a
-\right)
-\to
-\frac{1}{\sqrt{2\pi}}
-\int_{-\infty}^{a} e^{-x^2/2}dx
-$$
-
-Important points:
-
-1. There is no universal cutoff such as 30 observations. Approximation error depends on the population distribution and the probability being calculated.
-2. The sampled observations should be independent.
-3. The theorem applies to the distribution of sample means, sums, and some related statistics. It does not make the individual observations normally distributed.
-4. Strongly skewed or heavy-tailed populations may require much larger samples before the normal approximation becomes accurate.
-
-## Why Centered Sums Approach a Common Shape
-
-Centering removes the population location, and scaling removes its variance. Let $W_i=(X_i-\mu)/\sigma$, so $E[W_i]=0$ and $E[W_i^2]=1$. The standardized mean is $Z_n=n^{-1/2}\sum_iW_i$. For a finite-variance variable, its characteristic function $\phi_W(t)=E[e^{itW}]$ satisfies
-
-$$
-\phi_W(t)=1-\frac{t^2}{2}+o(t^2)
-\quad\text{as }t\to0.
-$$
-
-The linear term vanishes because the mean is zero, and the quadratic term is determined by the variance. Independence makes the characteristic function of the sum a product:
-
-$$
-\phi_{Z_n}(t)
-=\left[\phi_W\left(\frac{t}{\sqrt n}\right)\right]^n
-=\left[1-\frac{t^2}{2n}+o\left(\frac1n\right)\right]^n
-\longrightarrow e^{-t^2/2}.
-$$
-
-The limit is the standard normal characteristic function. A characteristic-function convergence theorem then gives convergence in distribution. This argument explains the common shape: after centering and scaling, the second-order behavior is shared, while the remaining terms vanish in this limit. It does not require the population to have an MGF, which may fail to exist even when its variance is finite.
-
-The theorem concerns the cumulative probabilities of $Z_n$ at fixed thresholds. It supplies a limiting statement rather than a specified error at a particular n. Approximating an extremely small tail probability can require more care than approximating a central probability, because a small absolute error can be a large fraction of a tiny probability.
-
-### Replacing the Population Standard Deviation
-
-For i.i.d. observations with finite positive variance, the sample variance is consistent: $S_n^2\to\sigma^2$ in probability. This follows from the law of large numbers applied to $X_i^2$, together with convergence of $\bar X_n$. Hence
-
-$$
-\frac{\sqrt n(\bar X_n-\mu)}{S_n}
-=\frac{\sqrt n(\bar X_n-\mu)}{\sigma}
-\frac{\sigma}{S_n}
-\ \xrightarrow{d}\ N(0,1).
-$$
-
-The second factor tends to one, so it does not change the limiting distribution. This is an application of Slutsky's theorem. It explains a large-sample justification for estimating the standard error; it does not make the finite-sample statistic exactly t distributed for a nonnormal population. The exact t result uses additional normal-sample independence.
-
-## Implications and Applications
-
-The CLT allows probabilities involving large samples to be approximated with the normal distribution. This is central to statistical inference.
-
-For example, suppose an online game has a 20% probability of awarding a small prize on each independent attempt. The number of wins follows a binomial distribution. When the number of attempts is large, that binomial distribution can often be approximated by a normal distribution, which simplifies probability calculations.
-
-The CLT is useful because:
-
-- It applies to many population distributions when the sample size is sufficiently large.
-- It gives approximate probabilities and error margins for estimates computed from sample statistics.
-- It supports confidence intervals and hypothesis tests.
-- It makes many otherwise difficult probability calculations manageable.
-- It underlies a large number of statistical methods used in science, engineering, economics, and data analysis.
-
-## Limitations
-
-The theorem depends on several conditions:
-
-- The sample size must be large enough for the population being studied. There is no universal cutoff that works for every distribution.
-- Observations should be independent.
-- The classical CLT assumes that the population has a finite variance.
-- Severe skewness, extreme outliers, or heavy tails can make convergence to normality slow.
-- Dependence between observations can invalidate the standard form of the theorem.
-
-## An Exponential Example with an Exact Answer
-
-Let $X_i$ be independent exponential observations with rate one. They have mean one, variance one, and a strongly right-skewed distribution. Their sum has a Gamma distribution with shape n and rate one, so the average has a Gamma distribution with shape n and rate n:
-
-$$
-\bar X_n\sim\mathrm{Gamma}(n,\text{rate }n).
-$$
-
-This exact distribution has mean one, variance $1/n$, and skewness $2/\sqrt n$. The CLT approximates $\sqrt n(\bar X_n-1)$ by a standard normal variable. The table compares one exact probability with the normal prediction:
-
-| Sample size n | Exact skewness of the mean | Exact $P(\bar X_n\leq1)$ | CLT approximation |
-|---|---:|---:|---:|
-| 1 | 2.0 | 0.6321 | 0.5000 |
-| 4 | 1.0 | 0.5665 | 0.5000 |
-| 25 | 0.4 | 0.5266 | 0.5000 |
-| 100 | 0.2 | 0.5133 | 0.5000 |
-
-The approximation is one half because one is the population mean, corresponding to standardized threshold zero. The exact probabilities approach that value as the right skew diminishes. This calculation shows both progress toward normality and the remaining asymmetry at finite sample sizes.
-
-The absolute spread also decreases: the standard deviations of these means are 1, 0.5, 0.2, and 0.1. Concentration and shape improvement occur together here, but they are distinct mathematical claims. A simulation can reproduce the exact Gamma distributions; increasing the number of simulation repetitions cannot remove their finite-n skewness.
-
-## Discrete Counts and Continuity Correction
-
-For $K\sim\mathrm{Binomial}(n,p)$, the mean and variance are $np$ and $np(1-p)$. The CLT motivates a normal approximation when the binomial distribution is sufficiently well spread. Because K is integer valued, the event $45\leq K\leq55$ includes all the probability mass at both endpoints.
-
-For 100 fair trials, the normal approximation has mean 50 and standard deviation five. Moving the continuous boundaries half a count outward gives
-
-$$
-P(45\leq K\leq55)
-\approx
-\Phi\left(\frac{55.5-50}{5}\right)
--\Phi\left(\frac{44.5-50}{5}\right)
-\approx0.7287.
-$$
-
-The exact binomial probability is about 0.72875. Using the boundaries 45 and 55 without correction gives about 0.68269, omitting the half-width contribution at each endpoint. The continuity correction matches the continuous interval to the integer cells being counted. It improves this example substantially, but it is not a replacement for checking whether the underlying normal approximation is appropriate.
-
-For contrast, take $n=30$ and $p=0.01$. The expected count is 0.3, the variance is 0.297, and $P(K=0)=0.99^{30}\approx0.7397$. A normal distribution with the same mean and variance assigns about 0.291 of its probability to values below zero, which are impossible for K. Thirty trials have not created a symmetric count distribution.
-
-The standardized third absolute moment helps explain why rare events need larger n. When it exists, a Berry–Esseen bound controls the maximum absolute CDF error by a universal constant times $E[|X-\mu|^3]/(\sigma^3\sqrt n)$. A large standardized third moment can offset the apparent advantage of a moderately large n. The classical finite-variance CLT does not itself require this third moment; the bound is a stronger result with a stronger assumption.
-
-## Visualization
-
-The sample size and the number of simulation repetitions have different roles. Increasing the size $n$ of each sample can improve the normal approximation predicted by the CLT. Increasing the number of repeated samples merely makes the histogram a more accurate picture of the sampling distribution for that fixed $n$. One million simulated means of samples of size one would still display the original population distribution, rather than make it normal.
+Blue is the exact distribution, orange the normal curve with the same mean and standard deviation.
 
-### Data Generation
+One die is flat. The sum of two is a triangle, because 7 can be made in six ways and 12 in only one. This is the whole secret of the bell. An extreme sum needs all the dice to agree, while a middling sum can come about in many ways, with high and low rolls that make up for each other. With three dice the curve fits already.
 
-In this example:
+The lengths of the calls in the lower row follow an [exponential distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/continuous/exponential_distribution.md), which starts at its highest point and has a long tail to the right. Its standard deviation equals its mean. Here the bell takes longer. The total of five calls still leans to the left with a long right side, and even with 50 calls a trace of this is visible.
 
-- The population is generated from a non-normal exponential distribution.
-- The exponential distribution has scale parameter $1.0$.
-- The population contains 10,000 observations.
-- We draw 1,000 samples.
-- Each sample contains 50 observations.
+## The theorem
 
-The plot below shows the original exponential population, which is strongly right-skewed.
+Let $X_1,X_2,\ldots$ be independent with the same distribution, with mean $\mu$ and a finite variance $\sigma^2>0$. The sum of the first $n$ has the mean $n\mu$ and the standard deviation $\sigma\sqrt n$. Count how many standard deviations it is away from its mean:
 
-![Exponential population distribution](https://github.com/user-attachments/assets/66b67dc3-a589-41a3-b812-0b9fb347f78b)
-
-### Distribution of Sample Means
-
-For each of the 1,000 samples, the sample mean is calculated using
-
 $$
-\bar{x} = \frac{1}{n}\sum_{i=1}^{n}x_i
+Z_n=\frac{X_1+\cdots+X_n-n\mu}{\sigma\sqrt n}=\frac{\bar X-\mu}{\sigma/\sqrt n} .
 $$
-
-where:
-
-- $\bar{x}$ is the sample mean;
-- $n$ is the sample size;
-- $x_i$ is the $i$-th observation in the sample.
-
-The second plot shows the distribution of those sample means. The distribution is approximately bell-shaped even though the original population is not normal.
-
-![Distribution of sample means](https://github.com/user-attachments/assets/207b027a-b3f9-4d92-beca-c7a1517de754)
-
-Results from the simulation:
 
-- Mean of the generated 10,000-value population: approximately $0.9775$.
-- Mean of the sample means: approximately $0.9843$.
-- Standard deviation of the sample means (empirical standard error): approximately $0.1378$, versus $1/\sqrt{50}\approx0.1414$ for independent draws from the underlying rate-one exponential law.
-- The sample means form an approximately normal distribution.
+The two forms are equal, so everything holds for the mean as well as for the sum. The theorem says that for every number $a$
 
-The underlying exponential law has mean one. The generated finite population has its own realized mean and variance. If each sample is drawn with replacement from that fixed population, its conditional mean and standard error use those finite-population quantities; without replacement, a finite population correction also applies. Drawing directly from the exponential law instead uses mean and variance one. The mean of repeated sample means is close to the relevant expectation, as expected from $E[\bar X]=\mu$ (this part does not need the CLT). The bell shape of the histogram is the CLT's contribution. The observed spread is also consistent with the standard-error formula
-
 $$
-SE(\bar{X}) = \frac{\sigma}{\sqrt{n}}
+P(Z_n\leq a)\longrightarrow\Phi(a)=\frac{1}{\sqrt{2\pi}}\int_{-\infty}^a e^{-x^2/2}\thinspace dx\qquad\text{as }n\to\infty .
 $$
-
-## Concentration and distributional shape are separate claims
-
-The law of large numbers gives $\bar X\to\mu$ under suitable conditions. The CLT refines the picture by studying $\sqrt n(\bar X-\mu)$ rather than the shrinking unscaled difference. Its scale factor prevents the limiting distribution from collapsing to a point. For the exponential model with mean and standard deviation both equal to one, $\bar X$ has variance $1/n$, while $\sqrt n(\bar X-1)$ has variance one and becomes approximately standard normal.
-
-Some distributions have a finite mean but infinite variance; the usual LLN can hold while this classical CLT fails. A Cauchy population lacks even a finite mean, and averaging independent Cauchy observations does not yield the concentration described here. These examples explain why checking moment conditions is more useful than relying on a universal sample-size cutoff.
-
-### A Finite Mean Does Not Imply a Finite Standard Error
-
-A Pareto distribution with lower endpoint one and tail probability $P(X>x)=x^{-3/2}$ for $x\geq1$ has mean three but infinite variance. Independent averages satisfy a law of large numbers because the absolute mean is finite. The classical normalization by a finite $\sigma\sqrt n$ is unavailable, however, and the usual finite-variance CLT does not apply.
-
-This separates two failures that can otherwise be confused. An i.i.d. Cauchy sample has no finite absolute mean, and its average has the same Cauchy distribution at every n. For that population, averaging does not even yield the concentration described by the usual LLN. A population with finite mean but infinite variance can concentrate while having different fluctuation scales and limits.
-
-Dependence is another issue. If $X_i=U$ for every i, the mean is U regardless of sample size. More general CLTs can handle particular dependence structures, but they require additional assumptions and usually a variance including covariance contributions. The independent-sample formula is not justified by a large row count alone.
 
-## Standardizing Using the CLT
+For our help desk, $z=(360-300)/42.4=1.414$ and $1-\Phi(1.414)=0.079$.
 
-A sample statistic can be standardized with a z-score:
+Is that right? For exponential lengths one can check it, because their sum has a known distribution, a [gamma distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/continuous/gamma_distribution.md) with shape 50.
 
-$$
-z = \frac{\text{statistic} - \text{expected value}}
-{\text{standard error of the statistic}}
-$$
-
-For a sample mean, this becomes
-
-$$
-z = \frac{\bar{x} - \mu}{SE(\bar{X})}
-= \frac{\bar{x} - \mu}{\sigma/\sqrt{n}}
-$$
+```python
+import numpy as np
+from scipy.stats import gamma, norm
 
-The z-score tells us how many standard errors the observed sample mean lies above or below the population mean.
+print(f"normal     {norm(300, 6 * np.sqrt(50)).sf(360):.4f}")
+print(f"exact      {gamma(50, scale=6).sf(360):.4f}")
+calls = np.random.default_rng(1).exponential(6, size=(100_000, 50))
+print(f"simulated  {np.mean(calls.sum(axis=1) > 360):.3f}")
+```
 
-### Step-by-Step Example
+```text
+normal     0.0786
+exact      0.0844
+simulated  0.085
+```
 
-Suppose incomes have the following population parameters:
+The true answer is 8.4%, the theorem gave 7.9%. For planning a shift this is close enough. And the theorem did not use that the lengths were exponential, only their mean and their standard deviation.
 
-- Population mean: $\mu = 67{,}000$.
-- Population standard deviation: $\sigma = 38{,}000$.
-- Sample size: $n$.
+## Why this curve and no other
 
-#### Step 1: Calculate the Standard Error
+Standardize the single values, $W_i=(X_i-\mu)/\sigma$, so that each has mean 0 and variance 1. Then $Z_n=(W_1+\cdots+W_n)/\sqrt n$. What does $Z_n$ remember of the original distribution? Look at the averages of its powers.
 
-The standard error of the sample mean is
+*The third power* measures lopsidedness. If we multiply out $(W_1+\cdots+W_n)^3$, we get products of three factors. A product in which some $W_i$ stands alone has the average zero, since the $W$ are independent and have mean zero. Only the $n$ terms $W_i^3$ survive. With $\gamma=E[W^3]$, the [skewness](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/statistical_moments.md) of a single value,
 
 $$
-SE(\bar{X}) = \frac{\sigma}{\sqrt{n}}
+E[Z_n^3]=\frac{n\gamma}{n^{3/2}}=\frac{\gamma}{\sqrt n}\longrightarrow0 .
 $$
 
-For $n = 100$,
+*The fourth power.* Now two kinds of products survive: the $n$ terms $W_i^4$, and products of two pairs, $W_i^2W_j^2$. For each two indices such a product appears in six orders, which makes $6\cdot n(n-1)/2=3n(n-1)$ terms with the average $1\cdot1$. So
 
 $$
-SE(\bar{X}) = \frac{38{,}000}{\sqrt{100}} = \frac{38{,}000}{10} = 3{,}800
+E[Z_n^4]=\frac{nE[W^4]+3n(n-1)}{n^2}=3+\frac{E[W^4]-3}{n}\longrightarrow3 .
 $$
 
-#### Step 2: Calculate the z-score
+The pairs win because there are so many of them, and what belongs to the single value, $E[W^4]$, is divided away. The limit 3 only counts in how many ways four things can be put into pairs. In the same way all odd powers go to 0 and the sixth goes to 15. These are the moments of the standard normal distribution, whatever $W$ was. Summing makes a distribution forget everything except its mean and its variance, and those we have fixed by standardizing.
 
-Suppose the observed sample mean is $\bar{x} = 70{,}000$. Then
+This argument needs all moments to exist. The usual proof does without. It uses the *characteristic function* $\varphi(t)=E[e^{itW}]$, which determines the distribution completely and turns sums of independent variables into products. Near $t=0$ we can expand the exponential function. The mean is 0 and the variance is 1, so
 
 $$
-z = \frac{70{,}000 - 67{,}000}{3{,}800} = \frac{3{,}000}{3{,}800}
-\approx
-0.79
+\varphi(t)=1+itE[W]-\frac{t^2}{2}E[W^2]+\cdots=1-\frac{t^2}{2}+\text{terms smaller than }t^2 .
 $$
-
-The sample mean is approximately $0.79$ standard errors above the population mean.
-
-## Example: Applying the CLT
 
-Suppose independent heights from a plant species follow a normal distribution with the parameters below. The sample mean is then exactly normal for every $n$, since linear combinations of independent normal variables are normal. This provides a reference calculation; the final case explains what changes when the population distribution is unknown:
+The sum $Z_n$ contains $n$ independent parts $W_i/\sqrt n$. Its characteristic function is the product of $n$ equal factors:
 
-- Population mean: $\mu = 15$ cm.
-- Population standard deviation: $\sigma = 3$ cm.
-- Sample size: $n$.
-
-The standard error of the sample mean is
-
 $$
-SE(\bar{X}) = \frac{\sigma}{\sqrt{n}}
+\left[\varphi\left(\frac{t}{\sqrt n}\right)\right]^n=\left[1-\frac{t^2}{2n}+\text{terms smaller than }\frac1n\right]^n\longrightarrow e^{-t^2/2} .
 $$
 
-The z-score for a possible sample mean $x$ is
-
-$$
-z = \frac{x-\mu}{SE(\bar{X})}
-$$
+This is the characteristic function of the standard normal distribution. That convergence of these functions implies convergence of the probabilities is a theorem of Lévy, which we take for granted. We needed exactly two things besides independence: a mean and a finite variance.
 
-We want to calculate
+## How many are enough?
 
-$$
-P(14 \leq \bar{X} \leq 16)
-$$
+Textbooks often say 30. The formula for the third power tells a better story. The skewness of the standardized sum is $\gamma/\sqrt n$, so what counts is how lopsided the population is. A die is symmetric, $\gamma=0$, and three dice are enough to bring every probability of the form "at most $k$" within 0.01 of the normal value (with the continuity correction explained below). Exponential call lengths have $\gamma=2$:
 
-for several sample sizes.
+| Calls | Skewness of the total | $P(Z_n>0)$ | $P(Z_n>1.645)$ | $P(Z_n<-1.645)$ |
+| ---: | ---: | ---: | ---: | ---: |
+| 5 | 0.89 | 0.440 | 0.067 | 0.011 |
+| 20 | 0.45 | 0.470 | 0.061 | 0.034 |
+| 50 | 0.28 | 0.481 | 0.057 | 0.041 |
+| 100 | 0.20 | 0.487 | 0.055 | 0.044 |
+| 400 | 0.10 | 0.493 | 0.053 | 0.047 |
+| normal | 0 | 0.5 | 0.05 | 0.05 |
 
-### Sample Size of 16 Plants
+These values are exact. The upper tail is always too heavy and the lower one too light, as one expects from a long tail to the right. Four times as many calls halve the error. From 100 to 400 calls, the deviation in the middle column goes from 0.013 to 0.007.
 
-For $n=16$,
+A more lopsided population needs much more patience. The violet curves belong to one with skewness 6.3, in which nearly all values are tiny and a few are huge (a gamma distribution with shape 0.1).
 
-$$
-SE(\bar{X}) = \frac{3}{\sqrt{16}} = \frac{3}{4} = 0.75
-$$
+![Exact probabilities of being more than 1.645 standard deviations above or below the mean, for two skewed populations; both approach 0.05 slowly, the more skewed one much later](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/sampling_and_sampling_distributions/central_limit_theorem_tails.svg)
 
-The z-score for $14$ cm is
+With 30 values from this population, a total that lies 1.645 standard deviations *below* the mean or lower has the probability 0.0005. The normal curve gives it 0.05, a hundred times as much. Incomes, insurance claims and file sizes behave like this. For them, look at the skewness or simulate, and do not count to 30.
 
-$$
-z_{14} = \frac{14-15}{0.75} = \frac{-1}{0.75}
-\approx
--1.33
-$$
+Rare events are lopsided too. If a machine fails on 1% of all days, the number of failures in 30 days is 0 with probability $0.99^{30}=0.74$. The normal curve with the same mean and variance puts 29% of its area below zero.
 
-The z-score for $16$ cm is
+There is a general guarantee. The *Berry-Esseen theorem* says that no probability $P(Z_n\leq a)$ is off by more than $0.48\cdot E|W|^3/\sqrt n$. For 50 calls this gives 0.16, while the largest error is really 0.019. The bound is safe but crude. It does confirm that the error falls like $1/\sqrt n$.
 
-$$
-z_{16} = \frac{16-15}{0.75} = \frac{1}{0.75}
-\approx
-1.33
-$$
+One more warning concerns the far tail. An error of 0.0002 is negligible for a probability of 0.05 but not for one of 0.00003. The normal curve gives that value to a total more than four standard deviations above the mean. For 50 calls the true probability is 0.00026, eight times as much. Do not use the theorem for once-in-a-century events.
 
-Using the standard normal distribution,
+## Counting successes
 
-$$
-P(Z \leq -1.33) \approx 0.0918
-$$
+The number of heads in 100 tosses is a sum of zeros and ones, so the theorem applies to it. Its mean is 50 and its standard deviation $\sqrt{100\cdot0.5\cdot0.5}=5$. What is the probability of 45 to 55 heads?
 
-and
+From 45 to 55 the normal curve has the area 0.683. The exact [binomial](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/discrete/binomial_distribution.md) probability is 0.729. The difference has nothing to do with the theorem. In a bar chart, the bar for 45 heads reaches from 44.5 to 45.5, and by starting at 45 we have cut it in half, and the one for 55 too. With the limits 44.5 and 55.5,
 
 $$
-P(Z \leq 1.33) \approx 0.9082
+\Phi\left(\frac{55.5-50}{5}\right)-\Phi\left(\frac{44.5-50}{5}\right)=\Phi(1.1)-\Phi(-1.1)=0.729 .
 $$
-
-Therefore,
 
-$$
-P(14 \leq \bar{X} \leq 16) = 0.9082 - 0.0918 = 0.8164
-$$
+This *continuity correction* is worthwhile whenever a smooth curve replaces a small number of bars. It does not help against skewness.
 
-The probability is approximately 81.64% (using the rounded $z=\pm1.33$; the unrounded $z=\pm1.3333$ gives 81.76%).
+## When the standard deviation is estimated
 
-### Sample Size of 64 Plants
+In practice $\sigma$ is unknown and one divides by $s/\sqrt n$. Does the theorem survive? By the law of large numbers $s$ approaches $\sigma$, so the ratio $\sigma/s$ approaches 1, and multiplying $Z_n$ by something that goes to 1 does not change its limit (this is *Slutsky's theorem*). For large samples we may therefore use the estimated standard error. For small ones we may not. If the population is normal, the exact answer is [Student's t distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/student_t_distribution.md). If it is skewed, the estimate $s$ goes wrong together with the mean, and [confidence intervals](https://github.com/djeada/Statistics-Notes/blob/main/notes/hypothesis_testing_and_confidence_intervals/confidence_intervals.md) can miss clearly more often than they promise.
 
-For $n=64$,
+## Where it fails
 
-$$
-SE(\bar{X}) = \frac{3}{\sqrt{64}} = \frac{3}{8} = 0.375
-$$
+A lamp stands one metre in front of a long straight wall and turns. At random moments it flashes. Where does the beam hit the wall?
 
-The corresponding z-scores are
+If the angle is uniform between $-90^\circ$ and $90^\circ$, the beam hits at the position $X=\tan(\text{angle})$. Most hits are close to the lamp, but when the beam runs almost parallel to the wall it lands hundreds of metres away. This is the *Cauchy distribution*. We measure many hits and average them to find out where along the wall the lamp stands.
 
-$$
-z_{14} = \frac{14-15}{0.375}
-\approx
--2.67
-$$
+![Running averages: four series of call lengths settle at 6 minutes, four series of lamp positions keep jumping even after thousands of flashes](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/sampling_and_sampling_distributions/central_limit_theorem_lamp.svg)
 
-and
+The averages on the right never settle. Again and again a single far hit throws the average off, however many hits came before. The proof from above shows what happens. The Cauchy distribution has the characteristic function $e^{-|t|}$. It has a kink at zero, so there is no expansion that starts with $1-t^2/2$. The mean of $n$ hits consists of $n$ parts $X_i/n$, and its characteristic function is
 
 $$
-z_{16} = \frac{16-15}{0.375}
-\approx
-2.67
+\left[e^{-|t|/n}\right]^n=e^{-|t|} .
 $$
 
-Using the standard normal distribution,
+That is the function we started with. The mean of a thousand hits has exactly the same distribution as a single hit. For one hit, the probability of being more than 10 metres off is 0.063, and for the mean of a thousand it is also 0.063. The Cauchy distribution has no variance and not even a mean, so there is nothing to converge to. (The *median* of the hits works well here. It ignores how far the far hits are.)
 
-$$
-P(Z \leq -2.67) \approx 0.0038
-$$
+Between the two extremes lie distributions that have a mean but an infinite variance. An example is $P(X>x)=x^{-3/2}$ for $x\geq1$, with the mean 3. Averages of such values do converge to 3 by the law of large numbers, but in the long run their typical error shrinks like $n^{-1/3}$ instead of $n^{-1/2}$, and its shape does not become normal. For ten times the precision one needs about a thousand times the data. The [lesson on heavy tails](https://github.com/djeada/Statistics-Notes/blob/main/course/01-distribution-shapes-and-heavy-tails/theory.md) looks at data of this kind.
 
-and
+Independence matters as well. If all $X_i$ are copies of one value, their mean has the shape of that value for every $n$. There are versions of the theorem for weakly dependent data, such as many time series, in which the variance of the sum includes the covariances. For strongly dependent data there is none.
 
-$$
-P(Z \leq 2.67) \approx 0.9962
-$$
+## What the theorem does not say
 
-Therefore,
+It does not say that data become normal when there are many. The histogram of 5,000 call lengths looks like the one-call panel above, only smoother. The bell belongs to the sum or the mean of a whole sample, a value you usually see only once.
 
-$$
-P(14 \leq \bar{X} \leq 16) = 0.9962 - 0.0038 = 0.9924
-$$
+It is also not the law of large numbers. That law says that $\bar X$ approaches $\mu$, so the distribution of $\bar X$ shrinks to a point. The central limit theorem puts it under a magnifying glass that enlarges by $\sqrt n$ and describes what one sees there.
 
-The probability is approximately 99.24%.
+And it is about sums. Statistics that behave like averages inherit the bell, among them proportions, medians and regression coefficients. The [largest value](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/sampling_distributions.md) of a sample does not. Quantities that arise by multiplication become normal after taking logarithms, which leads to the [log-normal distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/continuous/log_normal_distribution.md).
 
-### Sample Size of 144 Plants
+To try all this on a skewed data set, see [lesson 16 of the applied course](https://github.com/djeada/Statistics-Notes/blob/main/course/16-sampling-distributions-and-the-clt/theory.md).
 
-For $n=144$,
+## Questions
 
-$$
-SE(\bar{X}) = \frac{3}{\sqrt{144}} = \frac{3}{12} = 0.25
-$$
+**1.** The heights of a plant species are normally distributed with mean 15 cm and standard deviation 3 cm. What is the probability that the mean of 16 plants lies between 14 and 16 cm? And of 64 plants? For which of the two do you need the central limit theorem?
 
-The corresponding z-scores are
+<details>
+<summary>Answer</summary>
 
-$$
-z_{14} = \frac{14-15}{0.25} = -4
-$$
+For 16 plants the standard error is $3/4=0.75$ cm, the limits lie at $z=\pm1.33$, and the probability is 0.818. For 64 plants the standard error is 0.375 cm, $z=\pm2.67$, and the probability is 0.992. The theorem is needed for neither. Sums of independent normal variables are exactly normal for every $n$, even for two plants. If the distribution of the heights were unknown, the same numbers would be approximations, and the second one the better of the two.
 
-and
+</details>
 
-$$
-z_{16} = \frac{16-15}{0.25} = 4
-$$
+**2.** Household incomes in a town have the mean 67,000 and the standard deviation 38,000. What is the probability that the mean income of 100 randomly chosen households is above 70,000? And that the income of one randomly chosen household is?
 
-Using the standard normal distribution,
+<details>
+<summary>Answer</summary>
 
-$$
-P(Z \leq -4) \approx 0.00003
-$$
+The standard error of the mean is $38{,}000/\sqrt{100}=3{,}800$. The value 70,000 lies $3{,}000/3{,}800=0.79$ standard errors above the mean, so the probability is about 0.21. The second question cannot be answered from the mean and the standard deviation. Incomes are skewed, and the theorem says nothing about a single value.
 
-and
+</details>
 
-$$
-P(Z \leq 4) \approx 0.99997
-$$
+**3.** How long must the shift of the help desk be so that 50 calls fit on 95% of all mornings?
 
-Therefore,
+<details>
+<summary>Answer</summary>
 
-$$
-P(14 \leq \bar{X} \leq 16) = 0.99997 - 0.00003 = 0.99994
-$$
+The normal curve has 95% of its area below 1.645 standard deviations, so $300+1.645\cdot42.4=370$ minutes. The exact gamma distribution gives 373 minutes. As in the table, the upper tail is a little heavier than the normal curve claims, so round up. Both assume that the calls are independent. On a morning when a server is down, the lengths rise together and no such calculation helps.
 
-The probability is approximately 99.99%.
+</details>
 
-As the sample size increases, the standard error decreases. This makes the sample mean more concentrated around the population mean.
+**4.** Someone averages the positions of 10,000 flashes of the lamp, gets 0.3 metres, and concludes from $1/\sqrt n=0.01$ that the lamp stands within a few centimetres of that point. What is wrong, and what should be done?
 
-### Unknown Population Distribution
+<details>
+<summary>Answer</summary>
 
-Suppose the distribution of plant heights is unknown.
+There is no standard error, because the variance does not exist. The average of 10,000 flashes has the same distribution as one flash. With probability one half it is more than a metre away from the lamp. The median of the 10,000 positions is a good estimate. Its standard error is about $\pi/(2\sqrt n)=0.016$ metres.
 
-The CLT still allows the sampling distribution of the mean to be approximated by a normal distribution when the sample size is sufficiently large and the observations satisfy the theorem's assumptions.
+</details>
 
-For $n=64$, the calculations above may still be used as an approximation. The estimated probability remains approximately 99.24%, although the quality of the approximation depends on the actual shape of the population distribution.
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/sampling_and_sampling_distributions/central_limit_theorem.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/sampling_and_sampling_distributions/central_limit_theorem.ipynb).

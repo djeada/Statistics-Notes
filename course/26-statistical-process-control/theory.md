@@ -27,7 +27,7 @@ $$
 Why not simply use the sample SD of the baseline? The moving range measures only *short-term* point-to-point variation, so a
 shift or excursion in the baseline touches just one or two ranges, while it inflates the sample SD of the whole baseline. A
 contaminated baseline then produces limits that are too wide, and the chart cannot see the problem it was built to find.
-The MR chart (UCL $=3.267\,\overline{MR}$) watches the spread itself.
+The MR chart (UCL $=3.267\thinspace \overline{MR}$) watches the spread itself.
 
 **Worked example.** Ten readings $(37.1, 36.8, 37.0, 37.3, 36.9, 37.2, 37.0, 36.7, 37.1, 37.4)$: mean 37.05, $\overline{MR}=0.300$,
 $\hat\sigma=0.266$ (sample SD $0.217$), limits $36.25 \ldots 37.85$. Now let three readings (6-8) be $+1.0$ too high, as in an excursion:

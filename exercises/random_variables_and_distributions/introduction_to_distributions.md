@@ -1,64 +1,133 @@
-# Introduction to Distributions - Exercises
+# Introduction to Distributions: Exercises
 
-Read [Introduction to Distributions](../../notes/random_variables_and_distributions/introduction_to_distributions.md) first. All problems have worked solutions below.
+These problems belong to the note [Introduction to Distributions](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/introduction_to_distributions.md). There is also a [notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/random_variables_and_distributions/introduction_to_distributions.ipynb).
 
-## Problems
+## 1. A wheel with five sectors
 
-1. A discrete random variable $X$ takes values $1,2,3,4,5$ with $P(X=x)=c\,x$. (a) Find $c$. (b) Find $P(X\ge 4)$. (c) Find $E[X]$ and $\operatorname{Var}(X)$.
-2. A fair die is rolled until a 6 appears; let $X$ be the number of rolls. Find $P(X>4)$, $P(X\le 4)$ and $P(2\le X\le 4)$.
-3. A continuous variable has density $f(x)=c\,x^2$ on $[0,3]$ and $0$ elsewhere. (a) Find $c$. (b) Find the CDF. (c) Find $P(1<X<2)$. (d) Find $E[X]$.
-4. Explain why a density value can exceed 1 while a probability cannot. Give a concrete density with $f(x)=2$ on its support and show it integrates to 1. What is $P(X=0.25)$ for this variable?
-5. The pmf of $X$ is $P(X=0)=0.2$, $P(X=1)=0.5$, $P(X=3)=0.3$. Write the CDF $F(x)$ for all real $x$, and evaluate $F(-1)$, $F(1)$, $F(2.5)$, $F(3)$. Where does $F$ jump and by how much?
-6. A random variable has CDF $F(x)=1-e^{-2x}$ for $x\ge 0$ and $0$ for $x<0$. Find the density, $P(0.5<X\le 1)$ and the median.
-7. A game costs 3 dollars to play. You roll a fair die and win the number shown in dollars if it is even, and nothing if it is odd. Find the expected net gain. Is the game fair?
-8. The number of pets $N$ in a household has pmf $0.28, 0.35, 0.22, 0.10, 0.04, 0.01$ for $N=0,\dots,5$. Compute $E[N]$ and $\operatorname{Var}(N)$, and $P(N\le E[N])$.
+A wheel of fortune has sectors with the numbers 1 to 5, and the sector of the number $x$ is $x$ times as wide as that of the 1. Find the probability function, the probability of at least 4, the mean and the variance.
 
-## Solutions
+<details>
+<summary>Solution</summary>
 
-### 1.
-(a) The pmf must sum to 1: $c(1+2+3+4+5)=15c=1$, so $c=\tfrac1{15}$.
+The widths $1+2+3+4+5=15$ must make up the whole wheel, so $p(x)=x/15$. At least 4 has the probability $\frac4{15}+\frac5{15}=0.6$. Further
 
-(b) $P(X\ge4)=\tfrac{4}{15}+\tfrac5{15}=\tfrac9{15}=0.6$.
+```math
+E[X]=\frac{1+4+9+16+25}{15}=\frac{55}{15}=\frac{11}3,\qquad E[X^2]=\frac{1+8+27+64+125}{15}=15,
+```
 
-(c) $E[X]=\sum x\cdot\tfrac{x}{15}=\tfrac{1+4+9+16+25}{15}=\tfrac{55}{15}=\tfrac{11}{3}\approx3.667$.
-$E[X^2]=\sum x^2\cdot\tfrac{x}{15}=\tfrac{1+8+27+64+125}{15}=\tfrac{225}{15}=15$.
-$\operatorname{Var}(X)=15-\left(\tfrac{11}{3}\right)^2=15-\tfrac{121}{9}=\tfrac{14}{9}\approx1.556$.
+and the variance is $15-\frac{121}9=\frac{14}9=1.56$. The mean 3.67 lies above the middle number 3, because the large numbers have more room.
 
-### 2.
-$P(X=k)=(5/6)^{k-1}(1/6)$. "More than 4 rolls" means the first four rolls are all non-6: $P(X>4)=(5/6)^4=\tfrac{625}{1296}\approx0.4823$.
-Then $P(X\le4)=1-0.4823=0.5177$.
-$P(2\le X\le4)=P(X\le4)-P(X=1)=0.5177-0.1667=0.3510$.
-Check: $0.1389+0.1157+0.0964=0.3510$.
+</details>
 
-### 3.
-(a) $\int_0^3 c x^2\,dx=c\cdot\tfrac{3^3}{3}=9c=1\Rightarrow c=\tfrac19$.
+## 2. Reading a staircase
 
-(b) For $0\le x\le3$: $F(x)=\int_0^x \tfrac{t^2}{9}dt=\tfrac{x^3}{27}$; $F=0$ for $x<0$ and $F=1$ for $x>3$.
+A bakery has 0, 1 or 3 complaints a day, with the probabilities $0.2$, $0.5$ and $0.3$. (Never 2: the third customer always joins the second.) Give the distribution function at $-1$, 1, $2.5$ and 3. Then find $P(1<X\leq3)$, $P(1\leq X\leq3)$ and $P(1\leq X<3)$ from the distribution function and its jumps, and the median.
 
-(c) $P(1<X<2)=F(2)-F(1)=\tfrac{8}{27}-\tfrac1{27}=\tfrac{7}{27}\approx0.2593$.
+<details>
+<summary>Solution</summary>
 
-(d) $E[X]=\int_0^3 x\cdot\tfrac{x^2}{9}dx=\tfrac19\cdot\tfrac{3^4}{4}=\tfrac{81}{36}=\tfrac94=2.25$.
+$F(-1)=0$, $F(1)=0.2+0.5=0.7$, $F(2.5)=0.7$ as well, since nothing happens between 1 and 3, and $F(3)=1$.
 
-### 4.
-A density is a probability per unit length, so only its integral over an interval has to be at most 1. Take $X\sim\text{Uniform}(0,0.5)$: $f(x)=2$ on $[0,0.5]$ and $\int_0^{0.5}2\,dx=1$. For any single point the interval has length 0, so $P(X=0.25)=\int_{0.25}^{0.25}2\,dx=0$.
+$F(3)-F(1)=0.3$ is the probability of $1<X\leq3$. To include the 1, add its jump: $0.3+0.5=0.8$. To leave out the 3 again, subtract its jump: $0.8-0.3=0.5$. Three questions that sound almost alike have the answers $0.3$, $0.8$ and $0.5$.
 
-### 5.
-Accumulate the mass: $F(x)=0$ for $x<0$; $0.2$ for $0\le x<1$; $0.7$ for $1\le x<3$; $1$ for $x\ge3$.
-$F(-1)=0$, $F(1)=0.2+0.5=0.7$, $F(2.5)=0.7$, $F(3)=1$.
-Jumps occur at $0$ (size $0.2$), $1$ (size $0.5$) and $3$ (size $0.3$); each jump equals the pmf there, and $F$ is right-continuous.
+The staircase passes $0.5$ at 1, so the median is 1.
 
-### 6.
-Density: $f(x)=F'(x)=2e^{-2x}$ for $x\ge0$.
-$P(0.5<X\le1)=F(1)-F(0.5)=(1-e^{-2})-(1-e^{-1})=e^{-1}-e^{-2}=0.3679-0.1353=0.2325$.
-Median $m$: $1-e^{-2m}=0.5\Rightarrow e^{-2m}=0.5\Rightarrow m=\tfrac{\ln2}{2}\approx0.3466$.
+</details>
 
-### 7.
-Gain $G$ (before cost): $0$ for $1,3,5$ and $2,4,6$ dollars for the even faces.
-$E[G]=\tfrac16(0+2+0+4+0+6)=\tfrac{12}{6}=2$ dollars.
-Net gain $=2-3=-1$ dollar per play, so the game is not fair (it would be fair at a price of 2 dollars).
+## 3. A point in a ball
 
-### 8.
-$E[N]=0(0.28)+1(0.35)+2(0.22)+3(0.10)+4(0.04)+5(0.01)=0.35+0.44+0.30+0.16+0.05=1.30$.
-$E[N^2]=0.35+4(0.22)+9(0.10)+16(0.04)+25(0.01)=0.35+0.88+0.90+0.64+0.25=3.02$.
-$\operatorname{Var}(N)=3.02-1.30^2=3.02-1.69=1.33$.
-$P(N\le1.3)=P(N\le1)=0.28+0.35=0.63$.
+A point is chosen at random in a ball with radius 3, so that equal volumes are equally likely. Let $R$ be its distance from the center. Find the distribution function, the density, the probability of a distance between 1 and 2, and the mean.
+
+<details>
+<summary>Solution</summary>
+
+Volumes grow with the third power of the radius, so $F(r)=r^3/27$ for $0\leq r\leq3$. The derivative is the density $f(r)=r^2/9$. Between 1 and 2 lies $\frac{8-1}{27}=0.259$, although this is a third of all distances. The mean is
+
+```math
+E[R]=\int_0^3r\cdot\frac{r^2}9\thinspace dr=\frac{81}{36}=2.25 .
+```
+
+In the disk of the note the mean was $\frac23$ of the radius, in the ball it is $\frac34$. In a space with $d$ dimensions it would be $d/(d+1)$: the more dimensions, the more of the volume lies near the surface.
+
+</details>
+
+## 4. A probability of 200 percent?
+
+The time until the next customer, in hours, has the distribution function $F(x)=1-e^{-2x}$ for $x\geq0$. A student finds the density $f(0)=2$ and says: "Something is wrong. A customer cannot come at once with a probability of 200%." Explain. What is the density in minutes? Find the median and the probability of a wait between half an hour and one hour.
+
+<details>
+<summary>Solution</summary>
+
+The density is $f(x)=2e^{-2x}$, and $f(0)=2$ is correct. It means 2 *per hour*. For the first minute, that is about $2\cdot\frac1{60}=0.033$. (Exactly: $1-e^{-1/30}=0.0328$.) In minutes the density at 0 is $0.033$ per minute. The customers are the same, only the number has changed. The probability of a customer at exactly the time 0 is 0.
+
+The median solves $e^{-2x}=\frac12$, so $x=\frac12\ln2=0.347$ hours, about 21 minutes. The wait lies between half an hour and an hour with probability $F(1)-F(0.5)=e^{-1}-e^{-2}=0.233$.
+
+</details>
+
+## 5. A game with a second chance
+
+You throw a die and win the number in euros if it is even, and nothing if it is odd. What is a fair price? Now the rules allow you to reject the first throw and throw once more. The second result counts. Which throws should you reject, and what is the game worth now?
+
+<details>
+<summary>Solution</summary>
+
+The win is 0, 2, 0, 4, 0 or 6, so the mean is $12/6=2$ euros, the fair price.
+
+A second throw is worth 2 euros on average. So reject 0, keep 4 and 6, and with a win of 2 it makes no difference. If you reject it, the value is
+
+```math
+\frac16\cdot4+\frac16\cdot6+\frac46\cdot2=\frac{18}6=3 .
+```
+
+The right to say no is worth 1 euro. One works backwards here: first find out what the last throw is worth, then compare. For a third throw, the first decision would be made against 3 instead of 2.
+
+</details>
+
+## 6. The mean from the tail
+
+For a random variable with the values 0, 1, 2 and so on, show that
+
+$$
+E[X]=P(X>0)+P(X>1)+P(X>2)+\cdots
+$$
+
+Use it for the number of throws in Ludo. What does the rule look like for the dart, whose distance $R$ has $P(R>r)=1-r^2$?
+
+<details>
+<summary>Solution</summary>
+
+$X$ itself is a sum of indicators: count 1 for each $k=0,1,2,\ldots$ with $X>k$. If $X=3$, these are $k=0$, 1 and 2, three of them. The mean of an indicator is the probability of its event, and means may be added. That gives the formula.
+
+In Ludo, more than $k$ throws are needed with probability $(\frac56)^k$, so the mean is $1+\frac56+(\frac56)^2+\cdots=1/(1-\frac56)=6$, as in the note.
+
+For a measured quantity that is never negative, the sum becomes an integral:
+
+```math
+E[R]=\int_0^1P(R>r)\thinspace dr=\int_0^1(1-r^2)\thinspace dr=\frac23 .
+```
+
+So the mean is the area between the distribution function and the line at height 1.
+
+</details>
+
+## 7. How many loaves?
+
+A stall buys fresh loaves for 1 euro in the morning and sells them for 3 euros. What is left in the evening is thrown away. The number $D$ of customers who want a loaf is 0, 1, 2, 3 or 4 with the probabilities $0.10$, $0.20$, $0.30$, $0.25$ and $0.15$. How many loaves should the stall buy? The mean demand is $2.15$. Does that settle it?
+
+<details>
+<summary>Solution</summary>
+
+Ask of each further loaf whether it pays. The $q$-th loaf is sold if at least $q$ customers come, so it brings $3\cdot P(D\geq q)$ on average and costs 1. It pays as long as $P(D\geq q)>\frac13$.
+
+| $q$ | $P(D\geq q)$ | gain of this loaf |
+|--:|--:|--:|
+| 1 | 0.90 | 1.70 |
+| 2 | 0.70 | 1.10 |
+| 3 | 0.40 | 0.20 |
+| 4 | 0.15 | −0.55 |
+
+So buy 3 loaves, for a mean profit of $1.70+1.10+0.20=3.00$ euros. Two bring $2.80$ and four $2.45$.
+
+The mean does not settle it. If a loaf cost 2 euros, the limit would be $\frac23$ and the answer 2, with the same demand. What is needed is a certain *quantile*, and which one depends on the costs of having too much and too little.
+
+</details>

@@ -1,5 +1,5 @@
-# Estimation Scripts
+# Estimation: Scripts
 
-Runnable examples for [`notes/estimation`](../../notes/estimation/README.md).
+Each script belongs to the note of the same name in [`notes/estimation/`](../../notes/estimation/README.md). It holds the data, prints the numbers that the note quotes, and draws its figures into [`assets/estimation/`](../../assets/estimation/).
 
-`point_estimation.py` demonstrates estimator bias, variance, MSE, method of moments, and maximum likelihood. The variance and distribution-fitting examples provide additional estimation contexts.
+`fit_data_to_probability_distribution.py` has no note of its own. It fits a normal, a log-normal and a gamma distribution to the same data and compares them.

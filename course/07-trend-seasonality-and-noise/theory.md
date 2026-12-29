@@ -46,8 +46,8 @@ Fitting a line to the seasonally adjusted series gives a slope of 0.92 orders pe
 Using the variances of the components (Wang, Smith & Hyndman),
 
 $$
-F_T = 1 - \frac{\operatorname{Var}(R)}{\operatorname{Var}(T + R)}, \qquad
-F_S = 1 - \frac{\operatorname{Var}(R)}{\operatorname{Var}(S + R)}
+F_T = 1 - \frac{\mathrm{Var}(R)}{\mathrm{Var}(T + R)}, \qquad
+F_S = 1 - \frac{\mathrm{Var}(R)}{\mathrm{Var}(S + R)}
 $$
 
 are close to 1 when the component dominates the noise and close to 0 when it is invisible. Here $F_T$ = 0.83 and

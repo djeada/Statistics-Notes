@@ -1,85 +1,112 @@
 # Introduction to Probability: Exercises
 
-Practice for the note [Introduction to Probability](../../notes/probability/introduction_to_probability.md).
+These problems belong to the note [Introduction to Probability](https://github.com/djeada/Statistics-Notes/blob/main/notes/probability/introduction_to_probability.md). There is also a [notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/probability/introduction_to_probability.ipynb).
 
-## Problems
+## 1. Three bets
 
-1. **Sample space.** A fair coin is flipped three times. List the sample space and find the probability of "at least two heads".
+Two fair dice are thrown. A stall at a fair offers three bets: (a) the sum is 8, (b) the sum is at least 10, (c) both dice show the same number. Each bet costs one euro and pays six euros if it wins. Which of them would you take?
 
-2. **Two dice.** Two fair dice are rolled. Find $P(\text{sum}=8)$, $P(\text{sum}\ge10)$, and $P(\text{both dice show the same number})$.
+<details>
+<summary>Solution</summary>
 
-3. **Expected sum and maximum.** For two fair dice, find $E(\text{sum})$ and the expected value of the larger of the two numbers.
+Count among the 36 equally likely pairs. The sum 8 comes from (2,6), (3,5), (4,4), (5,3) and (6,2), which are 5 pairs. The sums 10, 11 and 12 come from $3+2+1=6$ pairs. There are 6 doubles.
 
-4. **Cards.** A card is drawn from a standard 52-card deck. Find (a) $P(\text{red face card})$, (b) $P(\text{rank between 5 and 9 inclusive})$, (c) $P(\text{neither a heart nor a face card})$.
+So (a) has probability $5/36=0.139$, and (b) and (c) have $6/36=0.167$. A payment of six euros is worth $6\cdot5/36=0.83$ euros on average in (a) and exactly 1 euro in (b) and (c). The bets (b) and (c) are fair, and (a) loses 17 cents a time. The sum 8 may feel more likely than "three rare sums", but the three together have one pair more.
 
-5. **Balls in cells.** Two balls are placed in three cells. (a) If the balls are distinguishable and every placement is equally likely, find $P(\text{both in the same cell})$ and $P(\text{cell 1 is empty})$. (b) If the balls are indistinguishable and the resulting arrangements are treated as equally likely, find $P(\text{both in the same cell})$. Why do the answers differ?
+</details>
 
-6. **Equally likely?** Someone argues that the sum of two dice has 11 possible values, so each has probability $1/11$. Explain what is wrong and give the correct value of $P(12)$ and $P(7)$.
+## 2. Neither heart nor face
 
-7. **Expected value of a game.** A fair die is rolled. If the result is even you win that many dollars; if it is odd you lose 3 dollars. Find the expected gain.
+One card is drawn from a deck of 52. What is the probability that it is neither a heart nor a face card (jack, queen, king)?
 
-8. **Unfair die.** A die has $P(1)=P(2)=0.1$ and $P(3)=P(4)=P(5)=P(6)=0.2$. Verify it is a valid model, then find $P(\text{even})$, $P(\ge5)$, and the expected value of the roll.
+<details>
+<summary>Solution</summary>
 
-## Solutions
+It is easier to count what is excluded. There are 13 hearts and 12 face cards, but the jack, queen and king of hearts are in both groups. So $13+12-3=22$ cards are excluded and 30 are left. The probability is $30/52=15/26=0.577$.
 
-### Solution 1
+Whoever forgets the overlap excludes 25 cards and gets $27/52$. The [axioms](https://github.com/djeada/Statistics-Notes/blob/main/notes/probability/axioms_of_probability.md) turn this correction into a general rule.
 
-$S=\{HHH,HHT,HTH,HTT,THH,THT,TTH,TTT\}$, 8 equally likely outcomes.
+</details>
 
-"At least two heads" $=\{HHH,HHT,HTH,THH\}$, 4 outcomes, so
+## 3. A die that passes a test
 
-$$P=\frac{4}{8}=\frac12.$$
+A die is loaded: 1 and 2 have probability $0.1$ each, the faces 3 to 6 have $0.2$ each. Check that this is a possible model. Find the probabilities of an even number and of at least 5, and the expected value. Somebody tests the die by counting even numbers in 10,000 throws. What will the test show?
 
-### Solution 2
+<details>
+<summary>Solution</summary>
 
-There are 36 equally likely ordered pairs.
+No number is negative, and the sum is $2\cdot0.1+4\cdot0.2=1$, so the model is possible. An event is the sum of its outcomes:
 
-- Sum 8: $(2,6),(3,5),(4,4),(5,3),(6,2)$, so $5/36\approx0.139$.
-- Sum $\ge10$: sum 10 has 3 pairs, sum 11 has 2, sum 12 has 1, total 6, so $6/36=1/6$.
-- Same number: $(1,1),\ldots,(6,6)$, 6 pairs, so $6/36=1/6$.
+```math
+P(\text{even})=0.1+0.2+0.2=0.5,\qquad P(\text{at least 5})=0.2+0.2=0.4 .
+```
 
-### Solution 3
+The expected value is $0.1\cdot(1+2)+0.2\cdot(3+4+5+6)=3.9$ instead of $3.5$.
 
-$E(\text{sum})=\sum_s s\,P(s)=\frac{1}{36}\left(2\cdot1+3\cdot2+4\cdot3+5\cdot4+6\cdot5+7\cdot6+8\cdot5+9\cdot4+10\cdot3+11\cdot2+12\cdot1\right)$.
+The test will show about 5,000 even numbers, just like a fair die. It looks at one event only, and this one has the right probability by accident. To test a die, count all six faces.
 
-The bracket is $2+6+12+20+30+42+40+36+30+22+12=252$, so $E=252/36=7$.
+</details>
 
-For the maximum $M$: $M=k$ happens in $2k-1$ pairs (one pair $(k,k)$ and $2(k-1)$ pairs with exactly one die equal to $k$ and the other smaller). Then
+## 4. An argument from the 18th century
 
-$$E(M)=\frac{1}{36}\sum_{k=1}^{6}k(2k-1)=\frac{1}{36}(1+6+15+28+45+66)=\frac{161}{36}\approx4.472.$$
+How probable is at least one head in two tosses of a fair coin? The mathematician d'Alembert reasoned like this: "If the first toss is a head, the game is over. So there are three cases: H, TH and TT. Two of them are good, and the probability is $2/3$." Where is the mistake, and how can one keep his three cases and still get the right answer?
 
-### Solution 4
+<details>
+<summary>Solution</summary>
 
-(a) Red face cards: J, Q, K in hearts and diamonds $=6$, so $6/52=3/26\approx0.115$.
+The three cases are a correct sample space, but they are not equally likely. H is a whole half of all games. TH and TT share the other half and have $1/4$ each. With these weights
 
-(b) Ranks 5, 6, 7, 8, 9 in 4 suits $=20$ cards, so $20/52=5/13\approx0.385$.
+```math
+P(\text{at least one head})=\frac12+\frac14=\frac34 .
+```
 
-(c) Hearts $=13$, face cards $=12$, hearts that are face cards $=3$. Cards that are a heart or a face card: $13+12-3=22$. Neither: $52-22=30$, so $30/52=15/26\approx0.577$.
+The usual way is to imagine the second toss even if it is not needed. Then HH, HT, TH and TT are equally likely, and three of the four are good. Stopping early changes how long the game lasts and not who wins. It is the same mistake as with the six combinations of dice in the note: listing cases does not make them equal.
 
-### Solution 5
+</details>
 
-(a) Distinguishable balls: $3\times3=9$ equally likely placements. Both in the same cell: 3 placements, so $3/9=1/3$. Cell 1 empty: both balls in cells 2 or 3, $2\times2=4$ placements, so $4/9$.
+## 5. Greasy keys
 
-(b) Indistinguishable balls: arrangements are $\{2,0,0\},\{0,2,0\},\{0,0,2\}$ (both in the same cell) and $\{1,1,0\},\{1,0,1\},\{0,1,1\}$, 6 in total. Treated as equally likely, $P(\text{same cell})=3/6=1/2$.
+A door opens with a code of four digits. The keys 2, 5 and 8 are greasy and all others are clean. How many codes are possible? Compare this with a door that has four greasy keys and one that has two. Which code is the safest against somebody who looks at the keys?
 
-The answers differ because the two models assign different probabilities to the same physical event. With distinguishable balls, "one ball in each of two cells" arises in 2 ways ($ab$ and $ba$), so the 6 arrangements are not equally likely. Equal likelihood is a modeling assumption and must be justified.
+<details>
+<summary>Solution</summary>
 
-### Solution 6
+With three greasy keys one digit appears twice. There are 3 choices for this digit, and four places with two equal digits have $4!/2!=12$ orders. That makes $3\cdot12=36$ codes.
 
-The 11 sums are not equally likely because they arise from different numbers of the 36 equally likely ordered pairs. The correct probabilities are $P(7)=6/36=1/6$ and $P(12)=1/36$, not $1/11\approx0.091$ for each. (Note that $P(7)=0.167$ compared with $1/11=0.091$.)
+Four greasy keys mean four different digits, and only $4!=24$ orders. With two greasy keys each place has 2 choices, but the two codes with only one digit do not count: $2^4-2=14$. So a repeated digit makes the code safer, which surprises most people. With four greasy keys the thief knows how often each digit is used. With three he does not.
 
-### Solution 7
+A thief with three tries still opens the door with probability $3/36=1/12$, compared with $3/10{,}000$ on a clean keypad. The best protection is a cloth.
 
-Outcomes: 2, 4, 6 win $2$, $4$, $6$; outcomes 1, 3, 5 lose 3 (gain $-3$). Each has probability $1/6$.
+</details>
 
-$$E=\frac{2+4+6}{6}+\frac{3\cdot(-3)}{6}=2-1.5=0.5.$$
+## 6. The larger die
 
-The expected gain is $+\$0.50$ per play.
+Two fair dice are thrown. Find the expected value of the larger number (if both are equal, it is that number). What is the expected value of the smaller one?
 
-### Solution 8
+<details>
+<summary>Solution</summary>
 
-Total: $0.1+0.1+4(0.2)=1.0$ and all values are nonnegative, so the model is valid.
+The larger number is at most $k$ in $k^2$ pairs, so it is exactly $k$ in $k^2-(k-1)^2=2k-1$ pairs. These are 1, 3, 5, 7, 9 and 11 pairs, 36 together. Hence
 
-- $P(\text{even})=P(2)+P(4)+P(6)=0.1+0.2+0.2=0.5$.
-- $P(\ge5)=0.2+0.2=0.4$.
-- $E=1(0.1)+2(0.1)+3(0.2)+4(0.2)+5(0.2)+6(0.2)=0.1+0.2+0.6+0.8+1.0+1.2=3.9$.
+```math
+E(\text{larger})=\frac{1\cdot1+2\cdot3+3\cdot5+4\cdot7+5\cdot9+6\cdot11}{36}=\frac{161}{36}=4.47 .
+```
+
+For the smaller number no new count is needed. In every pair the larger and the smaller add up to the sum, and the sum has the average 7. So the smaller one has the average $7-161/36=91/36=2.53$. Averages may be added and subtracted even if the two quantities depend on each other, as they clearly do here.
+
+</details>
+
+## 7. The forecaster's record
+
+Last year a forecaster said "rain with probability 70%" on 40 days, and it rained on 22 of them. She said "20%" on 60 days, and it rained on 12. What do you think of her forecasts?
+
+<details>
+<summary>Solution</summary>
+
+A probability for a single day can be neither right nor wrong, but a collection of days can be checked. In the second group it rained on $12/60=20$% of the days, exactly as announced. In the first group it rained on $22/40=55$% instead of 70%, on 22 days instead of the expected 28.
+
+Could that be bad luck? If the 70% were right and the days independent, 22 or fewer rainy days would occur with probability $0.03$. That is a reason for doubt. But rainy days come in spells, so the 40 days are worth fewer independent ones, and the probability is really larger. Look at more years before you blame her.
+
+A good record alone does not make a useful forecast either. Somebody who says "34%" every day would also be right on average for these 100 days, and nobody would learn when to take an umbrella.
+
+</details>

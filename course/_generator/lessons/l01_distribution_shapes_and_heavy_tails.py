@@ -251,12 +251,12 @@ not exist, and trusting a $\pm 2$ SD rule that only works for bell curves.
 
 ## Describing shape with moments
 
-For a sample $x_1,\dots,x_n$ with mean $\bar x$ and standard deviation $s$ (denominator $n-1$, `STDEV.S`), the
+For a sample $x_1,\dots,x_n$ with mean $\bar x$ and standard deviation $s_n$ (here with the denominator $n$, `STDEV.P`), the
 **skewness** measures asymmetry and the **excess kurtosis** measures tail weight relative to a normal distribution:
 
 $$
-g_1 = \frac{1}{n}\sum_{i=1}^n \left(\frac{x_i-\bar x}{s}\right)^3,\qquad
-g_2 = \frac{1}{n}\sum_{i=1}^n \left(\frac{x_i-\bar x}{s}\right)^4 - 3 .
+g_1 = \frac{1}{n}\sum_{i=1}^n \left(\frac{x_i-\bar x}{s_n}\right)^3,\qquad
+g_2 = \frac{1}{n}\sum_{i=1}^n \left(\frac{x_i-\bar x}{s_n}\right)^4 - 3 .
 $$
 
 Spreadsheets apply small-sample corrections: Excel/Sheets `SKEW` returns the adjusted $G_1 = g_1\sqrt{n(n-1)}/(n-2)$ and
@@ -285,7 +285,7 @@ Two families produce most real right-skewed data.
 **Lognormal.** If $\ln X \sim N(\mu,\sigma^2)$ then $X$ has median $e^{\mu}$ and mean $e^{\mu+\sigma^2/2}$, so
 mean/median $= e^{\sigma^2/2}$. With $\mu=\ln 42$ and $\sigma=0.5$ the median is <<ln_med>> and the mean <<ln_mean>>
 (ratio <<ln_ratio>>); with $\sigma=1$ the ratio is already <<ln_ratio2>>. All moments exist, and a log transform makes the data normal.
-The geometric mean $\exp(\bar{\ln x})$ estimates the median $e^{\mu}$.
+The geometric mean $\exp\left(\overline{\ln x}\right)$ estimates the median $e^{\mu}$.
 
 **Power law (Pareto).** The survival function is $P(X>x) = (x_m/x)^{\alpha}$ for $x\ge x_m$. On a log-log plot of
 $P(X>x)$ against $x$ this is a straight line with slope $-\alpha$. The **tail index** $\alpha$ controls which moments exist:

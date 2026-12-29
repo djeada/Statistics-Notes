@@ -1,110 +1,167 @@
-# Frequency and Volatility
+# Frequency and Volatility: Exercises
 
-Read [frequency-domain analysis](../../notes/time_series/frequency_domain_analysis.md) and [financial time-series models](../../notes/time_series/financial_time_series_models.md).
+These problems belong to two notes:
 
-1. A signal repeats every 12 observations. Calculate its frequency in cycles per observation.
-2. With 240 observations, calculate the Fourier frequency spacing and identify the nearest bin for a period-12 signal.
-3. Explain aliasing using a signal above the Nyquist frequency. What additional sampling information would prevent it?
-4. Simulate a period-12 sinusoid plus noise and use a periodogram to recover the dominant period.
-5. Add a strong trend to the simulated signal. Compare the periodogram before and after detrending and explain the low-frequency difference.
-6. A price moves from 100 to 102. Calculate the log return to four decimal places.
-7. For $\alpha_0=0.01$, $\alpha_1=0.10$, $\beta_1=0.85$, $r_{t-1}=0.2$, and $h_{t-1}=0.04$, calculate $h_t$ and its conditional standard deviation.
-8. Explain why raw returns can have weak autocorrelation while squared returns show volatility clustering.
+- [Frequency-Domain Analysis](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/frequency_domain_analysis.md) ([notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/frequency_domain_analysis.ipynb))
+- [Financial Time Series Models](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/financial_time_series_models.md) ([notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/financial_time_series_models.ipynb))
 
-## Checks
+## 1. How long should the record be?
 
-- The period-12 frequency is $1/12\approx0.08333$.
-- Frequency spacing is $1/240\approx0.004167$, and the period-12 component is near bin 20.
-- The log return is $\log(1.02)\approx0.0198$.
-- The conditional variance is $0.048$ and the conditional standard deviation is about $0.219$.
+The number of visitors of a website is recorded every hour. You expect a daily and a weekly cycle. With 30 days of data, at which places $k$ of the periodogram do they appear? What goes wrong, and which record length would you choose?
 
-## Applied practice
+<details>
+<summary>Solution</summary>
 
-9. Run [state_space_frequency_visualizations.py](../../scripts/time_series/state_space_frequency_visualizations.py). Convert each visible spectral peak to a period and state the sampling assumptions.
-10. Compare a rectangular and tapered window for a frequency that does not fall exactly on a Fourier bin. Describe leakage and peak width.
-11. Sample a high-frequency sinusoid at two different rates. Demonstrate when aliasing appears.
-12. Detrend a periodic signal before calculating its periodogram. Compare low-frequency power and the peak of interest.
-13. Simulate two series with a shared cycle and calculate a frequency-specific coherence-like measure. Explain why it is not causal evidence.
-14. Run [financial_time_series_visualizations.py](../../scripts/time_series/financial_time_series_visualizations.py). Compare ACF of returns and squared returns.
-15. Calculate ARCH and GARCH variance paths after a positive and negative shock. Add an asymmetric term and compare.
-16. Backtest a one-day 95% VaR forecast. Record exceedance count, clustering, and the innovation distribution used.
+There are $n=720$ values, and a cycle with the period $P$ hours appears at $k=n/P$. The daily cycle is at $720/24=30$. The weekly one would be at $720/168=4.29$, which is not a whole number. Its power is spread over $k=4$, 5 and their neighbours, so it looks lower and wider than it is, and it leaks into other frequencies.
 
-## Reflection
+Take whole weeks. With 28 days $n=672$, the weekly cycle is at $k=4$ and the daily one at 28, and both fit exactly. The shorter record gives the clearer picture.
 
-Report the sampling interval, frequency resolution, detrending/window choice, return definition, variance recursion, tail distribution, and temporal validation design.
+The bars between them stay useful. If weekdays and weekends have different daily patterns, there are peaks at $28\pm4$ and at the multiples of 28 and 4. They belong to the shape of the same two cycles.
 
-## Extension tasks
+</details>
 
-17. Calculate the Nyquist limit for data sampled every 15 minutes and express a one-day cycle in cycles per sample.
-18. Generate a sinusoid whose frequency lies halfway between Fourier bins. Compare leakage under two windows.
-19. Explain why a periodogram peak can move when a structural break changes the phase or amplitude.
-20. Fit or simulate a volatility model with $\alpha+\beta=0.99$. Discuss long-run variance and finite-sample persistence.
-21. Compare Gaussian and Student-$t$ tail probabilities at a chosen risk threshold.
-22. Evaluate VaR exceedances for clustering, not only total count.
+## 2. The wheel that turns backwards
 
-## Worked solutions
+A film shows 24 pictures per second. A carriage wheel with 12 equal spokes turns 1.9 times per second. How does it seem to turn in the film? What does one see at 2.0 and at 2.1 turns? Now one spoke is painted red. What changes?
 
-Numerical simulation results use seeded runs (`numpy.random.default_rng`, SciPy `periodogram`); other seeds change the digits, not the conclusions.
+<details>
+<summary>Solution</summary>
 
-**1.** Frequency $=1/\text{period}=1/12\approx0.08333$ cycles per observation.
+The wheel looks the same whenever a spoke has taken the place of the next one. That happens $12\cdot1.9=22.8$ times per second. Only frequencies up to 12 per second can be seen, and 22.8 cannot be told from $22.8-24=-1.2$. The pattern seems to move backwards by 1.2 spokes per second, a tenth of a turn.
 
-**2.** Spacing $=1/n=1/240\approx0.004167$. The Fourier frequencies are $k/240$, and $1/12=20/240$, so the period-12 component lies exactly on bin $k=20$.
+At 2.0 turns the frequency is exactly 24, and the wheel stands still. At 2.1 it turns forwards, again with only a tenth of a turn per second.
 
-**3.** Sampling every $\Delta$ units only distinguishes frequencies up to $f_N=1/(2\Delta)$. A frequency $f$ above $f_N$ is indistinguishable from $|f-k/\Delta|$ for the integer $k$ that brings it into $[0,f_N]$. Example: a sinusoid with 9 cycles per unit sampled 10 times per unit gives the same samples as one at 1 cycle per unit (up to sign). Prevent it by sampling faster, applying an analogue low-pass filter before sampling, or knowing the signal is band-limited.
+With a red spoke the picture repeats itself only after a full turn, 1.9 times per second. This is far below the limit of 12, and the eye can follow the red spoke correctly. So aliasing depends on the fastest cycle *in the signal*, not on the thing that moves. It cannot be undone afterwards, but knowledge about the object, here a mark, can prevent it.
 
-**4.**
+</details>
 
-```python
-import numpy as np
-from scipy import signal
+## 3. A cycle of eight years
 
-rng = np.random.default_rng(0)
-n = 240
-t = np.arange(n)
-x = np.sin(2 * np.pi * t / 12) + rng.normal(size=n)
-f, p = signal.periodogram(x, window="boxcar", detrend=False)
-k = np.argmax(p)
-print(f[k], 1 / f[k])
+A quantity grows in a perfectly straight line, 0, 1, 2, …, 7 in eight years. An analyst reports: "65% of the variation belongs to a cycle of eight years." Calculate the sums of squares for four and for two cycles in the record ($k=4$ and $k=2$). For $k=3$ it is 4.7. Check the claim.
+
+<details>
+<summary>Solution</summary>
+
+The deviations from 3.5 are $-3.5,-2.5,\ldots,3.5$ with the sum of squares 42. For $k=4$ the cosine alternates between 1 and $-1$:
+
+```math
+a=\tfrac18(-3.5+2.5-1.5+0.5+0.5-1.5+2.5-3.5)=-0.5,\qquad na^2=2 .
 ```
 
-The peak is at bin $20$, $f=0.08333$, period $12.0$.
+For $k=2$ the cosine is $1,0,-1,0$ and the sine $0,1,0,-1$, twice each:
 
-**5.** Adding $0.05t$ puts a huge amount of power into the lowest frequencies. In the seeded run the periodogram at bins 1, 2, 3 is about $1637$, $437$, $226$, and the largest ordinate is at the lowest frequencies rather than at the period-12 bin. After linear detrending the same bins carry power of only about $0.6$, $2.7$, $4.5$, and the period-12 peak (bin 20) is the maximum. A trend is a very low-frequency component, and the rectangular window leaks its power over the spectrum.
+```math
+a=\tfrac28(-3.5+1.5+0.5-2.5)=-1,\qquad b=\tfrac28(-2.5+0.5+1.5-3.5)=-1,\qquad\tfrac n2(a^2+b^2)=8 .
+```
 
-**6.** $\log(102/100)=\log 1.02=0.0198$.
+What remains for $k=1$ is $42-2-8-4.7=27.3$, and that is 65%. The calculation is right, and the sentence is nonsense.
 
-**7.** $h_t=\alpha_0+\alpha_1r_{t-1}^2+\beta_1h_{t-1}=0.01+0.10(0.04)+0.85(0.04)=0.01+0.004+0.034=0.048$. The conditional standard deviation is $\sqrt{0.048}\approx0.2191$.
+The method can describe a line only by waves, and the slowest wave does most of the work. The largest bar at $k=1$, with the others falling behind it, is the typical trace of a trend. A cycle that is seen only once, exactly as long as the record, is never evidence of a cycle. Subtract the line first.
 
-**8.** Returns are close to a martingale difference, so there is little linear predictability (small ACF). Large movements of either sign are followed by large movements, so $r_t^2$ (or $|r_t|$) is positively autocorrelated; this is conditional heteroskedasticity.
+</details>
 
-**9.** The periodogram has two peaks. Bin positions: $f=8/240=0.0333$ (period $30$) and $f=20/240=0.0833$ (period $12$), assuming one observation per time unit and 240 observations.
+## 4. How high is high?
 
-**10.** For a frequency halfway between bins, a rectangular window concentrates power into the adjacent bins and shows sidelobes that decay slowly. A taper (Hann, Hamming) lowers sidelobes at the price of a wider main lobe. The rectangular window has the narrowest peak but the worst leakage.
+For white noise each value of the periodogram, divided by the mean, is larger than $x$ with probability $e^{-x}$. A series of 100 months has about 50 frequencies. The highest bar, at a period of 5.3 months, is five times the mean. Is it a discovery? From which height on would it be one at the 5% level? What if somebody had predicted exactly this period?
 
-**11.** Sample $\sin(2\pi\cdot9t)$ at 10 samples per unit ($f_N=5$): the sample sequence equals $-\sin(2\pi\cdot1\cdot t)$, an alias at frequency 1. Sampling at 40 per unit shows the 9-cycle oscillation correctly.
+<details>
+<summary>Solution</summary>
 
-**12.** Detrending removes the low-frequency pile-up, so the periodogram near $0$ falls by orders of magnitude (Question 5), while the periodic peak remains (here $88\to127$ in power units; the change comes from trend leakage interfering with the peak's bin before detrending).
+One given bar reaches five times the mean with probability $e^{-5}=0.0067$. But this is the highest of 50, and in pure noise at least one of them gets there with probability
 
-**13.** For $x_t=\cos(\omega t)+e_t$ and $y_t=\cos(\omega t+\varphi)+u_t$, estimate smoothed cross-spectra and compute $\hat C(f)=|\hat f_{xy}|^2/(\hat f_{xx}\hat f_{yy})$. It is near $1$ at the shared frequency and near $0$ elsewhere. It measures linear association at that frequency, with no direction, so a common driver gives the same result.
+```math
+1-(1-e^{-5})^{50}=0.29 .
+```
 
-**14.** In the "ACF of returns" and "ACF of squared returns" panels, the ACF of returns stays inside the white-noise band, while the ACF of squared returns is positive over many lags.
+It is not a discovery. For 5% we need $(1-e^{-x})^{50}=0.95$, which gives $x=6.9$.
 
-**15.** With $r_{t-1}=\pm0.2$ and $h_{t-1}=0.04$, symmetric ARCH/GARCH gives the same $h_t=0.048$ for both signs. With a GJR term $\gamma\,r^2\mathbf 1[r<0]$, $\gamma=0.1$: positive shock $h_t=0.048$, negative shock $h_t=0.048+0.1(0.04)=0.052$. Expected later variances follow $h_{t+k}=\alpha_0+(\alpha_1+\beta_1)h_{t+k-1}$ (the GJR version adds $\gamma/2$ to the persistence for a symmetric shock distribution): $0.048,\ 0.0556,\ 0.0628,\ 0.0697,\ldots$, rising towards the long-run variance $0.01/(1-0.95)=0.2$ because $0.04$ starts below it. The negative-shock GJR path starts at $0.052$ and stays above the symmetric path in the following steps.
+If the period was named before the data were seen, the 0.0067 counts, and the same bar is good evidence. The number is the same, the question is different. A period of 12 months would have been predicted by everybody. One of 5.3 months needs an explanation from outside, or a second record in which it appears again.
 
-**16.** Simulate GARCH, compute VaR$_t=-1.645\sqrt{h_t}$ for the return $r_t$ (as a loss threshold), count $r_t<$ VaR$_t$. In one seeded run of 1000 days there were 46 exceedances (rate $0.046$ against nominal $0.05$) with 4 on consecutive days. Kupiec's test checks the count; Christoffersen's test checks clustering. Record the innovation distribution, since Gaussian quantiles understate tails for $t$-distributed shocks.
+All of this holds against *white* noise. If the series has a memory, compare the bar with the neighbouring frequencies.
 
-**17.** Sampling every 15 minutes: Nyquist limit $=1/(2\cdot15)=1/30$ cycle per minute ($0.5$ cycle per sample, shortest identifiable period 30 minutes). One day $=96$ samples, so a daily cycle has frequency $1/96\approx0.0104$ cycles per sample.
+</details>
 
-**18.** Use $f=20.5/240$. With a rectangular window the peak splits across bins 20 and 21 with strong sidelobes; with a Hann window the peak is wider but sidelobes are much smaller. Padding with zeros interpolates the spectrum but does not improve resolution.
+## 5. The smoother that turns things round
 
-**19.** A break in phase or amplitude makes the signal a different sinusoid before and after the break, so the single-sinusoid model is wrong: the periodogram averages the two regimes and can split or shift the peak. Use a windowed or wavelet spectrum to see the change.
+Somebody smooths the series 5, 3, 5, 3, 5, 3, … with the mean of each value and its two neighbours. What comes out? Explain it with the factor by which this filter multiplies a wave of frequency $f$. Is the filter with the weights $\frac14,\frac12,\frac14$ better?
 
-**20.** The long-run variance is $\omega/(1-\alpha-\beta)$, e.g. $0.01/0.01=1$, but shocks decay at rate $0.99^k$ (half-life $\ln 0.5/\ln0.99\approx69$ periods), so in finite samples the variance rarely settles and estimates of $\omega$ are unstable. Near-integrated GARCH is also confused with structural breaks in variance.
+<details>
+<summary>Solution</summary>
 
-**21.** For a unit-variance threshold $-3$: Gaussian $P(Z<-3)=0.00135$; Student-$t_5$ scaled to unit variance has $P(X<-3)=P(T_5<-3/\sqrt{0.6})=0.0059$ (about $4$ times more likely). The 5% quantiles are $-1.645$ (Gaussian) and $-1.561$ (unit-variance $t_5$), so the $t$ is less extreme at moderate levels; at 1% they are $-2.326$ and $-2.606$, and the $t$ is more extreme in the tail.
+At a high value the mean is $(3+5+3)/3=3.67$, at a low one $(5+3+5)/3=4.33$. The smoothed series is low where the original is high.
 
-**22.** Compute exceedance indicators $I_t$ and test independence (Christoffersen), or count consecutive pairs ($4$ of $46$ in Question 16). A correct unconditional rate with clusters means VaR failed in high-variance regimes.
+A cosine wave at the times $t-1$, $t$ and $t+1$ gives, after the parts with the sine have cancelled,
 
-## Submission check
+```math
+\tfrac13\bigl(1+2\cos(2\pi f)\bigr)\cos(2\pi ft) .
+```
 
-Include the sampling and return definitions, numerical frequency/variance calculations, one spectral figure, one volatility figure, and a statement of what the diagnostics cannot identify.
+The factor is 1 for very slow waves and 0 for the period 3. For faster waves it is *negative*, and at the period 2 it is $-\frac13$. The waves come out upside down.
+
+With the weights $\frac14,\frac12,\frac14$ the factor is $\frac12(1+\cos(2\pi f))$. It falls from 1 to 0 at the period 2 and is never negative. Here all smoothed values are 4. Weights that fall towards the ends are gentler than a window with sharp edges, for the same reason for which a taper reduces leakage.
+
+</details>
+
+## 6. Two funds with the same average
+
+Fund A gains 1% every year. Fund B gains 21% and loses 19% in turn. Both advertise "1% per year on average". What has become of 100 euro after ten years? Explain the difference with log returns, and show that the loss is about half the variance.
+
+<details>
+<summary>Solution</summary>
+
+A has $100\cdot1.01^{10}=110.5$ euro. B multiplies by $1.21\cdot0.81=0.9801$ every two years, so it has $100\cdot0.9801^5=90.4$ euro. That is a loss of 1% per year.
+
+The log returns of B are $\ln1.21=0.191$ and $\ln0.81=-0.211$ with the mean $-0.010$. They add up over time, and therefore their mean describes what happens to the money. The simple returns do not add up.
+
+From $\ln(1+R)\approx R-\frac12R^2$ the mean log return is about the mean return minus half the mean square, here $0.01-\frac12\cdot0.04=-0.01$, since the returns lie 20 points to either side of 1%. Fluctuation costs growth, even if the average is the same. A report should give the growth over the whole period, and not the mean of the yearly returns.
+
+</details>
+
+## 7. Two kinds of weather
+
+On 90% of all days the returns of a share are normal with standard deviation 1%, on the other 10% normal with standard deviation 3%, always with the mean 0. Find the total variance and the kurtosis. How many days in ten years (2,500 days) lie beyond four total standard deviations? How many would a normal distribution with the same variance promise?
+
+<details>
+<summary>Solution</summary>
+
+The variance is $0.9\cdot1+0.1\cdot9=1.8$, a standard deviation of 1.34%. The fourth power of a normal variable has the mean $3\sigma^4$, so
+
+```math
+\text{kurtosis}=\frac{3\thinspace(0.9\cdot1+0.1\cdot81)}{1.8^2}=\frac{27}{3.24}=8.3 .
+```
+
+Four standard deviations are 5.37%. On calm days this never happens in practice. On wild days it is $5.37/3=1.79$ standard deviations and has the probability 0.074. Over all days that is 0.0074, or 18 days in ten years. The normal distribution promises 0.000063, or 0.16 days.
+
+Every single day was normal, and the mixture is not. If the wild days come in a row and one can recognize them, a model for the variance removes most of the surprise. If they are scattered at random, no GARCH model can help, and the heavy tail has to be put into the distribution itself.
+
+</details>
+
+## 8. Five bad days
+
+A bank announces every day a loss that should be exceeded with a probability of only 1%. In 250 days it was exceeded five times, on the days 101, 102, 103, 104 and 200. Is five too many? Is there another problem?
+
+<details>
+<summary>Solution</summary>
+
+Expected are 2.5. If the limits are right and the days independent, the number is binomial, and five or more happen with probability 0.11. The number alone is no reason to object.
+
+But four of the five days follow each other. If five days are chosen at random among 250, at least one pair of neighbours occurs in only 8% of the cases, and here there are three pairs. On the evening of day 101 the bank knew that things had become restless, and its limit for day 102 should have been wider.
+
+The limits are about right on average over the year and wrong when they are needed. This is what happens with a constant variance. A limit has to pass both tests, the right number of exceptions and exceptions that do not announce each other. The second one often says more, because the number of exceptions is so small.
+
+</details>
+
+## 9. Bad news counts double
+
+In the model $h_t=0.05+0.05\varepsilon_{t-1}^2+0.10\varepsilon_{t-1}^2D_{t-1}+0.85h_{t-1}$ the indicator $D$ is 1 after a negative shock and 0 otherwise. Today's variance is 1. Compare tomorrow's variance after a shock of $+3$ and of $-3$ percent. Find the persistence and the long-run variance if the shocks are symmetric. Would the autocorrelations of the squared returns reveal the asymmetry?
+
+<details>
+<summary>Solution</summary>
+
+After $+3$ it is $0.05+0.45+0.85=1.35$, after $-3$ it is $1.35+0.90=2.25$, a standard deviation of 1.5% against 1.16%.
+
+Half of the shocks are negative, and on average half of the squares come with $D=1$. So the mean variance follows the factor $0.05+\frac12\cdot0.10+0.85=0.95$, and the long-run variance is $0.05/(1-0.95)=1$. An ordinary GARCH model with $\alpha_1=0.10$ and $\beta_1=0.85$ has the same persistence and the same long-run variance.
+
+The squares do not know the sign of a return, so their autocorrelations cannot show the difference. Look at the correlation between today's *return* and tomorrow's *square*. It is zero in the ordinary model and negative here. Whoever wants to find an asymmetry must use a statistic that contains the sign.
+
+</details>

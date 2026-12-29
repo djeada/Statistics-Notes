@@ -1,29 +1,26 @@
 # Scripts
 
-The runnable examples mirror the same dependency-aware curriculum as [`notes/`](../notes/README.md). Each unit directory contains small, standalone programs that make one statistical idea concrete.
-
-| Unit | Scripts |
-|---|---|
-| Foundations | [`foundations/`](foundations/) |
-| Probability | [`probability/`](probability/) |
-| Random Variables & Distributions | [`random_variables_and_distributions/`](random_variables_and_distributions/) |
-| Joint Distributions & Covariance | [`joint_distributions_and_covariance/`](joint_distributions_and_covariance/) |
-| Sampling & Sampling Distributions | [`sampling_and_sampling_distributions/`](sampling_and_sampling_distributions/) |
-| Estimation | [`estimation/`](estimation/) |
-| Hypothesis Testing & Confidence Intervals | [`hypothesis_testing_and_confidence_intervals/`](hypothesis_testing_and_confidence_intervals/) |
-| Regression | [`regression/`](regression/) |
-| Resampling & Model Assessment | [`resampling_and_model_assessment/`](resampling_and_model_assessment/) |
-| Time Series | [`time_series/`](time_series/) |
-| Spatial Statistics | [`spatial_statistics/`](spatial_statistics/) |
-| Extensions | [`extensions/`](extensions/) |
-
-## Running an example
-
-From the repository root:
+Every note has one script with the same name. It holds the data, prints the numbers that the note quotes, and draws the figures into `assets/`. Run it from anywhere:
 
 ```bash
-python scripts/estimation/point_estimation.py
-python scripts/time_series/forecast_backtesting.py
+python scripts/spatial_statistics/kriging.py
 ```
 
-Scripts favor deterministic random seeds and explicit printed summaries so they can be rerun and compared easily. Plot-oriented historical examples remain available where visualization is central to the concept.
+The random seeds are fixed, so you get the same numbers and figures as in the note. The formulas are written out, so that you can read them next to the text.
+
+| | Unit | |
+|--:|---|---|
+| 1 | [Foundations](foundations/) | [notes](../notes/foundations/README.md) |
+| 2 | [Probability](probability/) | [notes](../notes/probability/README.md) |
+| 3 | [Random Variables and Distributions](random_variables_and_distributions/) | [notes](../notes/random_variables_and_distributions/README.md) |
+| 4 | [Joint Distributions and Covariance](joint_distributions_and_covariance/) | [notes](../notes/joint_distributions_and_covariance/README.md) |
+| 5 | [Sampling and Sampling Distributions](sampling_and_sampling_distributions/) | [notes](../notes/sampling_and_sampling_distributions/README.md) |
+| 6 | [Estimation](estimation/) | [notes](../notes/estimation/README.md) |
+| 7 | [Hypothesis Testing and Confidence Intervals](hypothesis_testing_and_confidence_intervals/) | [notes](../notes/hypothesis_testing_and_confidence_intervals/README.md) |
+| 8 | [Regression](regression/) | [notes](../notes/regression/README.md) |
+| 9 | [Resampling and Model Assessment](resampling_and_model_assessment/) | [notes](../notes/resampling_and_model_assessment/README.md) |
+| 10 | [Time Series](time_series/) | [notes](../notes/time_series/README.md) |
+| 11 | [Spatial Statistics](spatial_statistics/) | [notes](../notes/spatial_statistics/README.md) |
+| 12 | [Extensions](extensions/) | [notes](../notes/extensions/README.md) |
+
+The tests in `tests/` calculate the same numbers in a second way, for example with SciPy or by counting all cases.

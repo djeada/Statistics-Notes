@@ -1,300 +1,190 @@
 # Difference Equations
 
-Suppose a quantity retains 70% of its previous value and receives an addition of 2 at every step. The rule determines tomorrow's value from today's value; an initial value determines which particular path follows that rule. A **difference equation** formalizes this kind of discrete-time evolution.
-
-The recursion and its starting conditions answer different questions. The recursion describes the mechanism, while the starting values locate one path within that mechanism. Two paths can begin far apart yet approach the same level, or begin close together and move farther apart, depending on the recursion's coefficients.
-
-For time-series modeling, the central question is how an initial deviation or a new shock travels through the recursion. If its influence fades, the system forgets its initial conditions. If it persists, oscillates, or grows, forecasts inherit that behavior. Characteristic roots describe these patterns and connect the algebra of recurrences to AR stability and forecast uncertainty.
-
-## Worked calculation: a stable recursion
-
-Take
+Take the rule "one and a half times the last value, minus three quarters of the one before":
 
 $$
-x_t=0.7x_{t-1}+2,\qquad x_0=10.
+x_t=1.5x_{t-1}-0.75x_{t-2}.
 $$
 
-Substitution gives
+Let everything be at rest, give the system a push of 1 at time 0, and follow the rule. You get
 
 $$
-x_1=0.7(10)+2=9,\qquad
-x_2=0.7(9)+2=8.3.
+1,\quad1.5,\quad1.5,\quad1.125,\quad0.563,\quad0,\quad-0.422,\quad-0.633,\quad-0.633,\quad-0.475,\quad-0.237,\quad0,\quad\ldots
 $$
 
-The equilibrium level $x^\star$ solves $x^\star=0.7x^\star+2$, so
+It is a wave. It crosses zero at step 5, again at step 11, then at 17 and 23, every six steps exactly. The numbers 1.5 and 0.75 do not look like 6 or 12, and no calendar is hidden anywhere. Where does the period come from?
 
-$$
-x^\star=\frac{2}{1-0.7}=6.\overline{6}.
-$$
+A rule that calculates the next value of a sequence from the previous ones is a *difference equation* or recurrence. Anyone who works with time series meets them everywhere: an [autoregressive model](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autoregressive_models.md) is one with random pushes, and its autocorrelations obey the same rule. If you can solve it, you know whether shocks fade, how fast, and whether they come back in waves.
 
-Subtracting the equilibrium from both sides gives
+## One step back
 
-$$
-x_t-x^\star=0.7(x_{t-1}-x^\star),
-$$
-
-and therefore
-
-$$
-x_t=x^\star+0.7^t(x_0-x^\star).
-$$
-
-Subtracting the equilibrium has removed the constant input 2 and left a simpler recursion for deviations. After $t$ steps, the initial deviation has been multiplied by $0.7^t$, which tends to zero. The level itself does not tend to zero: it tends to $2/(1-0.7)$. A coefficient between $-1$ and 0 would also shrink deviations, but their signs would alternate. A coefficient with magnitude above 1 would enlarge deviations instead.
-
-![A stable first-order difference equation](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/student/02_difference_equation.png)
-
-## Recurrence relations and initial conditions
-
-A **difference equation**, also called a recurrence relation, defines each term of a sequence from one or more earlier terms. An order-$p$ recursion ordinarily needs $p$ initial values to select a particular solution from the family allowed by the equation. An explicit formula such as $a_n=3n+2$ gives $a_n$ directly. A difference equation instead describes how the sequence evolves from its previous values.
-
-For example,
-
-$$
-a_n=5a_{n-1}-6a_{n-2}
-$$
-
-is a second-order difference equation because $a_n$ depends on the two preceding terms.
-
-## Solving Difference Equations
-
-For a homogeneous linear difference equation with constant coefficients, we often try a solution of the form
-
-$$
-a_n=\lambda^n.
-$$
-
-Powers are a useful trial solution because shifting their time index changes them by a constant factor: $\lambda^{n-1}=\lambda^n/\lambda$. Substitution therefore turns the recurrence into an algebraic condition on that factor. Each characteristic root supplies one basic time pattern. Linearity then allows those patterns to be combined, with constants chosen to satisfy the initial conditions.
-
-For
-
-$$
-a_n=5a_{n-1}-6a_{n-2},
-$$
-
-substitute $a_n=\lambda^n$:
-
-$$
-\lambda^n=5\lambda^{n-1}-6\lambda^{n-2}.
-$$
-
-Dividing by $\lambda^{n-2}$ gives the **characteristic equation**
-
-$$
-\lambda^2-5\lambda+6=0.
-$$
-
-Its roots are
-
-$$
-\lambda=2,\qquad \lambda=3.
-$$
-
-Because the roots are distinct, the general solution is
-
-$$
-a_n=c_1 2^n+c_2 3^n,
-$$
-
-where $c_1$ and $c_2$ are determined by the initial conditions.
-
-## Example: Solving with Initial Conditions
-
-Suppose $a_0=4$ and $a_1=10$. Substituting $n=0$ gives
-
-$$
-a_0=c_1+c_2=4,
-$$
-
-and substituting $n=1$ gives
-
-$$
-a_1=2c_1+3c_2=10.
-$$
-
-Thus,
-
-$$
-\begin{aligned}
-c_1+c_2&=4,\\
-2c_1+3c_2&=10.
-\end{aligned}
-$$
-
-Solving the system yields
-
-$$
-c_1=2,\qquad c_2=2.
-$$
-
-The sequence therefore has the explicit form
-
-$$
-a_n=2\cdot2^n+2\cdot3^n.
-$$
-
-The calculation has two separate stages. The characteristic equation determines the possible time patterns, here $2^n$ and $3^n$. The initial conditions then determine how much of each pattern appears in this particular sequence. Checking $n=0$ and $n=1$ in the final expression verifies that both starting values are recovered.
-
-## Higher-Order Difference Equations
-
-A $k$th-order homogeneous linear difference equation can be written as
-
-$$
-a_n=\beta_1a_{n-1}+\beta_2a_{n-2}+\dots+\beta_ka_{n-k}.
-$$
-
-Its characteristic equation is
-
-$$
-\lambda^k-\beta_1\lambda^{k-1}-\dots-\beta_k=0.
-$$
-
-If the $k$ roots $\lambda_1,\lambda_2,\dots,\lambda_k$ are distinct, the general solution is
-
-$$
-a_n=c_1\lambda_1^n+c_2\lambda_2^n+\dots+c_k\lambda_k^n.
-$$
-
-With distinct roots, the basic solutions are independent powers, and the initial conditions determine their coefficients. A repeated root does not supply enough independent powers on its own: factors such as $n\lambda^n$ supply the additional solutions. Complex-conjugate roots combine into real sine and cosine terms multiplied by a changing amplitude. The modulus controls decay or growth; the angle controls oscillation. This explains why a linear recursion can produce cycles without an explicitly seasonal input.
-
-## Example: Fibonacci Sequence
-
-Consider the Fibonacci-type recurrence
-
-$$
-a_n=a_{n-1}+a_{n-2}
-$$
-
-with initial conditions $a_0=2$ and $a_1=3$. Its characteristic equation is
-
-$$
-\lambda^2-\lambda-1=0,
-$$
-
-with roots
-
-$$
-\lambda_1=\frac{1-\sqrt5}{2},\qquad
-\lambda_2=\frac{1+\sqrt5}{2}.
-$$
-
-The general solution is therefore
-
-$$
-a_n=c_1\left(\frac{1-\sqrt5}{2}\right)^n+c_2\left(\frac{1+\sqrt5}{2}\right)^n.
-$$
-
-The initial conditions imply
-
-$$
-c_1+c_2=2
-$$
-
-and
-
-$$
-c_1\left(\frac{1-\sqrt5}{2}\right)+c_2\left(\frac{1+\sqrt5}{2}\right)=3.
-$$
-
-Solving gives
-
-$$
-c_1=1-\frac{2}{\sqrt5},\qquad
-c_2=1+\frac{2}{\sqrt5}.
-$$
-
-Equivalently, because this sequence is the ordinary Fibonacci sequence shifted by three indices,
-
-$$
-a_n=\frac{1}{\sqrt5}\left[\left(\frac{1+\sqrt5}{2}\right)^{n+3}-\left(\frac{1-\sqrt5}{2}\right)^{n+3}\right].
-$$
-
-The closed form makes a feature less obvious from the recurrence: the positive root $(1+\sqrt5)/2$ exceeds 1, so its contribution eventually dominates. The other root has magnitude below 1 and its alternating contribution fades. This Fibonacci-type example is therefore useful for understanding root behavior, but it is not an example of a stable stationary AR recursion.
-
-## Relation to Differential Equations
-
-Linear difference equations play a role in discrete time that is analogous to linear differential equations in continuous time. For example, a $k$th-order linear ordinary differential equation can be written as
-
-$$
-y^{(k)}=\beta_1y^{(k-1)}+\dots+\beta_ky.
-$$
-
-Trying a solution of the form $y(t)=e^{\lambda t}$ produces a characteristic polynomial. Its roots determine the exponential components of the continuous-time solution, just as powers of characteristic roots determine the solution of a difference equation.
-
-The analogy is useful, but the stability conditions use different boundaries. In discrete time, powers $r^t$ decay when $|r|<1$. In continuous time, exponentials $e^{\lambda t}$ decay when the real part of $\lambda$ is negative. Keep the solution form in view when applying either condition.
-
-## Stability, initial conditions, and random forcing
-
-For a homogeneous AR(2)-style recursion
-
-$$
-x_t=\phi_1x_{t-1}+\phi_2x_{t-2},
-$$
-
-try a solution $x_t=r^t$. Substitution gives
-
-$$
-r^2-\phi_1r-\phi_2=0.
-$$
-
-Apply the root condition to the **homogeneous deviation**, not automatically to every part of the observed series. Roots inside the unit circle make the effect of initial conditions vanish. A constant or changing external input can still keep the level away from zero. With random shocks continually entering, a stable path continues to fluctuate even though the influence of each individual shock fades.
-
-### Numerical first-order example
-
-For
+The simplest case first. A patient takes 2 mg of a medicine every day, and 70% of what is in the body remains until the next day (made-up numbers). With a first dose of 10 mg,
 
 $$
 x_t=0.7x_{t-1}+2,\qquad x_0=10,
 $$
 
-the equilibrium is $x^\star=2/(1-0.7)=6.\overline6$. The first values are
+so $x_1=0.7\cdot10+2=9$, $x_2=0.7\cdot9+2=8.3$, $x_3=7.81$. Where does this end? At a level $x^\star$ that reproduces itself, $x^\star=0.7x^\star+2$, which gives $x^\star=2/0.3=6.67$ mg. There the body loses each day exactly what the tablet adds.
+
+Now look at the distance from this level. Subtract the equation for $x^\star$ from the rule, and the 2 disappears:
 
 $$
-x_1=9,\qquad x_2=8.3,\qquad x_3=7.81.
+x_t-x^\star=0.7(x_{t-1}-x^\star),\qquad\text{hence}\qquad x_t=x^\star+0.7^t(x_0-x^\star).
 $$
 
-The deviation from equilibrium is multiplied by $0.7$ at each step:
+This splits the solution into two parts that will appear in every later case. One is a level at which the system could stay for ever. The other is a deviation that follows the rule *without* the constant, called the *homogeneous* equation. The starting value matters only for the second part, and it is forgotten: after ten days $0.7^{10}=0.03$ of it is left.
+
+![Left: the amount in the body approaches 6.67 mg from above after a first dose of 10 mg and from below without one; right: a deviation of 1 fades for a = 0.7, alternates and fades for a = -0.7, and grows for a = 1.05](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/difference_equations_first_order.svg)
+
+For a general factor $a$ the deviation is multiplied by $a^t$. It fades if $|a|<1$, alternates in sign if $a$ is negative, and grows if $|a|>1$. With $a=1$ there is no such level at all, and the constant is added again and again.
+
+## Two steps back
+
+In the first-order case the solution was a power. So for
 
 $$
-x_t-x^\star=0.7^t(x_0-x^\star).
+x_t=\phi_1x_{t-1}+\phi_2x_{t-2}
 $$
 
-The same algebra explains why an AR coefficient near 1 produces persistent responses and why a coefficient with absolute value above 1 is unstable.
-
-### Forced recursions and shocks
-
-With shocks,
+we try a power too, $x_t=r^t$. Insert it and divide by $r^{t-2}$:
 
 $$
-x_t=c+\phi x_{t-1}+\varepsilon_t,
+r^2-\phi_1r-\phi_2=0 .
 $$
 
-the realized path contains the starting condition, the repeated constant input, and all shocks that have arrived so far. At a finite horizon, repeated substitution gives the initial term $\phi^t x_0$, the constant contribution $c\sum_{j=0}^{t-1}\phi^j$, and the shock contribution $\sum_{j=0}^{t-1}\phi^j\varepsilon_{t-j}$. Separating them prevents the phrase “the system settles” from suggesting that a stochastic path eventually becomes constant.
+This is the *characteristic equation*. A power solves the recurrence exactly if $r$ is one of its roots. Since the rule contains only multiples and sums, any combination $c_1r_1^t+c_2r_2^t$ of two solutions is a solution as well. The two constants are determined by the two starting values. There are three cases.
 
-For $|\phi|<1$, after the initial transient has decayed,
+### Two different real roots
+
+For $x_t=5x_{t-1}-6x_{t-2}$ with $x_0=4$ and $x_1=10$, the characteristic equation $r^2-5r+6=0$ has the roots 2 and 3. So $x_t=c_12^t+c_23^t$. The start requires $c_1+c_2=4$ and $2c_1+3c_2=10$, which gives $c_1=c_2=2$:
 
 $$
-x_t=\frac{c}{1-\phi}+\sum_{j=0}^{\infty}\phi^j\varepsilon_{t-j}.
+x_t=2\cdot2^t+2\cdot3^t .
 $$
 
-The infinite shock sum describes the stationary past-driven solution when $|\phi|<1$. A process started at a fixed value at a finite date also has an initial transient; it approaches the stationary behavior as that transient decays. The coefficient on a shock $j$ periods ago is $\phi^j$. Those same coefficients appear squared when calculating the uncertainty contributed by shocks that have not yet arrived.
+Check it: the formula gives $x_2=8+18=26$, the rule gives $5\cdot10-6\cdot4=26$. Both parts grow here. After a while the larger root wins, since $3^t$ outruns $2^t$ by any margin.
 
-![Stable and unstable recursions](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/foundations/02_difference_equation_stability.png)
+### A double root
 
-Read the distance between a path and its equilibrium, or between two paths receiving the same inputs. In the stable cases that distance shrinks; in the unstable cases it grows. This comparison isolates the effect of the recursion from variation caused by different shocks, making the root condition visible without relying on the appearance of one noisy path.
+For $x_t=x_{t-1}-0.25x_{t-2}$ the equation is $(r-0.5)^2=0$. There is only one power, $0.5^t$, but two starting values have to be met. The second solution is $t\cdot0.5^t$. It can be found by letting two different roots approach each other. For the roots $r$ and $r+d$, the combination $\bigl((r+d)^t-r^t\bigr)/d$ is a solution, however small $d$ is. In the limit it becomes the derivative $t\thinspace r^{t-1}$.
 
-A runnable companion is the [difference equations notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/difference_equations.ipynb).
+With $x_0=x_1=1$ the solution is $x_t=(1+t)\thinspace0.5^t$, that is 1, 1, 0.75, 0.5, 0.3125 and so on. The factor $t$ delays the decay at the beginning, but no power of $t$ can stop $0.5^t$ in the end.
 
-## Formula reference
+### Two complex roots
 
-| Case | General formula | Solution / condition |
-|---|---|---|
-| First-order homogeneous | $x_t=ax_{t-1}$ | $x_t=a^tx_0$; stable when $\lvert a\rvert<1$. |
-| First-order with constant | $x_t=c+ax_{t-1}$ | $x_t=x^\star+a^t(x_0-x^\star)$, $x^\star=c/(1-a)$ for $a\ne1$. |
-| First-order with shocks | $x_t=c+ax_{t-1}+\varepsilon_t$ | For $\lvert a\rvert<1$, $x_t=c/(1-a)+\sum_{j=0}^{\infty}a^j\varepsilon_{t-j}$ after the transient. |
-| Order-$p$ homogeneous | $x_t=\sum_{i=1}^{p}\phi_ix_{t-i}$ | Characteristic equation $r^p-\phi_1r^{p-1}-\cdots-\phi_p=0$. |
-| Distinct roots | $r_1,\ldots,r_p$ | $x_t=\sum_{i=1}^{p}C_ir_i^t$. |
-| Repeated root $r$ of multiplicity $m$ | — | Contribution $(C_0+C_1t+\cdots+C_{m-1}t^{m-1})r^t$. |
-| Complex roots | $r=Re^{\pm i\omega}$ | Real solution has the form $R^t[A\cos(\omega t)+B\sin(\omega t)]$. |
-| Stability | all characteristic roots $r_i$ | Homogeneous deviations decay when $\lvert r_i\rvert<1$ for every $i$. |
-| Forced linear recursion | $x_t=\sum_{i=1}^{p}\phi_ix_{t-i}+u_t$ | Solution = homogeneous transient + particular/forced response. |
-| Lag-polynomial form | $\phi(B)x_t=u_t$, $\phi(B)=1-\sum_{i=1}^{p}\phi_iB^i$ | Links difference equations directly to AR models. |
+For the rule from the beginning the equation is $r^2-1.5r+0.75=0$, with the solutions
+
+$$
+r=0.75\pm\sqrt{0.75^2-0.75}=0.75\pm0.433\thinspace i .
+$$
+
+A complex number is described by its distance from zero and its direction. The distance is $R=\sqrt{0.75^2+0.433^2}=\sqrt{0.75}=0.866$. The direction $\omega$ has the cosine $0.75/0.866=0.866$, so $\omega$ is 30 degrees. Taking the power $t$ of a complex number raises the distance to the power $t$ and multiplies the angle by $t$. So $r^t$ circles around zero, 30 degrees per step, and comes closer by the factor 0.866 each time. After 12 steps it has gone full circle. This is the 12 we were looking for, and zero is crossed twice in every round.
+
+The two roots mirror each other, and in the sum the imaginary parts cancel. What remains is real:
+
+$$
+x_t=R^t\bigl(A\cos(\omega t)+B\sin(\omega t)\bigr),\qquad
+R=\sqrt{-\phi_2},\qquad\cos\omega=\frac{\phi_1}{2\sqrt{-\phi_2}},\qquad\text{period}=\frac{2\pi}\omega .
+$$
+
+This case occurs when $\phi_1^2+4\phi_2<0$. For the push at the beginning, the constants can be combined into $x_t=0.866^t\sin\bigl(30^\circ(t+1)\bigr)/\sin30^\circ$. For $t=5$ the sine is that of 180 degrees, which is exactly zero.
+
+![Above the roots of three equations in the complex plane inside the unit circle, below the response of each to a push of 1: a decay for the roots 0.8 and -0.3, a delayed decay for the double root 0.5, a fading wave of period 12 for the complex roots](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/difference_equations_roots.svg)
+
+```python
+import numpy as np
+
+r = np.roots([1, -1.5, 0.75])             # r^2 - 1.5 r + 0.75
+print(np.abs(r), np.degrees(np.angle(r))) # 0.866, 0.866 and 30, -30 degrees
+print(360 / np.degrees(np.angle(r[0])))   # period 12
+```
+
+## When does it fade?
+
+Longer rules $x_t=\phi_1x_{t-1}+\ldots+\phi_px_{t-p}$ give an equation of degree $p$ and $p$ roots. The solution is a sum of parts like the three above, each real root contributing a power and each complex pair a wave. All of them fade if, and only if, every root is smaller than 1 in absolute value, which means that it lies inside the *unit circle*. The root closest to the circle fades most slowly and decides what one sees after a while.
+
+It is not enough to look at the coefficients. In $x_t=0.5x_{t-1}+0.6x_{t-2}$ both are smaller than 1, but one root is 1.06, and the sequence grows by 6% in each step.
+
+Books on time series usually state the condition the other way round: the zeros of $\phi(z)=1-\phi_1z-\ldots-\phi_pz^p$ must lie *outside* the unit circle. It is the same condition. Divide the characteristic equation by $r^p$ and write $z=1/r$, and you have $\phi(z)=0$. So these zeros are the reciprocals of our roots. $\phi(B)$ is the polynomial in the [backward shift operator](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/backward_shift_operator.md).
+
+Readers who know differential equations will recognize the method. There the trial solution is $e^{\lambda t}$, and it fades if the real part of $\lambda$ is negative. Observed at whole time steps it is the power $r^t$ with $r=e^\lambda$, and $|r|<1$ says the same as a negative real part.
+
+## The autocorrelations are a solution
+
+Let us add noise. In the model
+
+$$
+X_t=\phi_1X_{t-1}+\phi_2X_{t-2}+w_t
+$$
+
+each $w_t$ is a new random push, independent of the past. Multiply the equation by an earlier value $X_{t-h}$ and take expectations. The push has nothing to do with the earlier value, so its term vanishes. The products of the $X$ become autocovariances, and after division by the variance
+
+$$
+\rho(h)=\phi_1\rho(h-1)+\phi_2\rho(h-2)\qquad\text{for }h\geq1 .
+$$
+
+The [autocorrelations](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autocorrelation_function.md) follow the same rule as the series, without the noise. The starting values are $\rho(0)=1$ and, from $h=1$ with $\rho(-1)=\rho(1)$,
+
+$$
+\rho(1)=\phi_1+\phi_2\rho(1)\qquad\Longrightarrow\qquad\rho(1)=\frac{\phi_1}{1-\phi_2}.
+$$
+
+For our example $\rho(1)=1.5/1.75=0.857$, then $\rho(2)=1.5\cdot0.857-0.75=0.536$, then 0.161, $-0.161$, $-0.362$ and $-0.422$ at lag 6. The formula with sine and cosine needs $A=1$ for $\rho(0)$ and $B=0.247$ for $\rho(1)$:
+
+$$
+\rho(h)=0.866^h\bigl(\cos(30^\circ h)+0.247\sin(30^\circ h)\bigr).
+$$
+
+Now the waves in a correlogram have an explanation. Real roots give a decay without waves, complex roots give waves whose period and damping can be read from $\phi_1$ and $\phi_2$. The general form of these equations and their use for estimation is the subject of the note on the [Yule-Walker equations](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/yule_walker_equations.md).
+
+## A cycle without a clock
+
+![Above a simulated series of 200 steps that swings irregularly, crossing zero upward at intervals between 5 and 15 steps; below left its autocorrelations as a wave of period 12 that fades within three rounds; below right those of the sunspots, which keep swinging while the model with two lags has faded](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/difference_equations_cycle.svg)
+
+The upper picture shows the rule with a random push at every step. Each push starts its own fading wave, and the series is the sum of all of them. It swings up and down in an irregular way. The time from one upward crossing of zero to the next varies between 5 and 15 steps. There is a typical length but no timetable, because each push shifts the rhythm a little. Such models have been used for business cycles and for the numbers of animals. A season is something else, since it returns in the same month each year.
+
+The yearly sunspot numbers make a good test. Their first two autocorrelations are 0.820 and 0.451. The only model with two lags that has these values is $\phi_1=1.375$ and $\phi_2=-0.677$. (Solve the equations for $\rho(1)$ and $\rho(2)$, as in the note on the Yule-Walker equations.) It has complex roots with $R=0.823$ and an angle of 33.3 degrees, so the period is $360/33.3=10.8$ years. The model was told nothing about cycles, only the correlation of years one and two apart, and it comes up with the famous period of about 11 years.
+
+The lower right picture shows its limits. After 11 years the model expects an autocorrelation of 0.12, while the data have 0.65. The sun keeps its rhythm much better than a system with two lags and random pushes. A model with more lags does better, as the note on [autoregressive models](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autoregressive_models.md) shows.
+
+And the word period needs care. $2\pi/\omega$ is the period of the fading wave in the autocorrelations. The average distance between crossings or between peaks in the series itself is somewhat different, because the pushes add short ripples. The more strongly the waves are damped, the less the period means (question 2). To measure cycles in data, use the methods of [frequency analysis](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/frequency_domain_analysis.md).
+
+## Questions
+
+**1.** A sequence starts with 2 and 3, and each further number is the sum of the two before. Find the long-run growth factor. Could an autoregressive model with these coefficients be stationary?
+
+<details>
+<summary>Answer</summary>
+
+The characteristic equation is $r^2-r-1=0$ with the roots $(1\pm\sqrt5)/2$, that is 1.618 and $-0.618$. The second part fades with alternating signs, so the growth factor is 1.618, the golden ratio. The sequence 2, 3, 5, 8, 13, 21, 34, 55 shows it already: $55/34=1.6176$. With a root outside the unit circle every push would grow for ever. No stationary series can be built from past pushes in this way.
+
+</details>
+
+**2.** The model $X_t=0.6X_{t-1}-0.2X_{t-2}+w_t$ has complex roots. What is the period? Would you see cycles in the series?
+
+<details>
+<summary>Answer</summary>
+
+$R=\sqrt{0.2}=0.447$ and $\cos\omega=0.6/(2\cdot0.447)=0.671$, so $\omega=47.9$ degrees and the period is 7.5 steps. But after one period the wave has shrunk to $0.447^{7.5}=0.002$ of its size. It is gone before it can come round. Complex roots do not make a visible cycle unless $R$ is close to 1.
+
+</details>
+
+**3.** The doctor wants the medicine to settle at 8 mg. What daily dose is needed, and how large should the first dose be to reach the level at once?
+
+<details>
+<summary>Answer</summary>
+
+The level must reproduce itself, $8=0.7\cdot8+d$, so $d=2.4$ mg per day. If the first dose is 8 mg, the deviation is zero from the beginning and stays zero. With 2.4 mg from the first day the deviation starts at $-5.6$ and shrinks by 30% a day. After five days it is still $-5.6\cdot0.7^5=-0.94$. This is why some treatments begin with a larger loading dose.
+
+</details>
+
+**4.** Construct a rule with two lags whose waves have a period of 7 steps and lose 5% of their size per step.
+
+<details>
+<summary>Answer</summary>
+
+Choose the roots, then calculate the coefficients. $R=0.95$ and $\omega=360/7=51.4$ degrees. From the formulas $\phi_2=-R^2=-0.9025$ and $\phi_1=2R\cos\omega=1.9\cdot0.6235=1.185$. The rule is $x_t=1.185x_{t-1}-0.9025x_{t-2}$. Without damping, $R=1$, it would swing for ever: $\phi_2=-1$ and $\phi_1=1.247$.
+
+</details>
+
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/time_series/foundations.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/difference_equations.ipynb).

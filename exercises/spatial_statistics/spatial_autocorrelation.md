@@ -1,168 +1,124 @@
-# Spatial Autocorrelation Exercises
+# Spatial Autocorrelation: Exercises
 
-Use this problem set with the [chapter notes](../../notes/spatial_statistics/spatial_autocorrelation.md) and the [visualization script](../../scripts/spatial_statistics/spatial_autocorrelation_visualizations.py).
+These problems belong to the note [Spatial Autocorrelation](https://github.com/djeada/Statistics-Notes/blob/main/notes/spatial_statistics/spatial_autocorrelation.md). There is also a [notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/spatial_statistics/spatial_autocorrelation.ipynb).
 
+## 1. Four houses in perfect order
 
-## Exercise 1: centering
+Four houses in a row have the values 4, 5, 9 and 10. Houses next to each other are neighbours. Calculate Moran's $I$ and its expectation under random dealing. How small is the one-sided p-value? Can four houses ever give a p-value below 0.05?
 
-For
+<details>
+<summary>Solution</summary>
 
-$$
-x=(4,5,9,10),
-$$
+The mean is 7 and the deviations are $-3,-2,2,3$. The products of the three pairs of neighbours are 6, $-4$ and 6, with the mean $8/3$. The mean square is $26/4=6.5$. So
 
-calculate:
+```math
+I=\frac{8/3}{6.5}=0.41,\qquad E[I]=-\frac13 .
+```
 
-1. $\bar x$;
-2. all centered values $z_i$;
-3. $\sum_i z_i^2$.
+There are $4!=24$ orders. The two ends contribute one product each and the inner houses two, so the sum is largest if the values rise or fall steadily. Only these two orders reach 0.41, and the p-value is $2/24=0.083$.
 
----
+The order is as perfect as it can be, and still it is no evidence at the level of 5%. Reading a row from the other end never changes $I$, so with four houses no p-value can be below $2/24$. A large p-value from a tiny map says nothing against a pattern.
 
-## Exercise 2: spatial lag
+</details>
 
-Suppose a location has two neighbors with centered values
+## 2. The invisible chessboard
 
-$$
--3
-\quad\text{and}\quad
-1.
-$$
+Give the 32 black squares of a chessboard the value 1 and the 32 white ones the value 0. Calculate $I$ if a common side makes two squares neighbours, and again if a corner is enough. (There are 112 links over sides and 98 over corners.) What do you conclude?
 
-With equal row-standardized weights, calculate its spatial lag.
+<details>
+<summary>Solution</summary>
 
----
+The deviations are $\pm\frac12$, so every product is $\pm\frac14$ and the mean square is $\frac14$. Moran's $I$ is simply the mean of the signs.
 
-## Exercise 3: Moran numerator
+Over the sides all 112 pairs have different colours, and $I=-1$. Over the corners all 98 pairs have the same colour. With both kinds
 
-Suppose
+```math
+I=\frac{98-112}{210}=-0.067 .
+```
 
-$$
-z=
-\begin{bmatrix}
--2\\
--1\\
-1\\
-2
-\end{bmatrix}
-$$
+The expectation under chance is $-1/63=-0.016$ and the standard deviation about 0.065, so this value is entirely unremarkable. The most regular map there is looks like noise, because two kinds of neighbours cancel. $I$ is an average over the links, and whoever mixes links of different meaning may average the pattern away. "No autocorrelation" always means "none on average over *these* neighbours".
 
-and
+</details>
 
-$$
-Wz=
-\begin{bmatrix}
--1\\
--0.5\\
-0.5\\
-1
-\end{bmatrix}.
-$$
+## 3. An impossible p-value
 
-Calculate
+A paper reports: "Moran's $I=0.21$, permutation test with 199 permutations, one-sided p-value 0.048." How can you tell without the data that something is wrong? Suppose the p-value is in truth close to 0.05. How much would it vary from run to run, and how many permutations bring the standard error down to 0.002?
 
-$$
-z^\top Wz.
-$$
+<details>
+<summary>Solution</summary>
 
-Does the sign suggest positive or negative association?
+The p-value is $(R+1)/200$ with a whole number $R$. Possible values are 0.045 and 0.050, but not 0.048, which would need $R=8.6$. Either the number of permutations is wrong, or the p-value comes from another method.
 
----
+With the true value 0.05 the standard error is $\sqrt{0.05\cdot0.95/199}=0.015$. The next run may give 0.03 or 0.07. For 0.002 one needs $0.05\cdot0.95/0.002^2=11{,}875$ permutations. For a map of ordinary size that takes a few seconds, so there is no reason to let the random numbers decide on which side of 0.05 the result falls.
 
-## Exercise 4: null expectation
+</details>
 
-For
+## 4. A very smooth map
 
-$$
-n=25,
-$$
+An agency has 20 stations. It interpolates their readings to a grid of 10,000 cells, calculates Moran's $I=0.99$ for the grid with a p-value of 0.001, and writes: "The pollution is strongly clustered." What is wrong? What would you do?
 
-calculate
+<details>
+<summary>Solution</summary>
 
-$$
-E[I]=-\frac1{n-1}.
-$$
+The interpolation made the likeness. It gives neighbouring cells nearly the same mixture of the same stations. Twenty *random numbers* treated in this way would also yield an $I$ close to 1.
 
----
+The p-value answers the question whether 10,000 values were dealt out at random. They certainly were not, but we knew this before, since we calculated them from 20 numbers. The size of the sample is 20.
 
-## Exercise 5: permutation p-value
+Calculate $I$ from the 20 readings, with weights that fit the positions of the stations. If a test on the grid is wanted, shuffle the *readings* among the stations, interpolate each time anew, and compare the 0.99 with these maps.
 
-Suppose
+</details>
 
-$$
-M=499
-$$
+## 5. The better satellite
 
-permutations are used and
+A square region is warm in the western half and cool in the eastern half, nothing else. A satellite sees it as $n$ by $n$ cells, with $n$ even. Find Moran's $I$ for neighbours with a common side. An old satellite had $n=8$, the new one has $n=32$. Has the autocorrelation become stronger?
 
-$$
-R=4
-$$
+<details>
+<summary>Solution</summary>
 
-are at least as large as the observed statistic.
+As in problem 2, $I$ is the mean of the signs. There are $2n(n-1)$ links, and only the $n$ links across the middle join a warm and a cool cell. Each of them turns a $+1$ into a $-1$, so
 
-Calculate the one-sided pseudo-$p$ value.
+```math
+I=1-\frac{2n}{2n(n-1)}=1-\frac1{n-1} .
+```
 
----
+This is 0.86 for $n=8$ and 0.97 for $n=32$. The region has not changed. A finer grid has more pairs within the halves and relatively fewer at the border, and "neighbour" now means a smaller distance.
 
-## Exercise 6: multiple testing
+Any map with large patches approaches 1 if one only cuts it finely enough. Values of $I$ can be compared only for the same cells and the same weights. If the resolution differs, compare the likeness at equal *distances in kilometres*.
 
-Suppose 200 local tests are performed at unadjusted
+</details>
 
-$$
-\alpha=0.05.
-$$
+## 6. Thirty clusters
 
-Under the simple independent-null heuristic, how many false positives would be expected on average?
+A map of 200 districts has 30 local statistics with p-values below 0.05. "By chance we would expect 10, with a standard deviation of 3.1. Thirty are more than six standard deviations above that, so the clusters are real." Check the numbers. Which assumption is hidden here? Imagine as an extreme that the districts form 20 groups of ten whose tests always succeed or fail together.
 
-Why is this only a heuristic in spatial data?
+<details>
+<summary>Solution</summary>
 
----
+For independent tests the mean is $200\cdot0.05=10$ and the standard deviation $\sqrt{200\cdot0.05\cdot0.95}=3.08$. The calculation is right, but tests of neighbouring districts share their data and are not independent.
 
-## Worked solutions
+In the extreme case there are only 20 tests, each counting ten times. The mean is still 10, because means add up whether or not there is dependence. The standard deviation is $10\sqrt{20\cdot0.05\cdot0.95}=9.7$. Thirty or more marked districts need at least three of the 20 groups, and this has the probability 0.075.
 
-### Solution 1
+The truth lies between the extremes, and nobody knows where. One can find out by shuffling the values over the whole map, counting the marked districts each time, and comparing the 30 with these counts.
 
-1. $\bar x=\dfrac{4+5+9+10}{4}=\dfrac{28}{4}=7$.
-2. $z=(4-7,\ 5-7,\ 9-7,\ 10-7)=(-3,\ -2,\ 2,\ 3)$. Check: the centered values sum to 0.
-3. $\sum_i z_i^2=9+4+4+9=26$.
+</details>
 
-### Solution 2
+## 7. Everybody is a neighbour
 
-With two neighbors, each weight is $1/2$:
+Somebody chooses so wide a distance band that all $n$ places are neighbours of each other. Show that Moran's $I$ is then the same for every map. Find the value, and also that of Geary's $C$. What follows for the choice of a band?
 
-$$
-(Wz)_i=\tfrac12(-3)+\tfrac12(1)=\frac{-3+1}{2}=-1.
-$$
+<details>
+<summary>Solution</summary>
 
-The neighborhood average is below the global mean, so a location with $z_i<0$ here would be low-low, and one with $z_i>0$ would be high-low.
+The sum over all ordered pairs of different places is
 
-### Solution 3
+```math
+\sum_{i\neq j}z_iz_j=\Bigl(\sum_iz_i\Bigr)^2-\sum_iz_i^2=-\sum_iz_i^2 .
+```
 
-Multiply componentwise and add:
+There are $S_0=n(n-1)$ such pairs, so $I=\frac n{n(n-1)}\cdot(-1)=-\frac1{n-1}$, whatever the values are. This is the expectation under random dealing, and here it is reached by every single arrangement. Shuffling changes nothing, and the p-value is 1.
 
-$$
-z^\top Wz=(-2)(-1)+(-1)(-0.5)+(1)(0.5)+(2)(1)=2+0.5+0.5+2=5.
-$$
+Likewise the mean of $\frac12(x_i-x_j)^2$ over all pairs is exactly the variance $s^2$, so $C=1$.
 
-The sign is positive: every location has the same sign as its neighborhood lag, so the pattern suggests positive spatial association. For scale, $z^\top z=4+1+1+4=10$, so the ratio $z^\top Wz/z^\top z=0.5$ (this equals Moran's $I$ if $n/S_0=1$).
+A wide band thus does not make the test safer. The more pairs count as neighbours, the closer $I$ is pulled to $-1/(n-1)$, and in the end the statistic compares the map with itself. A useful band is short compared with the size of the map.
 
-### Solution 4
-
-$$
-E[I]=-\frac{1}{25-1}=-\frac1{24}\approx-0.0417.
-$$
-
-### Solution 5
-
-$$
-p=\frac{R+1}{M+1}=\frac{4+1}{499+1}=\frac{5}{500}=0.01.
-$$
-
-The smallest attainable value with $M=499$ is $1/500=0.002$.
-
-### Solution 6
-
-Expected false positives $=200\times0.05=10$.
-
-This is only a heuristic because (i) neighboring local statistics share observations and neighbors, so the tests are dependent and the number of false positives has a larger variance and a different distribution than a binomial; (ii) permutation $p$-values for local statistics are conditional and not exactly uniform under the null; (iii) the null is rarely true everywhere. Adjusting with Benjamini-Hochberg or Bonferroni, or treating the map as exploratory, addresses the issue.
+</details>

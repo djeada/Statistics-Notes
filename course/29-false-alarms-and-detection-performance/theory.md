@@ -18,11 +18,13 @@ Compare the alarm with the truth for every reading:
 
 Definitions (all conditional proportions):
 
-$$\text{precision}=\frac{TP}{TP+FP},\qquad \text{recall (TPR)}=\frac{TP}{TP+FN},\qquad \text{FPR}=\frac{FP}{FP+TN},\qquad
-F_1=\frac{2\,\text{precision}\cdot\text{recall}}{\text{precision}+\text{recall}} .$$
+```math
+\text{precision}=\frac{TP}{TP+FP},\qquad \text{recall (TPR)}=\frac{TP}{TP+FN},\qquad \text{FPR}=\frac{FP}{FP+TN},\qquad
+F_1=\frac{2\,\text{precision}\cdot\text{recall}}{\text{precision}+\text{recall}} .
+```
 
 Recall and FPR condition on the **truth** (how the detector treats faults and healthy readings); precision conditions on the **alarm**
-(how trustworthy an alert is). Worked example with $TP=8,\,FP=4,\,FN=2,\,TN=86$: precision $=8/12=0.667$, recall $=8/10=0.800$,
+(how trustworthy an alert is). Worked example with $TP=8,\thinspace FP=4,\thinspace FN=2,\thinspace TN=86$: precision $=8/12=0.667$, recall $=8/10=0.800$,
 FPR $=4/90=0.044$, $F_1=2(0.667)(0.8)/(1.467)=0.727$. $F_1$ is a harmonic mean, so it is low whenever either component is low; it
 ignores TN completely.
 
@@ -35,7 +37,7 @@ thresholds traces:
   scores higher than a random healthy reading. AUC is independent of the threshold and of prevalence.
 - the **precision-recall curve**: preferable when faults are rare, because it shows what fraction of alarms are real.
 
-The threshold is a decision, not an estimate: pick it by expected cost, $\text{cost}(T)=c_{FN}\,FN(T)+c_{FP}\,FP(T)$, or by a constraint such as
+The threshold is a decision, not an estimate: pick it by expected cost, $\text{cost}(T)=c_{FN}\thinspace FN(T)+c_{FP}\thinspace FP(T)$, or by a constraint such as
 "recall at least 80 %" or "at most one false alarm per day".
 
 ## Base-rate fallacy
@@ -43,10 +45,12 @@ The threshold is a decision, not an estimate: pick it by expected cost, $\text{c
 If faults are rare, even a detector with a small FPR produces mostly false alarms. By Bayes' theorem
 ([conditional probability](../../notes/probability/bayes_theorem.md))
 
-$$\text{precision}=\frac{\text{recall}\cdot\pi}{\text{recall}\cdot\pi+\text{FPR}\cdot(1-\pi)},\qquad \pi=\text{prevalence}.$$
+$$
+\text{precision}=\frac{\text{recall}\cdot\pi}{\text{recall}\cdot\pi+\text{FPR}\cdot(1-\pi)},\qquad \pi=\text{prevalence}.
+$$
 
-Worked example: recall 0.90, FPR 0.02, $\pi=1\,\%$. Per 1000 readings there are $1000\cdot0.01\cdot0.9=9$ true alarms and
-$1000\cdot0.99\cdot0.02=19.8$ false ones, so precision is $9/28.8=31\,\%$. The same detector at $\pi=20\,\%$ has precision 92 %. Judge a
+Worked example: recall 0.90, FPR 0.02, $\pi=1$%. Per 1000 readings there are $1000\cdot0.01\cdot0.9=9$ true alarms and
+$1000\cdot0.99\cdot0.02=19.8$ false ones, so precision is $9/28.8=31$%. The same detector at $\pi=20$% has precision 92 %. Judge a
 detector in the prevalence in which it will run; precision and F1 do not transfer, but recall and FPR do.
 
 ## Time-series specifics: ARL and delay

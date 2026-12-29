@@ -1,558 +1,208 @@
-# Conditional Probability and Multiplication Rule
+# Conditional Probability
 
-Conditional probability changes the reference set after information is supplied. In $P(A\mid B)$, we retain outcomes in $B$ and ask what fraction of their probability also lies in $A$. The vertical bar means “given”; it does not require $B$ to happen earlier in time or cause $A$. The multiplication rule reverses this normalization: multiply the conditional fraction by $P(B)$ to recover $P(A\cap B)$. Independence is the special case in which learning $B$ leaves the probability of $A$ unchanged, so the joint probability becomes $P(A)P(B)$.
+Somebody throws two dice behind a screen. How probable is a total of 8? Five of the [36 equally likely pairs](https://github.com/djeada/Statistics-Notes/blob/main/notes/probability/introduction_to_probability.md) give 8, so the answer is $5/36\approx0.139$. Now we are told that the first die shows a 3. Only six pairs are left, and one of them, (3,5), has the total 8. The probability has gone up to $1/6\approx0.167$.
 
-## Conditional Probability
+Ask the same about a total of 7. Before the hint it has probability $6/36$. After it, one of six pairs is left, (3,4), and the probability is $1/6$. The hint was worth nothing.
 
-Conditioning on an event $B$ with positive probability rescales its total probability to one. Of the original probability mass, only $P(A\cap B)$ supports both the information supplied and the event of interest. Dividing by the retained total $P(B)$ gives the conditional probability:
+![Two grids of the 36 pairs with the row "first die 3" framed. One of the five pairs with sum 8 lies in the row, and one of the six pairs with sum 7](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/probability/conditional_probability_restrict.svg)
 
-$$
-P(A|B) = \frac{P(A \cap B)}{P(B)}
-$$
-
-Where:
-
-- $P(A|B)$ is the conditional probability of event $A$ given that $B$ has occurred.
-- $P(A \cap B)$ is the joint probability of both $A$ and $B$ occurring (the probability that both events happen together).
-- $P(B)$ is the probability that event $B$ has occurred, and it must be non-zero (i.e., $P(B) > 0$) for the conditional probability to be well-defined.
-
-Important Notes:
-
-- This elementary event-ratio definition requires $P(B)>0$. Conditioning on a continuous variable's exact value requires a conditional density or a more general conditional-distribution construction, since the individual event can have probability zero.
-- $P(A|B)$ describes how knowledge of $B$ influences our belief about the likelihood of $A$.
-
-### Example: Rolling a Die
-
-Consider a fair six-sided die, where each face shows a number from 1 to 6, and all outcomes are equally likely. 
-
-I. Probability of rolling a 4:
-
-The probability of rolling a 4 on a six-sided die, $P(4)$, is simply:
-
-$$
-P(4) = \frac{1}{6}
-$$
-
-II. Probability of rolling an odd number:
-
-There are three odd numbers (1, 3, 5) on a six-sided die. The probability of rolling any odd number, $P(\text{odd})$, is:
-
-$$
-P(\text{odd}) = \frac{3}{6} = \frac{1}{2}
-$$
-
-#### Probability of rolling a 4 given an odd outcome
-
-The conditional probability $P(4 | \text{odd})$ represents the probability of rolling a 4 given that the outcome is known to be an odd number. Since 4 is an even number, it is impossible to roll a 4 if the die shows an odd number. Therefore, the conditional probability is:
-
-$$
-P(4 | \text{odd}) = 0
-$$
-
-#### Probability of rolling an odd number given a 4
-
-The conditional probability $P(\text{odd} | 4)$ represents the probability that the die shows an odd number, given that a 4 has been rolled. Again, since 4 is even, this event is impossible, so:
-
-$$
-P(\text{odd} | 4) = 0
-$$
-
-#### Probability of rolling a 4 given an even outcome
-
-$P(4 | \text{even})$ represents the probability of rolling a 4, given that we know the die shows an even number.
-
-To compute this, we apply the formula for conditional probability:
-
-$$
-P(4 | \text{even}) = \frac{P(4 \cap \text{even})}{P(\text{even})}
-$$
-
-- $P(4 \cap \text{even})$: This is the probability of rolling a number that is both 4 and even. Since 4 is an even number, $P(4 \cap \text{even}) = P(4) = \frac{1}{6}$.
-- $P(\text{even})$: The probability of rolling any even number (2, 4, or 6), which is:
-
-$$
-P(\text{even}) = \frac{3}{6} = \frac{1}{2}
-$$
-
-Now, calculate $P(4 | \text{even})$:
-
-$$
-P(4 | \text{even}) = \frac{P(4 \cap \text{even})}{P(\text{even})} = \frac{1/6}{1/2} = \frac{1}{3}
-$$
-
-Thus, the probability of rolling a 4 given that an even number has been rolled is $\frac{1}{3}$.
-
-#### Probability of rolling an even number given a 4
-
-$P(\text{even} | 4)$ represents the probability that the number rolled is even, given that the die shows a 4. This is an easy case because 4 is already an even number. So, we expect $P(\text{even} | 4) = 1$, but let's confirm it using the conditional probability formula:
-
-$$
-P(\text{even} | 4) = \frac{P(\text{even} \cap 4)}{P(4)}
-$$
-
-- $P(\text{even} \cap 4)$: This is the probability that the number rolled is both 4 and even. Since 4 is an even number, this is just $P(4)$, so $P(\text{even} \cap 4) = P(4) = \frac{1}{6}$.
-- $P(4)$: The probability of rolling a 4 is $\frac{1}{6}$.
-
-Now, calculate $P(\text{even} | 4)$:
-
-$$
-P(\text{even} | 4) = \frac{P(\text{even} \cap 4)}{P(4)} = \frac{1/6}{1/6} = 1
-$$
-
-Thus, the probability that the number is even given that a 4 was rolled is $1$, as expected.
-
-### Example: Deck of Cards
-
-Now let’s apply conditional probability to a standard deck of 52 playing cards. Suppose we want to calculate the conditional probability of drawing a king given that the card drawn is a heart.
-
-**I. Probability of drawing a king**:
-
-The probability of drawing a king is:
-
-$$
-P(\text{King}) = \frac{4}{52} = \frac{1}{13}
-$$
-
-**II. Probability of drawing a heart**:
-
-The probability of drawing any heart from the deck is:
-
-$$
-P(\text{Heart}) = \frac{13}{52} = \frac{1}{4}
-$$
-
-**III. Joint probability of drawing a king and a heart**:
-
-There is exactly one king in the suit of hearts. Therefore, the probability of drawing the king of hearts is:
-
-$$
-P(\text{King} \cap \text{Heart}) = \frac{1}{52}
-$$
-
-**IV. Conditional probability $P(\text{King}|\text{Heart})$**:
-
-Now, applying the formula for conditional probability:
-
-$$
-P(\text{King}|\text{Heart}) = \frac{P(\text{King} \cap \text{Heart})}{P(\text{Heart})} = \frac{1/52}{13/52} = \frac{1}{13}
-$$
-
-Thus, the probability of drawing a king given that the card drawn is a heart is $\frac{1}{13}$.
-
-This equals the unconditional probability of a king, so “King” and “Heart” are independent for one uniformly selected card. They are not disjoint: the king of hearts belongs to both. By contrast, “4” and “Even” in the die example overlap and are dependent. Overlap alone neither proves nor disproves independence; the probabilities decide it.
-
-![Figure for Example: Deck of Cards](https://github.com/djeada/Statistics-Notes/assets/37275728/b0cc8b8e-b795-4998-a2df-a5f5f131c23d)
-
-## Multiplication Rule for Dependent Events
-
-Events are dependent when their joint probability does not equal the product of their probabilities. With positive conditioning probabilities, this is equivalent to learning one event changing the probability of the other. This statistical change need not be causal influence. The general multiplication rule works whether events are dependent or independent:
-
-$$
-P(A \cap B) = P(A|B) \times P(B)
-$$
-
-Here, $P(A|B)$ is the conditional probability of event A given that event B has occurred. It represents the probability of A under the condition that B is known to have occurred.
-
-### Example: Drawing Two Cards Consecutively from a Deck
-
-We will compute the probability of two different card-drawing scenarios from a standard deck of 52 playing cards. The multiplication rule follows directly from the definition of conditional probability.
-
-#### Scenario 1: Probability of Drawing Two Diamonds Consecutively
-
-I. **First Draw (Probability of Drawing a Diamond)**:  
-
-There are 13 diamonds in a deck of 52 cards, so the probability of drawing a diamond on the first draw is:
-
-$$
-P(\text{first card Diamond}) = \frac{13}{52} = \frac{1}{4}
-$$
-
-II. **Second Draw (Probability of Drawing a Diamond Given the First was a Diamond)**:  
-
-If the first card drawn was a diamond, only 12 diamonds remain in the deck, and the total number of remaining cards is 51. So, the conditional probability of drawing a diamond on the second draw, given that the first card was a diamond, is:
-
-$$
-P(\text{second card Diamond} \mid \text{first card Diamond}) = \frac{12}{51}
-$$
-
-III. **Joint Probability of Both Events**: 
-
-To find the probability of drawing two diamonds consecutively, we use the **Multiplication Rule** for dependent events:
-
-$$
-P(\text{first card Diamond} \cap \text{second card Diamond}) = P(\text{first card Diamond}) \times P(\text{second card Diamond} \mid \text{first card Diamond})
-$$
-
-Substituting the values:
-
-$$
-P(\text{first card Diamond} \cap \text{second card Diamond}) = \frac{13}{52} \times \frac{12}{51} = \frac{13 \times 12}{52 \times 51} = \frac{156}{2652} \approx 0.0588
-$$
-
-![Figure for Scenario 1: Probability of Drawing Two Diamonds Consecutively](https://github.com/djeada/Statistics-Notes/assets/37275728/dc0b84d6-ff74-4681-b329-f67a53512282)
-
-#### Scenario 2: Probability of Drawing an Ace Followed by a King
+This note is about what information does to probabilities: how to calculate the change, when there is none, and how easily one conditions on the wrong thing.
 
-I. **First Draw (Probability of Drawing an Ace)**:  
+## Throwing away what did not happen
 
-There are 4 Aces in the deck, so the probability of drawing an Ace on the first draw is:
+Learning that $B$ has happened removes all outcomes outside $B$. What remains keeps its proportions, but it no longer adds up to 1. So we divide by its total, $P(B)$. The probability of $A$ given $B$ is therefore
 
 $$
-P(\text{first card Ace}) = \frac{4}{52} = \frac{1}{13}
+P(A\mid B)=\frac{P(A\cap B)}{P(B)}\qquad\text{for }P(B)>0 .
 $$
 
-II. **Second Draw (Probability of Drawing a King Given the First was an Ace)**:  
+For the dice, "first die 3 and total 8" is one pair, with probability $1/36$, and "first die 3" has probability $6/36$. The ratio is $1/6$, as we counted.
 
-If an Ace is drawn on the first draw, the remaining deck has 51 cards, and there are still 4 Kings available. Therefore, the probability of drawing a King on the second draw, given that the first card was an Ace, is:
+Within $B$, everything works as before. $P(\cdot\mid B)$ is never negative, gives $B$ itself the probability 1 and adds up over disjoint events, so all rules derived from the [axioms](https://github.com/djeada/Statistics-Notes/blob/main/notes/probability/axioms_of_probability.md) remain true. For example, $P(A^c\mid B)=1-P(A\mid B)$. There is no such rule for the other side of the bar: $P(A\mid B)$ and $P(A\mid B^c)$ do not have to add up to 1.
 
-$$
-P(\text{second card King} \mid \text{first card Ace}) = \frac{4}{51}
-$$
-
-III. **Joint Probability of Both Events**:
-
-The probability of drawing an Ace followed by a King is calculated using the **Multiplication Rule**:
-
-$$
-P(\text{first card Ace} \cap \text{second card King}) = P(\text{first card Ace}) \times P(\text{second card King} \mid \text{first card Ace})
-$$
-
-Substituting the values:
-
-$$
-P(\text{first card Ace} \cap \text{second card King}) = \frac{4}{52} \times \frac{4}{51} = \frac{4 \times 4}{52 \times 51} = \frac{16}{2652} \approx 0.0060
-$$
-
-![Figure for Scenario 2: Probability of Drawing an Ace Followed by a King](https://github.com/djeada/Statistics-Notes/assets/37275728/e01bbe6f-a2d3-4109-a290-e9c619b7aa3c)
-
-## Multiplication Rule for Independent Events
-
-In probability theory, **independence** between two events means that the occurrence of one event does not affect the probability of the other. When $P(A)>0$ and $P(B)>0$, independence is equivalent to:
-
-$$
-P(A|B) = P(A) \quad \text{and} \quad P(B|A) = P(B)
-$$
-
-This implies that knowing whether $B$ occurred does not change the probability of $A$ occurring, and vice versa. Another equivalent definition of independence is:
-
-$$
-P(A \cap B) = P(A) \cdot P(B)
-$$
-
-This means that the joint probability of both events occurring is the product of their individual probabilities.
-
-### Example: Independence of Events in Divisibility
-
-Now let’s examine an example where two events might be independent, based on the set of integers from 1 to 100. The two events are:
-
-- **Event A**: The number is divisible by 3.
-- **Event B**: The number is divisible by 7.
-
-**Step 1: Calculate $P(A)$** (Probability that a number is divisible by 3):
-
-- The multiples of 3 between 1 and 100 are: $3, 6, 9, \dots, 99$.
-- There are 33 such numbers, so:
-
-$$
-P(A) = \frac{33}{100}
-$$
-
-**Step 2: Calculate $P(B)$** (Probability that a number is divisible by 7):
-
-- The multiples of 7 between 1 and 100 are: $7, 14, 21, \dots, 98$.
-
-- There are 14 such numbers, so:
-
-$$
-P(B) = \frac{14}{100}
-$$
-
-**Step 3: Calculate probability that a number is divisible by both 3 and 7**:
-
-- To find numbers divisible by both 3 and 7, we look for multiples of the least common multiple (LCM) of 3 and 7, which is 21.
-- The multiples of 21 between 1 and 100 are: $21, 42, 63, 84$, so there are 4 such numbers. Thus:
-
-$$
-P(A \cap B) = \frac{4}{100}
-$$
-
-**Step 4: Check for Independence**:
-
-For independence, we need to check whether:
-
-$$
-P(A \cap B) = P(A) \cdot P(B)
-$$
-
-Calculate $P(A) \cdot P(B)$:
-
-$$
-P(A) \cdot P(B) = \frac{33}{100} \times \frac{14}{100} = \frac{462}{10000} = 0.0462
-$$
-
-The actual value of $P(A \cap B) = \frac{4}{100} = 0.04$.
-
-Since $P(A \cap B) \neq P(A) \cdot P(B)$, the events are **not independent**.
-
-### Extending the Set to 105
-
-Now, let’s extend the set of integers to 105 and check for independence again.
+The order matters. Given a 3 on the first die, the total is 8 with probability $1/6$. Given the total 8, the first die shows 3 with probability $1/5$, because there are five such pairs. The overlap is the same in both cases, but it is compared with different wholes. How to turn one into the other is the subject of [Bayes' theorem](https://github.com/djeada/Statistics-Notes/blob/main/notes/probability/bayes_theorem.md).
 
-- **Event A**: Divisible by 3.
-- **Event B**: Divisible by 7.
+The bar says nothing about time or cause either. The total is known only after the first die has fallen, and still we can ask about the first die given the total.
 
-**Step 1: Calculate $P(A)$** (Divisibility by 3):
+## Multiplying step by step
 
-The multiples of 3 between 1 and 105 are: $3, 6, 9, \dots, 105$. There are 35 such numbers, so:
+Read the definition from right to left:
 
 $$
-P(A) = \frac{35}{105}
+P(A\cap B)=P(B)\thinspace P(A\mid B) .
 $$
 
-**Step 2: Calculate $P(B)$** (Divisibility by 7):
+This is the *multiplication rule*, and it is the way to calculate when things happen in stages. Two cards are drawn from a deck. The first is a diamond with probability $13/52$. If it was, 12 diamonds are left among 51 cards. So both are diamonds with probability
 
-The multiples of 7 between 1 and 105 are: $7, 14, 21, \dots, 105$. There are 15 such numbers, so:
-
-$$
-P(B) = \frac{15}{105}
-$$
-
-**Step 3: Calculate $P(A \cap B)$**:
-
-The multiples of 21 between 1 and 105 are: $21, 42, 63, 84, 105$, so there are 5 such numbers.
-
 $$
-P(A \cap B) = \frac{5}{105}
+\frac{13}{52}\cdot\frac{12}{51}=\frac1{17}\approx0.059 .
 $$
 
-**Step 4: Check for Independence**:
+An ace followed by a king has probability $\frac4{52}\cdot\frac4{51}\approx0.0060$. Here the second factor is $4/51$ and not $3/51$, since the ace took no king away.
 
-Calculate $P(A) \cdot P(B)$:
+For more stages, each new factor is conditional on everything before it:
 
 $$
-P(A) \cdot P(B) = \frac{35}{105} \times \frac{15}{105} = \frac{525}{11025} = \frac{5}{105}
+P(A\cap B\cap C)=P(A)\thinspace P(B\mid A)\thinspace P(C\mid A\cap B) .
 $$
-
-Since $P(A) \cdot P(B) = P(A \cap B)$, the events are now **independent** with this extended set of numbers.
-
-## Independence of more than two events
-
-For three or more events, mutual independence requires product factorization for every subset, not just every pair. For example, toss two independent fair coins, let $A$ mean the first is heads, $B$ the second is heads, and $C$ that the two results agree. Each event has probability $1/2$, and every pair has intersection probability $1/4$. However, $A\cap B\cap C$ has probability $1/4$, rather than $(1/2)^3=1/8$. These events are pairwise independent but not mutually independent. The product of complements below therefore requires mutual independence.
-
-### Example: Probability of At Least One of n Independent Events Occurring
-
-In probability theory, when calculating the probability that at least one of several independent events occurs, the easiest method is often using the **complementary rule**. This approach is particularly useful when dealing with independent events, where directly applying the **inclusion-exclusion principle** (from the addition rule) can become cumbersome as the number of events increases.
-
-#### Case 1: Three Independent Events
-
-Consider three independent events $A$, $B$, and $C$. We want to find the probability that **at least one of these events occurs**. 
 
-The complementary approach is easier because it first calculates the probability that **none** of the events occur and then subtracts that from 1 (the total probability of the sample space, by Axiom 2).
+**Birthdays.** There are 23 people in a room. What is the probability that two of them share a birthday? The question for the opposite is easier. Let them enter one by one, and suppose that so far all birthdays are different. The second person must avoid 1 day, the third 2 days, the 23rd must avoid 22 days. With 365 equally likely days,
 
-**Step 1: Probability that none of the events occur**
-
-The events $A$, $B$, and $C$ are independent, so the probability that none occur is the product of the individual probabilities that each does not occur:
-
 $$
-P(A^c \cap B^c \cap C^c) = P(A^c) \times P(B^c) \times P(C^c)
+P(\text{all different})=\frac{364}{365}\cdot\frac{363}{365}\cdots\frac{343}{365}\approx0.493 .
 $$
-
-This step is based on the **Multiplication Rule** for independent events (the complements of independent events are also independent).
 
-**Step 2: Complement Rule**
+So with probability $0.507$ at least two people share a birthday.
 
-The probability that **at least one** event occurs is the complement of the probability that none of them occur:
+| People | 2 | 3 | 4 | 10 | 23 | 30 | 50 |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| Shared birthday | 0.3% | 0.8% | 1.6% | 11.7% | 50.7% | 70.6% | 97.0% |
 
-$$
-P(A \cup B \cup C) = 1 - P(A^c \cap B^c \cap C^c)
-$$
+![The probability of any shared birthday rises steeply and passes one half at 23 people, while the probability that somebody shares my birthday reaches only 19% at 80 people](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/probability/conditional_probability_birthday.svg)
 
-**Example Calculation:**
+Most people expect a much larger group, probably because they think of their own birthday. That is a different question. One of the 22 others shares *my* birthday with probability $1-(364/365)^{22}\approx0.059$, and it takes 253 others to make it more likely than not. But 23 people form $23\cdot22/2=253$ pairs, and each pair is a chance.
 
-Suppose each of the events $A$, $B$, and $C$ has a probability of occurring equal to $P(A) = P(B) = P(C) = \frac{1}{6}$.
+The calculation assumes that all days are equally likely and that the birthdays have nothing to do with each other. Real birthdays are not spread evenly, which makes coincidences a little *more* likely. A meeting of twins is another matter.
 
-- The probability of each event **not** occurring is $P(A^c) = P(B^c) = P(C^c) = \frac{5}{6}$.
-- Therefore:
-
-$$
-P(A^c \cap B^c \cap C^c) = \left(\frac{5}{6}\right) \times \left(\frac{5}{6}\right) \times \left(\frac{5}{6}\right) = \left(\frac{5}{6}\right)^3 = \frac{125}{216}
-$$
+## Independence
 
-The probability that at least one event occurs is:
+For the total 7, the hint changed nothing: $P(A\mid B)=P(A)$. Put this into the multiplication rule, and we get the definition of independence. Two events are *independent* if
 
 $$
-P(A \cup B \cup C) = 1 - \frac{125}{216} = \frac{91}{216} \approx 0.4213
+P(A\cap B)=P(A)\thinspace P(B) .
 $$
-
-Thus, the probability that at least one of the three events occurs is approximately $0.4213$.
-
-#### Case 2: n Independent Events
 
-For $n$ independent events $A_1, A_2, \dots, A_n$, the same complementary approach can be extended.
-
-**Step 1: Generalize the Complement Rule**
-
-The probability that **none** of the events occur is:
-
-$$
-P(A_1^c \cap A_2^c \cap \dots \cap A_n^c) = P(A_1^c) \times P(A_2^c) \times \cdots \times P(A_n^c)
-$$
+In this form it is symmetric, and it needs no positive probability. If $B$ tells us nothing about $A$, then $A$ tells us nothing about $B$.
 
-Again, this is based on the **Multiplication Rule** for independent events.
+Sometimes we know from the mechanism that events are independent: two dice do not influence each other. Otherwise it has to be calculated, and the eye is a poor judge. Total 7 and "first die 3" are independent, since $\frac6{36}\cdot\frac16=\frac1{36}$. Total 8 and "first die 3" are not, since $\frac5{36}\cdot\frac16$ is less than $\frac1{36}$. A total of 7 can be completed from every first throw, but a total of 8 cannot, because a 1 spoils it. Whoever hears that the first die is not a 1 has learned something about 8.
 
-**Step 2: Calculate the Complementary Probability**
+*Disjoint* is something else than independent. If two events with positive probability cannot happen together, then one of them rules out the other, and that is as dependent as events can be. Whether events overlap does not settle the matter. A king and a heart overlap in one card and are independent, because $\frac1{52}=\frac4{52}\cdot\frac{13}{52}$. A 4 and an even number on one die overlap too, but given "even" the probability of a 4 rises from $1/6$ to $1/3$.
 
-The probability that at least one of the $n$ independent events occurs is:
+**At least once.** With independence, "at least one" becomes easy through its opposite. The complements of independent events are independent as well, so three throws are all without a six with probability $(5/6)^3=125/216$, and
 
 $$
-P(A_1 \cup A_2 \cup \cdots \cup A_n) = 1 - P(A_1^c) \times P(A_2^c) \times \cdots \times P(A_n^c)
+P(\text{at least one six})=1-\left(\frac56\right)^3=\frac{91}{216}\approx0.421 .
 $$
-
-This is the complement rule again, which relies on $P(S)=1$.
-
-### Dice Example: At Least One Six in Three Rolls
 
-Consider rolling a fair six-sided die three times, and let $A$, $B$, and $C$ represent the events of rolling a six on the first, second, and third rolls, respectively.
+Adding $\frac16+\frac16+\frac16=\frac12$ would count the throws with several sixes more than once.
 
-**Step 1: Calculate the Complementary Probability**
+**Three events.** Toss two fair coins. Let $A$ be "the first shows heads", $B$ "the second shows heads" and $C$ "both show the same". Each has probability $1/2$, and each two of them happen together exactly for two heads, with probability $1/4$. So every pair is independent. Yet $A$ and $B$ together make $C$ certain. For three or more events, *mutual* independence requires the product rule for every subset, here also $P(A\cap B\cap C)=1/8$. In fact it is $1/4$. The formula for "at least once" needs mutual independence. Pairs are not enough.
 
-- The probability of rolling a six on any roll is $P(A) = P(B) = P(C) = \frac{1}{6}$.
-- The probability of **not** rolling a six on any roll is $P(A^c) = P(B^c) = P(C^c) = \frac{5}{6}$.
-- The probability of **not** rolling a six in any of the three rolls is:
+## Independent once you know
 
-$$
-P(A^c \cap B^c \cap C^c) = \left(\frac{5}{6}\right)^3 = \frac{125}{216}
-$$
+A box contains two coins that look alike. One is fair, the other is bent and shows heads with probability $9/10$. We take one at random and toss it twice. Are the tosses independent?
 
-**Step 2: Calculate the Probability of Rolling at Least One Six**
+Given the coin, yes. A coin has no memory. But we do not know which one we hold. Averaging over the two cases,
 
-The probability of rolling at least one six in the three rolls is:
-
 $$
-P(A \cup B \cup C) = 1 - \frac{125}{216} = \frac{91}{216} \approx 0.4213
+P(\text{heads})=\frac{0.5+0.9}2=0.7,\qquad
+P(\text{two heads})=\frac{0.5^2+0.9^2}2=0.53 ,
 $$
-
-Thus, the probability of rolling at least one six in three rolls is approximately $0.4213$.
 
-This example combines the **Multiplication Rule** for independent events with the complement rule.
+while independence would require $0.7^2=0.49$. After one head, the next toss shows heads with probability $0.53/0.7\approx0.757$ instead of $0.7$. The first toss does not influence the second. It tells us something about the coin, and the coin tells us something about the second toss.
 
-![Figure for Dice Example: At Least One Six in Three Rolls](https://github.com/djeada/Statistics-Notes/assets/37275728/813b1539-531f-4a1f-8248-757aca88bf8c)
+Events $A$ and $B$ are *conditionally independent given* $C$ if $P(A\cap B\mid C)=P(A\mid C)\thinspace P(B\mid C)$. The coins show that this does not imply independence. A hidden common cause makes things go together that have no effect on each other.
 
-## The Birthday Paradox
+The reverse happens as well. Two dice are independent. But given that the total is 7, each die determines the other completely. Selecting cases can create a connection where none existed. If a college admits applicants who are strong in mathematics or in sports, the strong mathematicians among its students will be weaker in sports on average, even if the two talents are unrelated in the population. The course lesson on [sampling bias](https://github.com/djeada/Statistics-Notes/blob/main/course/05-sampling-bias-and-simpson-s-paradox/theory.md) has more of this kind.
 
-The birthday paradox refers to the surprising probability that in a group of randomly chosen people, at least two will share the same birthday. The intuition might suggest that this probability is low for small groups, but in fact, it's much higher than one might expect. To understand this better, we calculate the complementary probability — the probability that **all** people in the group have **different birthdays**.
+## Monty Hall, or what exactly did we learn?
 
-Assumptions:
+In a game show there is a car behind one of three doors and a goat behind each of the others. We pick door 1. The host opens door 3 and shows a goat. "Would you like to switch to door 2?" Two doors are left, so it seems to make no difference.
 
-- There are 365 days in a year.
-- We ignore leap years for simplicity.
-- Birthdays are uniformly distributed, meaning each day is equally likely to be a birthday.
+It depends on how the host came to open door 3. Take the usual rules, which should always be stated: the car is behind each door with probability $1/3$. The host knows where it is. He always opens one of the two other doors, always one with a goat, and always offers the switch. If both have goats, he picks one at random.
 
-- Different people's birthdays are modeled as independent. Relatives or other selected groups can violate that approximation.
+- Car behind 1 (probability $1/3$): he opens door 2 or 3, each with probability $1/2$. "Car behind 1 and he opens 3" has probability $1/6$.
+- Car behind 2 (probability $1/3$): he must open door 3. The probability of this case is $1/3$.
+- Car behind 3: he must open door 2, which has not happened.
 
-The calculation concerns any matching pair in the group, rather than someone matching one designated person's birthday. There are $n(n-1)/2$ possible pairs, which explains why matches become likely well before $n$ approaches 365. Pair-match events overlap, so simply adding their probabilities is only an approximation; the no-match product avoids that double counting.
+What we saw, "he opens door 3", has probability $\frac16+\frac13=\frac12$. Hence
 
-To find the probability that at least two people share a birthday, we use the complement of the event where all $n$ people have different birthdays. That is:
-
 $$
-P(\text{at least one shared birthday}) = 1 - P(\text{all birthdays different})
+P(\text{car behind 2}\mid\text{he opens 3})=\frac{1/3}{1/2}=\frac23 .
 $$
 
-### For Two People
+Switching doubles the chance of winning.
 
-For two people, the probability that they **do not** share the same birthday is:
+![Two squares divided by the position of the car and the door that is opened. With a host who knows, the area for the car behind door 2 is twice that for door 1. With a blind host both are equal](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/probability/conditional_probability_doors.svg)
 
-$$
-P(B_2) = \frac{364}{365}
-$$
+Now let the host open door 2 or 3 blindly, and *by luck* there is a goat (right panel). The same goat, the same door, but the two remaining cases have equal areas, and switching wins with probability $1/2$. The difference lies in the case "car behind 2". A host who knows is forced to door 3 and does so always. The blind host does it only half of the time.
 
-This is the probability that the second person chooses a different birthday from the first person.
+A few lines of Python go through all cases:
 
-Therefore, the probability that **at least two people share the same birthday** is the complement:
+```python
+from fractions import Fraction
 
-$$
-P(\text{at least one shared birthday for 2 people}) = 1 - P(B_2) = 1 - \frac{364}{365} \approx 0.00274
-$$
 
-So, the probability is approximately 0.27% for two people.
+def switching_wins(host_knows):
+    left = {1: Fraction(0), 2: Fraction(0)}
+    for car in (1, 2, 3):
+        choices = [d for d in (2, 3) if not (host_knows and d == car)]
+        for opened in choices:
+            if opened == 3 and car != 3:  # this is what we saw
+                left[car] += Fraction(1, 3) / len(choices)
+    return left[2] / sum(left.values())
 
-### For Three People
 
-For three people, we first calculate the probability that all three have different birthdays:
+print(switching_wins(host_knows=True), switching_wins(host_knows=False))
+```
 
-$$
-P(B_3) = \frac{364}{365} \times \frac{363}{365}
-$$
+```text
+2/3 1/2
+```
 
-The second person avoids the first person's birthday, and the third person avoids the birthdays of the first two people.
+The intuitive answer $1/2$ is the right answer to another question. It is $P(\text{car behind 2}\mid\text{no car behind 3})$. But we learned more than "no car behind 3". We learned that this host, with his rules, showed us this door. The condition must be the whole observation, including the way it reached us. If the host offers the switch only to people who have picked the car, switching always loses.
 
-Therefore, the probability that at least two people share the same birthday is:
+## Where the formula ends
 
-$$
-P(\text{at least one shared birthday for 3 people}) = 1 - P(B_3) = 1 - \frac{364}{365} \times \frac{363}{365} \approx 1 - 0.9918 = 0.0082
-$$
+The definition divides by $P(B)$. If $B$ has probability 0, it says nothing. That is no exotic case: "the temperature is exactly 20 degrees" has probability 0 in every continuous model, and we want to condition on it all the time. There one works with densities, which are ratios in very small intervals. The note on [joint distributions](https://github.com/djeada/Statistics-Notes/blob/main/notes/joint_distributions_and_covariance/joint_distributions.md) introduces them.
 
-This gives a probability of approximately 0.82%.
+And a conditional probability describes, it does not explain. If $P(\text{wet street}\mid\text{open umbrellas})$ is high, closing the umbrellas will not dry the street.
 
-### For Four People
+## Questions
 
-For four people, the probability that all four have different birthdays is:
+**1.** A family has two children, and boys and girls are equally likely and independent. What is the probability that both are boys (a) if you ask "is at least one of them a boy?" and the answer is yes, (b) if you meet one of the children, picked at random, in the street, and it is a boy?
 
-$$
-P(B_4) = \frac{364}{365} \times \frac{363}{365} \times \frac{362}{365}
-$$
+<details>
+<summary>Answer</summary>
 
-The fourth person avoids the birthdays of the first three.
+The four families BB, BG, GB, GG are equally likely. In (a), three of them answer yes and one is BB, so the probability is $1/3$. In (b), a family BB always shows you a boy, while BG and GB do so only half of the time. That gives $\frac{1/4}{1/4+1/8+1/8}=\frac12$. In both cases you know that there is at least one boy, but you learned it in different ways, as with the two hosts.
 
-Therefore, the probability that at least two people share the same birthday is:
+</details>
 
-$$
-P(\text{at least one shared birthday for 4 people}) = 1 - P(B_4) = 1 - \frac{364}{365} \times \frac{363}{365} \times \frac{362}{365} \approx 1 - 0.9836 = 0.0164
-$$
+**2.** A number is drawn at random from 1 to 100. Are "divisible by 3" and "divisible by 7" independent? What about numbers from 1 to 105?
 
-This gives a probability of approximately 1.64%.
+<details>
+<summary>Answer</summary>
 
-### General Case for $n$ People
+Up to 100 there are 33 multiples of 3, 14 of 7 and 4 of both. The product $0.33\cdot0.14=0.0462$ differs from $0.04$, so they are dependent, if only slightly. Up to 105 there are 35, 15 and 5, and $\frac{35}{105}\cdot\frac{15}{105}=\frac5{105}$. They are independent. This is a property of the numbers, and no intuition about "influence" would have found it.
 
-For $n$ people, we generalize this approach. The probability that all $n$ people have different birthdays is calculated by successively multiplying the probabilities that each additional person has a different birthday, given that the previous people have already chosen different birthdays.
+</details>
 
-For the $n$-th person, the probability that they have a different birthday from the previous $n-1$ people, given that the first $n-1$ people have different birthdays, is:
+**3.** Three dice are thrown, and we hear that there is at least one six. What is the probability that the first die shows a six? And that all three do?
 
-$$
-P(A_n | B_{n-1}) = 1 - \frac{n-1}{365} = \frac{365 - (n-1)}{365}
-$$
+<details>
+<summary>Answer</summary>
 
-Thus, the overall probability that all $n$ people have different birthdays is the product of all these conditional probabilities:
+"First die six" is part of "at least one six", so the overlap is the event itself: $\frac{1/6}{91/216}=\frac{36}{91}\approx0.396$. In the same way, three sixes have probability $\frac{1/216}{91/216}=\frac1{91}$. Without the hint it would be $1/6$ and $1/216$.
 
-$$
-P(B_n) = P(A_n | B_{n-1}) \times P(A_{n-1} | B_{n-2}) \times \cdots \times P(A_3 | B_2) \times P(B_2)
-$$
+</details>
 
-This product simplifies to:
+**4.** A plant has two pumps, each of which fails in a given year with probability 0.01. The manual says that both fail with probability 0.0001. When is this wrong, and by how much?
 
-$$
-P(B_n) = \frac{365}{365} \times \frac{364}{365} \times \frac{363}{365} \times \cdots \times \frac{365 - (n-1)}{365}
-$$
+<details>
+<summary>Answer</summary>
 
-Therefore, the probability that at least two people share a birthday is:
+The number assumes independence. In general the probability is $0.01\cdot P(\text{second fails}\mid\text{first fails})$. Pumps of the same age, in the same flood, on the same power line fail together. If the conditional probability is only $0.1$, both fail with probability $0.001$, ten times as often as the manual says.
 
-$$
-P(\text{at least one shared birthday for } n \text{ people}) = 1 - P(B_n)
-$$
+</details>
 
-The product applies directly for $1\leq n\leq365$ (and becomes zero when the 366th person is included). For $n>365$, a shared birthday is certain under the 365-day model, by the pigeonhole principle. Continuing the written factors beyond the first zero would not describe conditional probabilities, because the event of all earlier birthdays being distinct already has probability zero.
+**5.** Clouds make rain more likely, $P(\text{rain}\mid\text{clouds})>P(\text{rain})$. Does it follow that rain makes clouds more likely?
 
-Let's calculate the probabilities for small group sizes:
+<details>
+<summary>Answer</summary>
 
-- **2 people**: $P(\text{at least one shared birthday}) \approx 0.00274$ (0.27%)
-- **3 people**: $P(\text{at least one shared birthday}) \approx 0.0082$ (0.82%)
-- **4 people**: $P(\text{at least one shared birthday}) \approx 0.0164$ (1.64%)
-- **5 people**: $P(\text{at least one shared birthday}) \approx 0.027$ (2.7%)
-- **10 people**: $P(\text{at least one shared birthday}) \approx 0.117$ (11.7%)
-- **23 people**: $P(\text{at least one shared birthday}) \approx 0.507$ (50.7%)
-- **30 people**: $P(\text{at least one shared birthday}) \approx 0.706$ (70.6%)
-- **50 people**: $P(\text{at least one shared birthday}) \approx 0.97$ (97%)
+Yes, in the sense of probability. Both statements say that $P(\text{rain}\cap\text{clouds})>P(\text{rain})\thinspace P(\text{clouds})$. The first divides this by $P(\text{clouds})$, the second by $P(\text{rain})$. Association has no direction. Causes do, but they are not in the formula.
 
-Below is the visualization of the probability that at least two people share the same birthday as the group size increases. The red dashed line indicates the 50% probability mark, which occurs at around 23 people:
+</details>
 
-![Figure for General Case for $n$ People](https://github.com/user-attachments/assets/c0b74baa-a2d8-4695-ac32-ab0fdeb49543)
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/probability/conditional_probability.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/probability/conditional_probability.ipynb).

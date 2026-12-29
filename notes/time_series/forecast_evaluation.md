@@ -1,356 +1,184 @@
 # Forecast Evaluation and Backtesting
 
-A backtest recreates forecasting decisions at historical dates. At each date, hide the later observations, run the procedure using the information then available, and score the resulting predictions when their target observations become available. This evaluates a forecasting process rather than how closely a fitted curve follows the data used to estimate it.
+It is New Year 2010, and we want the sea temperature off the coast of Ecuador and Peru for the next twelve months. Two simple forecasts are at hand. The first gives for each month the mean of that month in all earlier years. Meteorologists call this *climatology*. The second notes that December was 0.51 °C warmer than usual and expects the sea to stay that much above the usual value. This is called *persistence*.
 
-The procedure includes preprocessing, parameter estimation, model selection, predictor forecasts, and any update rule. If one of those steps uses later information, a chronological split of the final target rows does not rescue the experiment.
+| 2010 | measured | climatology | error | persistence | error |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| January | 24.70 | 24.39 | 0.31 | 24.89 | −0.19 |
+| February | 26.16 | 25.83 | 0.33 | 26.34 | −0.18 |
+| March | 26.54 | 26.24 | 0.30 | 26.75 | −0.21 |
+| April | 26.04 | 25.38 | 0.66 | 25.88 | 0.16 |
+| May | 24.75 | 24.15 | 0.60 | 24.66 | 0.09 |
+| June | 23.26 | 22.83 | 0.43 | 23.33 | −0.07 |
+| July | 21.11 | 21.75 | −0.64 | 22.26 | −1.15 |
+| August | 19.49 | 20.87 | −1.38 | 21.37 | −1.88 |
+| September | 19.28 | 20.61 | −1.33 | 21.11 | −1.83 |
+| October | 19.73 | 20.88 | −1.15 | 21.39 | −1.66 |
+| November | 20.44 | 21.54 | −1.10 | 22.05 | −1.61 |
+| December | 22.07 | 22.70 | −0.63 | 23.21 | −1.14 |
 
-Specify the target, origins, horizons, available predictors, and scoring rule before comparing methods. Use the same evaluation cases for every candidate and include a baseline that represents the simplest plausible structure. Then examine errors by horizon and through time: an overall average can hide a failure at the horizon or regime that matters for the decision.
+![The measured temperature of 2010 with both forecasts: until June persistence is closer, from July on the sea is much colder than either forecast and climatology is closer](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/forecast_evaluation_year.svg)
 
-## Worked calculation: three errors and one scale
+In every month until June persistence was closer, and in every month afterwards climatology. So which one is better? One year cannot tell. We need a fair measure, many repetitions, and an idea of how much of the difference is luck.
 
-Suppose the actual values are $(10,12,9)$ and forecasts are $(9,11,10)$. Using the convention $e=y-\hat y$, the errors are $(1,1,-1)$, so
+The data are monthly means from 1950 to 2010, included in `statsmodels` as `elnino`. The methods are kept simple on purpose. Everything here works in the same way for [more elaborate ones](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/forecasting.md).
 
-$$
-\mathrm{MAE}=\frac{1+1+1}{3}=1,
-\qquad
-\mathrm{RMSE}=\sqrt{\frac{1+1+1}{3}}=1.
-$$
+## One number for many errors
 
-If the in-sample naive scale is 2, then
-
-$$
-\mathrm{MASE}=\frac{1}{2}=0.5.
-$$
-
-The scale must be calculated using only the training portion available at each forecast origin. Here the fixed scale is 2 for all three errors. If the training window and its scale change between origins, calculate each scaled error with its corresponding training scale before aggregating. A scale computed from future test values would leak information. A rolling-origin evaluation repeats this calculation through time so that every forecast is produced using past information only.
-
-![Rolling-origin forecasts and forecast errors](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/student/15_forecast_backtesting.png)
-
-The figure makes the evaluation design explicit: the forecast origin moves forward, the model is refit or updated using the information available at that date, and the later observation is used only to score the forecast.
-
-## The evaluation question
-
-Forecast evaluation asks a different question from in-sample fit: **How well would this forecasting procedure have predicted observations that were genuinely in the future when each forecast was issued?**
-
-## Preserve Temporal Order
-
-Randomly shuffling observations destroys the information structure of a forecasting problem. A valid evaluation keeps training observations earlier than validation or test observations. Validation periods can be used for model or hyperparameter selection, while the final test period should remain untouched until the procedure has been selected.
-
-![Temporal leakage](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/forecasting/07_temporal_leakage.png)
-
-The figure contrasts a valid chronological split with a leaked evaluation. The issue is not only where the target rows are split: preprocessing, feature construction, imputation, and predictor forecasts must also respect the same information boundary.
-
-## Rolling-Origin Evaluation
-
-A single holdout records performance over one part of history, which may be unusually easy, volatile, or structurally different. Rolling origins repeat the forecast experiment at several dates. An expanding training window retains all earlier observations; a fixed rolling window deliberately discards older ones. Choose the rule according to how the deployed procedure will update, and apply it consistently when comparing candidates.
-
-For horizon $h$, define the forecast error at origin $t$ as
+The error is the actual value minus the forecast, $e_t=y_t-\hat y_t$. A positive error means that the forecast was too low. Three summaries are common:
 
 $$
-e_{t,h}=y_{t+h}-\hat y_{t+h\mid t}.
+\mathrm{ME}=\frac1n\sum e_t,\qquad \mathrm{MAE}=\frac1n\sum|e_t|,\qquad \mathrm{RMSE}=\sqrt{\frac1n\sum e_t^2} .
 $$
 
-![Rolling origins](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/forecasting/02_rolling_origins.png)
+The mean error, or *bias*, shows whether the forecasts lean to one side. For climatology it is −0.30 in 2010: too high on average, though half of the year was too low. The MAE is the typical size of a miss, 0.74 for climatology and 0.85 for persistence. The RMSE gives large misses more weight, and here it is 0.83 against 1.12.
 
-The rolling-origin figure shows how the training window, origin, and forecast horizon move together. Accuracy should be reported by horizon whenever short- and long-horizon decisions have different importance.
+MAE and RMSE do not only differ in taste. The MAE is smallest for the median of what may happen, the RMSE for the mean. The note on [metrics](https://github.com/djeada/Statistics-Notes/blob/main/notes/resampling_and_model_assessment/metrics.md) shows this, and helps with the choice. Take the measure that fits the number you want to forecast.
 
-## Baselines First
+## The trouble with percentages
 
-A baseline is a forecast with a clear persistence assumption. Naive repeats the latest level, seasonal-naive repeats the latest corresponding season, drift extends the historical average change, and the historical mean assumes a stable level without useful short-run dynamics. A sophisticated method should be compared with the relevant baseline on the same origins; comparing it with an unsuitable benchmark can exaggerate its value.
+The *mean absolute percentage error*, MAPE, divides each error by the actual value. It seems to be made for comparing series with different units. But look at what happens to climatology, over all the forecasts we shall make below:
 
-![Forecast baselines](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/forecasting/01_baseline_forecasts.png)
+| Unit | MAPE of climatology |
+| --- | ---: |
+| °C | 3.43% |
+| °F | 1.97% |
+| K | 0.28% |
 
-The baseline figure shows that different simple rules encode different assumptions: persistence, repeating seasonality, linear drift, or reversion to a stable historical mean. Choose the baseline that reflects the simplest plausible structure in the problem.
+The forecasts are the same, only the thermometer has changed. A percentage makes sense only where zero means "nothing", as for sales or lengths. And there the actual value can be zero, or near it, and a single such month makes the MAPE infinite or enormous.
 
-## Point Forecast Metrics
+There is a third problem, less visible. If the forecast is 15 and the truth is 10, the error is 50%. If the forecast is 10 and the truth is 15, it is 33%. A forecast that is too low can never be off by more than 100% (for positive values), one that is too high has no limit. So the MAPE rewards forecasts that are too low. Let the demand be 1, 2 or 6, each with probability one third. The mean is 3 and the median 2. The MAPE is 100% for the forecast 3, 56% for 2, and only 44% for 1. Whoever is paid by MAPE will order too little.
 
-For errors $e_i=y_i-\hat y_i$,
-
-$$
-\mathrm{MAE}=\frac{1}{n}\sum_{i=1}^{n}|e_i|,
-\qquad
-\mathrm{RMSE}=\sqrt{\frac{1}{n}\sum_{i=1}^{n}e_i^2}.
-$$
-
-Mean Absolute Scaled Error compares the absolute forecast error with an in-sample naive scale. For seasonal period $m$,
+A better way to a number without units is to divide by the error of a simple rule on the same series. The *mean absolute scaled error*, MASE, takes the seasonal naive rule, "as twelve months ago", in the training data:
 
 $$
-\mathrm{MASE}=
-\frac{\frac{1}{n}\sum_{i=1}^{n}|e_i|}
-{\frac{1}{T-m}\sum_{t=m+1}^{T}|y_t-y_{t-m}|}.
+\mathrm{MASE}=\frac{\mathrm{MAE}}{q},\qquad q=\frac1{T-m}\sum_{t=m+1}^{T}|y_t-y_{t-m}| .
 $$
 
-MAPE can be useful when percentage error has a meaningful interpretation and values are strictly positive and comfortably away from zero. It is undefined at zero and unstable near zero. MASE has a denominator limitation too: if the training series has no changes at the chosen naive or seasonal-naive lag, its scale is zero and the usual ratio is undefined.
+Here $m$ is the length of the season and $T$ the number of training values. For our series up to 1979, $q=1.17$ °C. In °F both the numerator and $q$ grow by the factor 1.8, and the MASE stays the same. Zeros do no harm as long as the training data are not constant.
 
-![Point metrics](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/forecasting/03_point_metrics.png)
+Read it with care. A MASE below 1 says that the errors are smaller than those of the simple rule *in the training period*. If the later period is calmer, everybody gets below 1, the simple rule as well. And for forecasts many steps ahead of a growing series, the simple rule itself is far above 1. So always calculate the simple rule on the test data too, as we do now.
 
-The point-metrics figure illustrates that MAE and RMSE can rank the same errors differently because RMSE gives more weight to large misses. Metric choice should reflect the loss that matters in deployment rather than habit.
+## Backtesting: forecast the past
 
-## Prediction Intervals
+We have 61 years. So we can place ourselves at the end of 1979, use only what was known then, and forecast the next twelve months. Then we move one month forward and do it again, up to the end of 2009. This is a *backtest*. The moment from which we look ahead is the *origin*, and the distance is the *horizon*.
 
-A nominal 90% prediction interval should contain the target about 90% of the time over an appropriate collection of comparable cases. Too many misses suggest undercoverage, but very wide intervals can achieve high coverage while communicating little. Report coverage and width together, and inspect whether failures concentrate at long horizons or during volatile periods. Finite-sample coverage will vary, so do not expect exact equality with the nominal percentage.
+```python
+def backtest(y, forecast, first, steps, window=None):
+    errors = []
+    for origin in range(first, len(y) - steps + 1):
+        start = 0 if window is None else origin - window
+        errors.append(y[origin : origin + steps] - forecast(y[start:origin], steps))
+    return np.array(errors)     # one row per origin, one column per step ahead
+```
 
-![Interval coverage](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/forecasting/04_interval_coverage.png)
+The function `forecast` gets nothing but the past. This is the best protection against using the future by mistake.
 
-The figure shows why nominal coverage alone is not enough: intervals can achieve high coverage simply by being too wide. A useful interval is both appropriately calibrated and reasonably narrow.
+We get 361 origins with twelve errors each. Averaged over everything, the MAE is 0.82 for climatology, 0.91 for persistence and 1.17 for the rule "as last year" (MASE 0.70, 0.77 and 1.00). But the average hides the main result:
 
-For probabilistic forecasts, quantile or pinball loss evaluates predicted quantiles directly and can be aggregated across several quantile levels.
+![Mean absolute error by months ahead: climatology stays at 0.82, persistence rises from 0.35 to 1.18 and crosses climatology between four and five months, last year is flat near 1.17](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/forecast_evaluation_horizon.svg)
 
-## Leakage
+One month ahead persistence is more than twice as good as climatology. After four months the advantage is gone, and after a year persistence is as bad as "last year". What the sea is like today says much about the next month and little about the next winter. So "which is better?" has the answer "that depends on how far ahead", and errors should be reported by horizon. (Someone who needs all twelve months can go from the one to the other by letting the deviation shrink with the distance.)
 
-Common leakage sources include full-data normalization, future-aware imputation, centered rolling features, selecting hyperparameters on the final test period, using future exogenous values that would not have been known at the forecast origin, and shuffled cross-validation.
+### Expanding or sliding?
 
-Every feature should answer the same question: **Would this value have been available when the forecast was issued?**
+At each origin we used the whole past, so the window *expands*. One can also use only the latest $W$ values, a *sliding* window. More data mean less noise in the estimates, but older data may come from a world that no longer exists.
 
-Information criteria such as AIC, AICc, and BIC can help select candidates in sample, but they are not substitutes for out-of-sample forecast evaluation.
+![Left: expanding windows always begin at the first value, sliding windows keep their length and move. Right: for the Nile the error is lowest with a window of ten years, higher with 30, and much higher with all years](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/forecast_evaluation_windows.svg)
 
-See the companion [forecast-backtesting notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/forecast_backtesting.ipynb) for an additional worked environment.
+The flow of the Nile fell around 1899. Suppose we forecast each year from 1901 to 1970 by a mean of the past. With all years so far the RMSE is 178. The high values from before the fall are never forgotten. With the last 30 years it is 155, with the last ten 144, and with only five it rises again to 147, because the mean of five values is noisy. For the sea temperature there is no such break, and a window of 20 years is no better for climatology than the whole past. If you try several windows and keep the best, the choice belongs to the method, and its quality has to be measured on later data.
 
-## Reconstructing and scoring the historical forecasting experiment
+### Knowledge from the future
 
-Forecast evaluation is an experiment repeated at historical dates. The central object is not only a fitted model; it is the entire **forecasting procedure**:
+A backtest is worthless if the future leaks into it. The obvious way is to fit a model on everything and then "forecast" the last years. Subtler ways are common: scaling with the mean of the whole series, seasonal factors from all years, data in their revised form that nobody had at the time, or tomorrow's weather as a predictor.
 
-1. how the data are transformed;
-2. how features are constructed;
-3. how parameters are estimated;
-4. how future predictors are obtained;
-5. how the forecast is produced;
-6. how the error or interval score is recorded.
-
-If any step uses information from after the forecast origin, the evaluation is optimistic even if the final model equation itself looks valid.
-
-### Information sets and forecast origins
-
-Let $\mathcal F_t$ denote the information available immediately after observing $y_t$. Under squared-error loss, the optimal one-step conditional-mean forecast is
+Smoothing is a treacherous case. Take a random walk with steps of variance $\sigma^2$. Nobody can forecast its next value with an error below $\sigma$. Now replace every value by the mean of itself and its two neighbors, and use the smoothed value of today as the forecast for tomorrow. With the steps $w_t$ and $w_{t+1}$ the error is
 
 $$
-\hat y_{t+1\mid t}=E(y_{t+1}\mid\mathcal F_t),
+x_{t+1}-\frac{x_{t-1}+x_t+x_{t+1}}3=\frac{2w_{t+1}+w_t}3,
 $$
 
-and a two-step forecast is
+with the standard deviation $\sigma\sqrt{5}/3=0.75\sigma$. The impossible has improved by 25%, because a third of tomorrow was already in the forecast.
+
+## Do the intervals keep their promise?
+
+A forecast without uncertainty is half a forecast. How wide should the interval be? The simplest source is an earlier backtest. We forecast in the same way from every month between January 1960 and January 1979, take the RMSE for each horizon, and use $\pm1.28$ RMSE as an 80% interval for the years from 1980 on. Then we count how often the truth lies inside. This share is the *coverage*.
+
+One month ahead, the persistence interval is 1.14 °C wide and covers 80.3%. Very good. But look closer.
+
+![Left: errors one month ahead with the 80% band, misses in red, more of them in some years. Right: the share inside by calendar month, from 60 percent in April to 90 percent in December](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/forecast_evaluation_coverage.svg)
+
+In April only 60% are inside, from June to January 83% to 90%. The sea is less predictable in spring, and an interval with the same width all year is then too narrow, and too wide in the other months. The right coverage on average can be the sum of two mistakes. So count separately for seasons, for horizons, and for quiet and restless times. With 30 values per month such shares are uncertain, though, by about ±14 points for a true 80%.
+
+Coverage alone is also too easy to satisfy. The climatology interval covers 81.4%, but it is 2.42 °C wide, more than twice as wide as the other. Between two intervals that keep their promise, the narrower one is better. The *interval score* puts both into one number. It is the width, plus a fine of $2/\alpha$ times the distance for each value outside, where $\alpha$ is 0.2 for an 80% interval. Small is good:
+
+| Months ahead | climatology: width, inside, score | persistence: width, inside, score |
+| --- | --- | --- |
+| 1 | 2.42, 81.4%, 4.42 | 1.14, 80.3%, 1.60 |
+| 3 | 2.42, 81.4%, 4.42 | 2.10, 77.8%, 3.21 |
+| 6 | 2.42, 81.4%, 4.42 | 2.95, 81.7%, 4.38 |
+| 12 | 2.43, 80.9%, 4.43 | 3.84, 77.3%, 6.23 |
+
+Why intervals widen with the horizon, and what model-based intervals leave out, is explained under [ARIMA models](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/arima_models.md).
+
+## Is the difference real?
+
+Three months ahead, the MAE is 0.82 for climatology and 0.70 for persistence. Is this more than luck? For each origin calculate the difference of the losses, $d_t=|e_t^{\mathrm{clim}}|-|e_t^{\mathrm{pers}}|$. If both forecasts are equally good, its expectation is zero. So we test whether the mean $\bar d=0.122$ is compatible with zero. This is the idea of the *Diebold-Mariano test*. Any loss will do, also squares or costs in euros.
+
+It would be a [t-test](https://github.com/djeada/Statistics-Notes/blob/main/notes/hypothesis_testing_and_confidence_intervals/hypothesis_testing.md) of the mean if the $d_t$ were independent. They are not. The forecasts for March, April and May are all hit by the same warm spring, and warm periods last for months. The variance of a mean of $n$ correlated values is
 
 $$
-\hat y_{t+2|t}=E(y_{t+2}\mid\mathcal F_t).
+\mathrm{Var}(\bar d)\approx\frac1n\left(\gamma(0)+2\sum_{k=1}^{K}\gamma(k)\right),
 $$
 
-The notation emphasizes the information boundary. A forecast made at time $t$ cannot use $y_{t+1}$ to tune a transformation, estimate a scaling constant, choose a lag order, or fill a missing value.
+with the autocovariances $\gamma(k)$ of $d_t$. How many lags $K$? The errors of the best possible forecast $h$ steps ahead are uncorrelated from lag $h$ on, because they share no surprises. So the original recipe takes $K=h-1$. But real forecasts are not the best possible. Climatology ignores the present, and its errors are related over many months even one step ahead. We take twelve lags, with weights that fall with the lag (the *Newey-West* estimator).
 
-For fixed horizon $h$,
+![Left: the difference three months ahead, with two huge peaks in favor of persistence in 1983 and 1997 to 1998. Right: the mean difference by horizon; the honest intervals are about twice as wide as the naive ones and contain zero from three to six months](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/forecast_evaluation_difference.svg)
 
-$$
-e_{t,h}=y_{t+h}-\hat y_{t+h\mid t}.
-$$
+For three months ahead, the mean is 2.62 standard errors away from zero if we pretend that the values are independent, and only 1.19 with the correlation. The "significant" advantage dissolves. The left picture shows why. It comes mostly from two episodes, the strong El Niño events of 1982–83 and 1997–98. 361 origins contain far fewer independent experiences. For one month ahead the advantage of persistence survives (3.83), and from seven months on so does that of climatology. In between, the data do not decide.
 
-State the sign convention because directional bias changes sign if error is defined as forecast minus actual. MAE and RMSE are unaffected by that reversal, but mean error and calibration plots are not.
+Ignoring the correlation is a serious mistake. We simulated 4,000 times 120 origins of a series for which both forecasts, the mean and the last value, are equally good. A test at the 5% level that assumes independence found a difference in 5% of the cases for one step ahead, in 21% for three steps, and in 54% for twelve. The Diebold-Mariano test with $h-1$ lags and the usual correction for small samples (by Harvey, Leybourne and Newbold) gave 5%, 6% and 12%. This is much better, but for long horizons and short histories it still finds too much.
 
-### A concrete expanding-window calculation
+The test has other limits as well. It compares two series of forecasts, not two models. If one model contains the other, the theory needs changes, because under the null hypothesis both make the same forecasts in the long run. If you compare twenty methods and test the best against the baseline, the p-value is far too small, since the best was [chosen for its luck](https://github.com/djeada/Statistics-Notes/blob/main/notes/resampling_and_model_assessment/validation_and_model_selection.md). And every test speaks about the period it has seen. No calculation shows that the next thirty years will be like the last thirty.
 
-Suppose the observed series is
+So the honest order is: fix the measure, the horizon and the baseline first, choose among the methods on one part of the past, and use the latest part once, for the chosen method and the baseline. The course practices this in lessons on [baselines](https://github.com/djeada/Statistics-Notes/blob/main/course/21-naive-and-seasonal-naive-forecasts/theory.md), [backtesting](https://github.com/djeada/Statistics-Notes/blob/main/course/24-backtesting-and-forecast-accuracy/theory.md) and [intervals](https://github.com/djeada/Statistics-Notes/blob/main/course/25-prediction-intervals-and-forecast-uncertainty/theory.md).
 
-| time | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| $y_t$ | 10 | 12 | 11 | 14 | 13 | 16 | 15 |
+## Questions
 
-Use the naive rule $\hat y_{t+1\mid t}=y_t$ and evaluate one-step forecasts at origins $t=3,4,5,6$:
+**1.** The actual values are 10, 12, 9 and 0, the forecasts 9, 14, 9 and 2. Calculate ME, MAE, RMSE and MAPE.
 
-| origin $t$ | training values | forecast | actual | error |
-|---:|---|---:|---:|---:|
-| 3 | 10, 12, 11 | 11 | 14 | 3 |
-| 4 | 10, 12, 11, 14 | 14 | 13 | -1 |
-| 5 | 10, 12, 11, 14, 13 | 13 | 16 | 3 |
-| 6 | 10, 12, 11, 14, 13, 16 | 16 | 15 | -1 |
+<details>
+<summary>Answer</summary>
 
-At each origin the naive forecast uses only the latest observation then available. The resulting errors $(3,-1,3,-1)$ separate direction from size: the method underpredicts by 3 twice and overpredicts by 1 twice. Absolute and squared scores summarize magnitude, while the mean error reveals that the signs do not balance. The calculations below use all four forecasts rather than only a favorable subset.
+The errors are 1, −2, 0, −2. ME $=-3/4=-0.75$, MAE $=5/4=1.25$, RMSE $=\sqrt{9/4}=1.5$. The MAPE does not exist, because the last error would be divided by zero. Leaving out this value would hide one of the two largest misses.
 
-$$
-\mathrm{MAE}=\frac{3+1+3+1}{4}=2,
-$$
+</details>
 
-and
+**2.** A colleague reports MASE 0.8 for a new model on last year's sales. What do you ask?
 
-$$
-\mathrm{RMSE}
-=\sqrt{\frac{3^2+(-1)^2+3^2+(-1)^2}{4}}
-=\sqrt5
-\approx2.236.
-$$
+<details>
+<summary>Answer</summary>
 
-The mean error is
+What the seasonal naive rule reached on the same months. If last year was calm, it may have reached 0.75, and the model is worse than the free alternative. Also the horizon: 0.8 for one month ahead is a different achievement from 0.8 for a year ahead.
 
-$$
-\mathrm{ME}=\frac{3-1+3-1}{4}=1,
-$$
+</details>
 
-so the forecasts underpredict on average in this short evaluation. A single absolute-error score would hide that directional bias.
+**3.** Someone gives the interval from −100 to 100 °C four times out of five, and otherwise an interval of width zero. What are its coverage and its interval score at the level of 80%?
 
-An expanding window uses every observation that has become available. A rolling window instead retains the most recent $w$ observations and can adapt more quickly after a structural change.
+<details>
+<summary>Answer</summary>
 
-### Baselines are part of the scientific question
+The coverage is 80%, as promised, and the forecast is useless. The score sees it: the width alone contributes $0.8\cdot200=160$, and the fifth case adds ten times the miss. Climatology has 4.42.
 
-The most useful baseline depends on the structure of the series.
+</details>
 
-For a persistent non-seasonal level, the naive forecast is
+**4.** The differences $d_t$ have the autocorrelations 0.8, 0.6, 0.4 and 0.2 at the lags 1 to 4, and zero afterwards. How many independent values are 361 of them worth?
 
-$$
-\hat y_{t+h\mid t}=y_t.
-$$
+<details>
+<summary>Answer</summary>
 
-For seasonal period $s$, a seasonal-naive forecast reuses the most recent observed value from the same season:
+The variance of the mean is larger by the factor $1+2(0.8+0.6+0.4+0.2)=5$. So 361 values are worth about 72, and the standard error is larger by $\sqrt5=2.24$ than the naive one.
 
-$$
-\hat y_{t+h\mid t}=y_{t+h-s\lceil h/s\rceil}.
-$$
+</details>
 
-A common drift forecast extrapolates the average historical change:
-
-$$
-\hat y_{t+h\mid t}
-=y_t+h\frac{y_t-y_1}{t-1}.
-$$
-
-For a stable series without meaningful persistence, a historical-mean forecast is
-
-$$
-\hat y_{t+h\mid t}=\frac{1}{t}\sum_{j=1}^{t}y_j.
-$$
-
-The baseline is not a disposable preliminary. If an advanced procedure cannot improve on it using the same origins and horizons, the extra complexity has not shown forecasting value.
-
-### Point metrics and what they reward
-
-For $n$ evaluation cases,
-
-$$
-\mathrm{MAE}=\frac{1}{n}\sum_{i=1}^{n}|e_i|,
-\qquad
-\mathrm{RMSE}=\sqrt{\frac{1}{n}\sum_{i=1}^{n}e_i^2}.
-$$
-
-MAE gives each additional unit of error the same marginal weight. RMSE squares first, so a few large misses can dominate the result. In this example, both scores use the same errors; differing values reflect the loss function rather than a change in forecasts. Choose the score to match the cost of misses, and report the target units so that its scale can be interpreted.
-
-Mean error,
-
-$$
-\mathrm{ME}=\frac{1}{n}\sum_{i=1}^{n}e_i,
-$$
-
-measures directional bias but can be close to zero when positive and negative errors cancel. Report it alongside an absolute metric when systematic over- or under-prediction matters.
-
-For seasonal period $m$, define the training scale
-
-$$
-Q_m=\frac{1}{T-m}\sum_{t=m+1}^{T}|y_t-y_{t-m}|,
-$$
-
-then
-
-$$
-\mathrm{MASE}=\frac{\frac{1}{n}\sum_i|e_i|}{Q_m}.
-$$
-
-The MASE denominator is an average absolute naive or seasonal-naive change computed from training data. It supplies a scale for the error, not a direct measurement of the baseline's later performance. A MASE below 1 therefore means the forecast's average absolute error is below that training scale; to claim it outperforms the baseline out of sample, also score the baseline on the same evaluation cases. Recompute the scale within each training window when that is part of the intended experiment.
-
-MAPE is
-
-$$
-\mathrm{MAPE}=\frac{100}{n}\sum_i\left|\frac{e_i}{y_i}\right|.
-$$
-
-It is undefined when $y_i=0$ and can become arbitrarily large when $y_i$ is near zero. Percentage metrics should therefore be chosen only when their denominator is meaningful for the application.
-
-### Interval forecasts
-
-For interval forecast $(L_i,U_i)$ with nominal coverage $1-\alpha$, empirical coverage is
-
-$$
-\widehat{\mathrm{Coverage}}
-=\frac{1}{n}\sum_{i=1}^{n}\mathbf 1\{L_i\le y_i\le U_i\}.
-$$
-
-Coverage does not describe where or how badly an interval misses. Two procedures can have the same coverage while one makes small misses and the other misses catastrophically during high-demand periods. Examine average width, tail-specific misses, horizon, and regime as well as the headline proportion. Quantile loss or an interval score can combine aspects of calibration and informativeness without rewarding arbitrary widening of every interval.
-
-For a Gaussian stationary AR(1) with coefficient $\phi$ and innovation variance $\sigma^2$, the $h$-step forecast-error variance is
-
-$$
-\sigma_h^2
-=\sigma^2\sum_{j=0}^{h-1}\phi^{2j}
-=\sigma^2\frac{1-\phi^{2h}}{1-\phi^2}.
-$$
-
-When $|\phi|<1$, this approaches the unconditional variance $\sigma^2/(1-\phi^2)$ as the horizon grows.
-
-### Leakage audit
-
-Ask the same question of every operation: **Could this value have been computed at the forecast origin?**
-
-| Operation | Unsafe version | Safe version |
-|---|---|---|
-| scaling | fit mean and standard deviation on all rows | fit them inside each training window |
-| imputation | interpolate using observations after the gap | use past-only rules or an explicit forecasting model |
-| rolling feature | centered rolling mean | trailing rolling mean ending at $t$ |
-| feature selection | choose lags using the final test period | choose using training/validation origins |
-| external predictor | use realized $x_{t+h}$ | forecast $x_{t+h}$ or use a value known in advance |
-| seasonal normalization | estimate seasonal indices from the full sample | estimate them from data available at each origin |
-
-Check one historical origin from raw inputs to the final score. Was the scaler fitted only on its training rows? Did imputation consult later values? Were predictor revisions published after the origin? Did the forecasting routine use a filtered state or a retrospectively smoothed state? This concrete reconstruction is often more informative than merely confirming that a train/test boundary appears in the code.
-
-### Comparing models fairly
-
-Evaluate all candidates on identical forecast origins, horizons, and target observations, and score them on the same reporting scale. Models may use different internal transformations, provided those transformations are fitted within each training window and forecasts are returned to the common evaluation scale. The following table is a template to fill with measured backtest results; blank cells are not zeros:
-
-| model | MAE $h=1$ | MAE $h=3$ | RMSE $h=1$ | mean error |
-|---|---:|---:|---:|---:|
-| seasonal naive |  |  |  |  |
-| ARIMA |  |  |  |  |
-| dynamic regression |  |  |  |  |
-
-![Error by horizon](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/forecasting/05_error_by_horizon.png)
-
-The horizon plot shows why one average score can hide important differences. A model can be best at one-step prediction and lose that advantage at longer horizons.
-
-Model classes also differ in how they adapt as new observations arrive. Exponential smoothing, for example, updates a latent level recursively rather than refitting a large parameter set at each step.
-
-![Exponential smoothing](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/forecasting/06_exponential_smoothing.png)
-
-This figure is useful in evaluation because the update rule itself is part of the forecasting procedure. A fair backtest must reproduce that update chronologically rather than estimate the smoothed state using future observations.
-
-Plot errors over calendar time as well as by horizon.
-
-![Forecast errors over time](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/forecasting/08_forecast_errors_over_time.png)
-
-Errors from adjacent origins can refer to overlapping future periods, especially when the horizon exceeds one step. They are therefore often dependent. A sharp regime-specific failure can also be diluted by many easy periods in the aggregate score. Plot the dated errors, retain failed forecasts rather than silently dropping difficult cases, and account for dependence when quantifying uncertainty in model comparisons.
-
-### Reproducible evaluation recipe
-
-1. State the response, sampling interval, horizon, and decision loss.
-2. Reserve a final test period before tuning.
-3. Choose at least one domain-appropriate baseline.
-4. Specify expanding or rolling origins.
-5. At each origin, fit preprocessing and the model using past data only.
-6. Produce point and interval forecasts.
-7. Record errors, interval scores, fit failures, and the available sample.
-8. Summarize by horizon and inspect errors over time.
-9. Refit the selected procedure on all allowed historical data.
-10. Record how the live forecast will obtain future predictors and update itself.
-
-## Formula reference
-
-| Metric / benchmark | General formula | Interpretation / special case |
-|---|---|---|
-| Forecast error | $e_{t,h}=y_{t+h}-\hat y_{t+h\mid t}$ | State the sign convention explicitly. |
-| Mean error | $\mathrm{ME}=n^{-1}\sum_i e_i$ | Directional bias; positive under this convention means underforecasting on average. |
-| MAE | $\mathrm{MAE}=n^{-1}\sum_i\lvert e_i\rvert$ | Linear penalty on absolute error. |
-| MSE | $\mathrm{MSE}=n^{-1}\sum_i e_i^2$ | Squared-error loss. |
-| RMSE | $\mathrm{RMSE}=\sqrt{n^{-1}\sum_i e_i^2}$ | Gives larger misses more weight than MAE. |
-| MAPE | $\mathrm{MAPE}=100n^{-1}\sum_i\lvert e_i/y_i\rvert$ | Undefined at zero and unstable near zero. |
-| sMAPE | $\mathrm{sMAPE}=100n^{-1}\sum_i\frac{2\lvert y_i-\hat y_i\rvert}{\lvert y_i\rvert+\lvert\hat y_i\rvert}$ | One common symmetric-percentage convention; software definitions can differ. |
-| MASE scale | $Q_m=(T-m)^{-1}\sum_{t=m+1}^{T}\lvert y_t-y_{t-m}\rvert$ | Use $m=1$ for nonseasonal naive scaling or seasonal period $m$. |
-| MASE | $\mathrm{MASE}=[n^{-1}\sum_i\lvert e_i\rvert]/Q_m$ | Values below 1 beat the corresponding in-sample naive scale. |
-| RMSSE | $\mathrm{RMSSE}=\sqrt{[n^{-1}\sum_i e_i^2]/[(T-m)^{-1}\sum_{t=m+1}^{T}(y_t-y_{t-m})^2]}$ | Squared-error scaled analogue of MASE. |
-| Naive forecast | $\hat y_{t+h\mid t}=y_t$ | Random-walk benchmark. |
-| Seasonal naive | $\hat y_{t+h\mid t}=y_{t+h-s\lceil h/s\rceil}$ | Repeats the most recent observation from the same season. |
-| Drift forecast | $\hat y_{t+h\mid t}=y_t+h(y_t-y_1)/(t-1)$ | Linear extrapolation of average historical change. |
-| Empirical interval coverage | $n^{-1}\sum_i I(L_i\le y_i\le U_i)$ | Compare with nominal coverage $1-\alpha$. |
-| Average interval width | $n^{-1}\sum_i(U_i-L_i)$ | Sharpness measure; narrower is better only when calibration is adequate. |
-| Interval score | $(U-L)+\frac{2}{\alpha}(L-y)I(y<L)+\frac{2}{\alpha}(y-U)I(y>U)$ | Proper score balancing width and misses for a central $(1-\alpha)$ interval. |
-| Pinball loss | $L_\tau(y,q)=(\tau-I(y<q))(y-q)$ | Proper loss for a forecast quantile $q$ at level $\tau$. |
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/time_series/forecasting_and_evaluation.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/forecast_evaluation.ipynb).

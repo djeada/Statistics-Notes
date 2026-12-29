@@ -24,7 +24,7 @@ $$
 1. **Residuals vs fitted (or vs $x$):** a patternless horizontal band is the goal. A curve means the shape is wrong (lesson 12);
    a funnel means the variance changes with the level. **Breusch-Pagan** formalises the funnel: regress $e_i^2$ on the predictors,
    and $LM = n R^2_{e^2}$ is approximately $\chi^2$ with (number of predictors) degrees of freedom under constant variance.
-2. **Normal QQ plot:** sorted standardised residuals against normal quantiles $\Phi^{-1}\!\big(\tfrac{i-0.5}{n}\big)$. Points on the diagonal mean
+2. **Normal QQ plot:** sorted standardised residuals against normal quantiles $\Phi^{-1}\big(\tfrac{i-0.5}{n}\big)$. Points on the diagonal mean
    normality; an S-shape means heavy tails; a bend means skew. Numerically use skewness and excess kurtosis; the
    Jarque-Bera statistic $JB = \tfrac n6\big(S^2 + \tfrac{K^2}{4}\big)$ is compared with $\chi^2_2$ (5.99 at the 5 % level). The Excel
    `SKEW`/`KURT` functions are bias-adjusted, so a spreadsheet JB is approximate.

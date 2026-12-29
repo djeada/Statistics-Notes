@@ -1,421 +1,212 @@
 # Confidence Intervals
 
-A **confidence interval** is the output of a sample-based procedure designed to cover a fixed population or model parameter at a stated rate over repeated samples. It supplements a point estimate with uncertainty under the sampling model. The interval's interpretation depends on that procedure and its assumptions: a narrow interval from a biased sample can be precise about the wrong target.
+A machine fills coffee into bags labeled 250 g. You put ten bags on the kitchen scale and note their weights in grams (the numbers are made up):
 
-## Definition and Components
+249.6, 246.2, 251.0, 248.2, 243.8, 250.3, 247.4, 251.6, 246.1, 249.8
 
-Many common confidence intervals can be written as:
+Their mean is 248.4 g. But you wanted to know about the thousands of bags that the machine fills, and nobody has weighed those. Ten other bags would have given another mean. So what does 248.4 g tell us about the mean of all bags? Could that still be 250 g?
 
-$$
-(\text{Point Estimate} - \text{Margin of Error}, \ \text{Point Estimate} + \text{Margin of Error})
-$$
+A confidence interval answers with a range, here from 246.6 to 250.2 g. The idea behind it is simple. We cannot say how far *this* sample mean is off, but we can work out how far the means of ten bags *usually* are off. Allow for that usual distance on both sides of the estimate, and the range will catch the true value most of the time.
 
-where:
+## From the scatter of the mean to an interval
 
-* The **point estimate** is a single estimate of the population parameter based on the sample, such as a sample mean or sample proportion.
-* The **margin of error** measures the uncertainty around the point estimate.
+Let $\mu$ and $\sigma$ be the mean and the standard deviation of the weights of all bags. The mean $\bar X$ of $n$ independent bags scatters around $\mu$ with the [standard error](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/standard_error_and_lln.md) $\sigma/\sqrt n$. If the weights are normally distributed, so is $\bar X$. If they are not, the [central limit theorem](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/central_limit_theorem.md) makes this roughly true for large $n$.
 
-The margin of error is often:
+A normal variable falls within 1.96 standard deviations of its center with probability 0.95. The number 1.96 is the quantile $z_{0.975}$: 97.5% of the standard normal distribution lie to its left, and 2.5% are cut off on each side. So
 
 $$
-\text{Margin of Error} = \text{Critical Value} \times \text{Standard Error}
+P\left(-1.96\leq\frac{\bar X-\mu}{\sigma/\sqrt n}\leq1.96\right)=0.95 .
 $$
 
-The **confidence level**, commonly 90%, 95%, or 99%, describes the long-run coverage rate of the interval-construction method. Holding everything else fixed, a higher confidence level produces a wider interval: coverage increases, but precision decreases.
-
-A confidence interval is **not limited to one particular probability distribution**. Confidence intervals can be constructed for many different population parameters and data-generating distributions.
-
-What changes is the **method used to build the interval**.
-
-For example:
-
-* For a population mean with known standard deviation, we often use the **normal distribution**.
-* For a mean with unknown standard deviation, we commonly use the **t-distribution**.
-* For proportions, we may use a normal approximation, Wilson interval, or exact binomial method.
-* For variances, intervals often use the **chi-square distribution**.
-* For ratios of variances, the **F-distribution** may be used.
-* When the underlying distribution is unknown or complicated, **bootstrap confidence intervals** can be used.
-
-The key requirement is that we know, estimate, or approximate the **sampling distribution of the estimator**.
-
-For many common intervals, the general form is:
+This is a statement about where the mean lands when $\mu$ is known. We want the opposite, so we solve the two inequalities for $\mu$. Multiply by $\sigma/\sqrt n$, subtract $\bar X$, and change all signs, which turns the inequalities around:
 
 $$
-\text{Estimate} \pm \text{Critical Value} \times \text{Standard Error}
+P\left(\bar X-1.96\frac{\sigma}{\sqrt n}\leq\mu\leq\bar X+1.96\frac{\sigma}{\sqrt n}\right)=0.95 .
 $$
 
-but the critical value and standard error depend on the situation.
+Only algebra has happened, but the sentence now says something new. If the mean lies within a certain distance of $\mu$, then $\mu$ lies within the same distance of the mean. These are two descriptions of one event, and so they have the same probability.
 
-Confidence intervals can also be:
+![A bell curve of sample means around the population mean; two intervals whose centers lie in the middle 95% contain the population mean, a third one from the tail misses it](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/hypothesis_testing_and_confidence_intervals/confidence_intervals_reach.svg)
 
-* **Parametric**, where a distributional model is assumed.
-* **Nonparametric**, with fewer assumptions about the population distribution.
-* **Approximate**, often relying on large-sample results such as the Central Limit Theorem.
-* **Exact**, when finite-sample coverage is derived under the assumed model rather than justified only asymptotically. In discrete models, an exact procedure often guarantees coverage at least the nominal level and can be conservative because attainable probabilities change in jumps.
+The distance from the center to either end is called the *margin of error*. The probability 0.95 is the *confidence level*, often written $1-\alpha$, and the quantile for it is $z_{1-\alpha/2}$.
 
-Therefore, confidence intervals are broadly applicable, but **not every confidence-interval formula works in every setting**. The method must match the parameter, sample size, data type, and assumptions.
+## The price of not knowing σ
 
-## Where the familiar interval formula comes from
+Someone who does not know $\mu$ rarely knows $\sigma$. We have to estimate it by the standard deviation of the ten weights, $s=2.502$ g. This gives the *estimated standard error* $s/\sqrt n=2.502/\sqrt{10}=0.791$ g.
 
-If $\bar X$ is normal with known standard error $\sigma/\sqrt n$, then
+The ratio $(\bar X-\mu)/(S/\sqrt n)$ is no longer normal, because its denominator now varies from sample to sample as well. Whenever $S$ happens to be too small, the ratio becomes too large. For normal data it follows the [t distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/student_t_distribution.md) with $n-1$ degrees of freedom, whose tails are heavier. The algebra stays the same, and the interval becomes
 
-```math
-P_\mu\left(-z_{1-\alpha/2}\leq
-\frac{\bar X-\mu}{\sigma/\sqrt n}
-\leq z_{1-\alpha/2}\right)=1-\alpha.
+$$
+\bar x\pm t_{0.975,n-1}\frac{s}{\sqrt n} .
+$$
+
+With 9 degrees of freedom the quantile is 2.262 instead of 1.960. So the interval for the coffee is
+
+$$
+248.4\pm2.262\cdot0.791=248.4\pm1.79,
+$$
+
+that is, from 246.61 to 250.19 g. In Python:
+
+```python
+import numpy as np
+from scipy import stats
+
+bags = np.array([249.6, 246.2, 251.0, 248.2, 243.8, 250.3, 247.4, 251.6, 246.1, 249.8])
+low, high = stats.t.interval(0.95, len(bags) - 1, loc=bags.mean(), scale=stats.sem(bags))
+print(f"{low:.2f} to {high:.2f}")   # 246.61 to 250.19
 ```
 
-Rearrange the same inequalities to put $\mu$ in the middle. The resulting random interval is $\bar X\pm z_{1-\alpha/2}\sigma/\sqrt n$. Coverage follows because the event that the standardized statistic lies between its quantiles is exactly the event that the interval contains $\mu$. Substituting a sample estimate for an unknown scale can change the reference distribution or make this coverage approximate; the replacement needs its own justification.
+With 1.96 we would have got 246.85 to 249.95, and the 250 g on the label would have been outside. That interval is shorter, but it does not keep its promise. The figure shows how often such intervals contain the true mean.
 
-### Example: Confidence Interval for the Mean
+![Coverage of nominal 95% intervals against the sample size: exactly 95% for normal data with the t quantile, too low for small samples with 1.96 or with skewed data](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/hypothesis_testing_and_confidence_intervals/confidence_intervals_quantiles.svg)
 
-Suppose we simulate sample data from a population with a true mean of 50 and a standard deviation of 5. From the sample, we calculate the sample mean and construct a confidence interval around it.
+With 1.96 in place of the t quantile, only 91.8% of the intervals from ten normal observations succeed, and 94.0% of those from 30. We come back to the violet line below.
 
-![confidence\_interval\_mean\_example](https://github.com/djeada/Statistics-Notes/assets/37275728/1c398ecf-066c-4211-be9c-9fce04c3fb8e)
+## What the 95% refers to
 
-In the plot:
+Let us build a machine whose mean we know, $\mu=249$ g with $\sigma=2.5$ g, and let the computer draw ten bags from it again and again. Each sample gives its own mean, its own $s$ and its own interval.
 
-* The **red dashed line** represents the sample mean, which is the point estimate of the population mean.
-* The **green and blue dashed lines** represent the lower and upper bounds of the 95% confidence interval.
+![One hundred simulated intervals of different position and length; 93 cross the line of the true mean, 7 do not](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/hypothesis_testing_and_confidence_intervals/confidence_intervals_coverage.svg)
 
-A single interval either contains the true population mean or it does not. The 95% confidence level refers to the method: over many repeated samples, approximately 95% of intervals constructed in this way would contain the true mean.
+In this run 93 of the 100 intervals contain 249, and 7 miss it. Among 100,000 simulated samples the share was 95.0%. That is all the 95% means: it is the success rate of the recipe. It is called the *coverage*.
 
-### Example: Confidence Intervals for Simulated Stock Returns
+Your ten bags have given you one of these lines. Is it a blue or a red one? In the simulation the colors are there because we know $\mu$. In the kitchen nobody can tell. The mean of all bags is a fixed number, and the range from 246.61 to 250.19 either contains it or does not. The chance was in the drawing of the bags, and that is over. It is tempting to say that $\mu$ lies in this range with probability 0.95, but such a sentence needs a probability distribution for $\mu$ itself, as it is used in [Bayesian statistics](https://github.com/djeada/Statistics-Notes/blob/main/notes/extensions/bayesian_vs_frequentist.md). Question 4 below shows that the two can be very different.
 
-![confidence\_interval\_stock\_returns](https://github.com/user-attachments/assets/6ef55b49-6c87-4c69-985c-8c6703f6e554)
+Nor is it a range for single bags. Six of our ten bags lie outside it.
 
-The plot shows confidence intervals for the mean of 252 synthetic (seeded, simulated) daily returns at 90%, 95%, and 99% confidence levels. The accompanying script generates the returns itself and does not download market data.
+## An interval is a collection of tests
 
-* The **lower bound** decreases as the confidence level increases.
-* The **upper bound** increases as the confidence level increases.
-* The **shaded area** represents the width of the confidence interval and expands at higher confidence levels.
-* The horizontal line at zero shows whether an interval includes both positive and negative returns.
+Is 250 g compatible with the data? A [test](https://github.com/djeada/Statistics-Notes/blob/main/notes/hypothesis_testing_and_confidence_intervals/hypothesis_testing.md) of $H_0:\mu=250$ measures the distance in estimated standard errors, $t=(248.4-250)/0.791=-2.02$, and finds the p-value 0.074. At the level 0.05 it does not reject.
 
-The 90% interval is narrower and therefore more precise, but its long-run coverage is lower. The 99% interval is wider, providing higher coverage at the cost of precision.
-
-## Constructing a Confidence Interval
-
-Suppose the true approval rate among 150 million likely voters is 62%, and a poll surveys 1,200 voters to estimate that rate. Because the poll uses a sample rather than the full population, the estimate is subject to sampling variability. The **standard error (SE)** quantifies that variability.
-
-In practice, the true approval rate is unknown. Here, the known value is used only to illustrate the sampling behavior of the estimator.
-
-### Step 1: Use the Central Limit Theorem
-
-For a sufficiently large random sample, the sampling distribution of a sample proportion is approximately normal. If the population proportion is $p$, its theoretical standard error is:
+We could ask the same about 249, or 247, or any other claimed value $\mu_0$. A two-sided t test at the level 0.05 does not reject $\mu_0$ if
 
 $$
-SE = \sqrt{\frac{p(1-p)}{n}}
+\frac{|\bar x-\mu_0|}{s/\sqrt n}\leq t_{0.975,n-1},
 $$
 
-where:
+which says that $\mu_0$ is at most one margin of error away from $\bar x$. So the 95% interval is precisely the set of all values that the test does not reject.
 
-* $p = 0.62$ is the population proportion.
-* $n = 1{,}200$ is the sample size.
+![The p-value as a function of the claimed mean peaks at 248.4 and crosses the level 0.05 at 246.61 and 250.19](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/hypothesis_testing_and_confidence_intervals/confidence_intervals_p_values.svg)
 
-Substituting the values:
+This is why an interval says more than a test. The test reports that 250 g is not rejected. The interval adds that 247 g is not rejected either. The label may be right, or the machine may cheat its customers of three grams per bag. Ten bags are not enough to tell.
 
-$$
-SE = \sqrt{\frac{0.62 \times 0.38}{1{,}200}}
-= \sqrt{0.0001963}
-\approx 0.014
-$$
+The correspondence holds when test and interval use the same standard error and the same quantile. For proportions they often do not, as we shall see, and then a test and an interval can disagree near the border.
 
-Thus, the standard error is approximately 0.014, or 1.4 percentage points.
+## How long, and how many bags
 
-In practice, the population proportion $p$ is unknown, so it is usually replaced by the observed sample proportion $\hat{p}$ when estimating the standard error.
+The margin of error has three factors: the quantile, the spread, and $1/\sqrt n$.
 
-### Step 2: Construct the 95% Confidence Interval
+| Confidence level | $z$ quantile | $t$ quantile, 9 df | Interval for the coffee (g) |
+| ---: | ---: | ---: | ---: |
+| 90% | 1.645 | 1.833 | 246.95 to 249.85 |
+| 95% | 1.960 | 2.262 | 246.61 to 250.19 |
+| 99% | 2.576 | 3.250 | 245.83 to 250.97 |
 
-A 95% confidence interval uses the critical value $z^* = 1.96$. The common approximation of two standard errors is close, but 1.96 is more precise.
+A higher level is not a better answer. It misses less often because it says less. The only way to say more at the same level is to have less spread or more data, and data are expensive: because of the root, half the length takes four times as many bags.
 
-Suppose the poll reports a sample proportion of 60%. The estimated standard error is:
-
-$$
-SE
-=
-\sqrt{\frac{0.60(0.40)}{1{,}200}}
-\approx 0.0141
-$$
-
-The confidence interval is:
+This can be planned. Suppose we want a margin of at most $E=0.5$ g and expect $\sigma$ to be about 2.5 g. From $1.96\sigma/\sqrt n\leq E$ follows
 
 $$
-\text{Confidence Interval} = \hat{p} \pm z^* \times SE
+n\geq\left(\frac{1.96\sigma}{E}\right)^2=\left(\frac{1.96\cdot2.5}{0.5}\right)^2=96.04 ,
 $$
 
-where:
+so 97 bags. Because $\sigma$ has to be estimated, the t quantile raises this to 99.
 
-* $\hat{p} = 0.60$ is the sample proportion.
-* $z^* = 1.96$ is the 95% critical value.
-* $SE \approx 0.0141$.
+## One more bag
 
-Therefore:
+What will the next bag weigh? That is a different question, because one bag scatters far more than a mean. If we predict the next weight by $\bar X$, the error $X_{\mathrm{new}}-\bar X$ has two independent parts, the scatter of the bag and the error of the mean. Their variances add up:
 
 $$
-0.60 \pm 1.96(0.0141)
-\approx 0.60 \pm 0.0277
+\mathrm{Var}(X_{\mathrm{new}}-\bar X)=\sigma^2+\frac{\sigma^2}{n}=\sigma^2\left(1+\frac1n\right).
 $$
 
-or approximately:
+The same steps as before lead to the *prediction interval*
 
 $$
-57.2\% \text{ to } 62.8\%
+\bar x\pm t_{0.975,n-1}\thinspace s\sqrt{1+\frac1n}=248.4\pm2.262\cdot2.502\cdot1.0488=248.4\pm5.94,
 $$
 
-Using the rough critical value of 2 gives a very similar result.
+from 242.5 to 254.3 g. With more and more data the confidence interval shrinks to a point, while the prediction interval approaches $\mu\pm1.96\sigma$ and stays there. It also depends more on the shape of the distribution. The central limit theorem helps the mean, but it does nothing for a single bag. [Lesson 25](https://github.com/djeada/Statistics-Notes/blob/main/course/25-prediction-intervals-and-forecast-uncertainty/theory.md) of the course uses prediction intervals for forecasts.
 
-The Bernoulli approximation assumes independent, comparably sampled responses. With a population of 150 million and $n=1,200$, the finite-population correction is practically one. Unequal survey weights, household clustering, nonresponse, and imperfect population coverage are different issues and are not measured by the simple binomial margin of error. The large expected success and failure counts support the normal approximation here, but the same Wald formula can perform poorly for small samples or proportions close to zero or one.
+## Proportions, and a trap
 
-### Step 3: Understand Confidence vs. Probability
+In a poll, 720 of 1,200 people say yes, so $\hat p=0.60$. The standard error of a proportion is $\sqrt{p(1-p)/n}$. With $\hat p$ in place of $p$ it becomes $\sqrt{0.6\cdot0.4/1200}=0.0141$, and the interval is $0.60\pm1.96\cdot0.0141$, or 57.2% to 62.8%. Whether the country has five million or 150 million voters makes practically no difference. What matters is the number of people asked.
 
-The population parameter is fixed, while the confidence interval varies from sample to sample. Therefore:
+Now back to the coffee. None of the ten bags leaked, so $\hat p=0$. The same formula gives $0\pm0$, as if ten bags had proved that no bag ever leaks. The mistake is in the standard error, which was calculated from an estimate that happens to be zero.
 
-* A particular interval either contains the true population parameter or it does not.
-* A 95% confidence procedure produces intervals that contain the true parameter in approximately 95% of repeated samples, assuming the method's conditions hold.
-* In the frequentist framework, it is not strictly correct to say that there is a 95% probability that the fixed parameter lies inside one already-calculated interval.
-
-## Confidence Levels and Critical Values
-
-Common confidence levels and their approximate standard-normal critical values are:
-
-| Confidence level | Critical value $z^*$ |
-| ---------------- | -------------------: |
-| 90%              |                1.645 |
-| 95%              |                1.960 |
-| 99%              |                2.576 |
-
-A confidence interval based on a normal approximation is:
+The collection of tests shows a better way. A test of a claimed value $p_0$ uses the standard error that $p_0$ itself implies. So keep all $p_0$ with
 
 $$
-\text{Estimate} \pm z^* \times SE
+|\hat p-p_0|\leq1.96\sqrt{\frac{p_0(1-p_0)}n} .
 $$
 
-where the estimate is a sample statistic and $SE$ is its standard error.
-
-For a confidence interval for a mean, the $t$-distribution is used instead of the standard normal distribution when the population standard deviation is unknown and estimated by $s$:
+For $\hat p=0$, square both sides and divide by $p_0$. What remains is $np_0\leq3.84(1-p_0)$, or $p_0\leq3.84/(n+3.84)=0.278$. Ten good bags are compatible with a leak rate of up to 28%. For a general $\hat p$ one has to solve a quadratic equation, and with $z=1.96$ the result is
 
 $$
-\bar{x} \pm t^*_{n-1}\,\frac{s}{\sqrt{n}}
+\frac{\hat p+\frac{z^2}{2n}\pm z\sqrt{\frac{\hat p(1-\hat p)}n+\frac{z^2}{4n^2}}}{1+\frac{z^2}n} .
 $$
 
-where $t^*_{n-1}$ is the critical value with $n-1$ degrees of freedom. It is larger than $z^*$ (for example, $t^*_{29}=2.045$ at 95% confidence versus $z^*=1.960$) and approaches $z^*$ as $n$ grows. This interval is exact when the data are normal and approximate otherwise.
+This is the *Wilson interval*. For the poll it gives 57.2% to 62.7%, almost the same as before. For small samples or rare events the difference is large.
 
-## Estimating the Standard Error
+![Coverage for 40 observations: the simple interval falls far below 95% for proportions near 0 and 1, the Wilson interval stays near 95%](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/hypothesis_testing_and_confidence_intervals/confidence_intervals_proportions.svg)
 
-When an unknown population quantity appears in the standard-error formula, it is often replaced by a sample estimate. This is called a **plug-in estimate**. For example, $\hat{p}$ can replace an unknown population proportion $p$, and the sample standard deviation $s$ can replace an unknown population standard deviation $\sigma$.
+If 5% of all bags leak and we check 40, the simple interval contains the 5% in only 87% of the samples, the Wilson interval in 95%. The teeth of the curves come from the counts, which can only jump by whole bags. No method for counts can hit exactly 95% everywhere. The *exact* or Clopper-Pearson interval uses the binomial distribution and guarantees at least 95%, at the price of being longer than necessary. For none of ten it reaches up to 30.8%.
 
-A **bootstrap** estimate is different: it repeatedly resamples the observed data with replacement and uses the variability of the resulting estimates to approximate the standard error.
+## Other quantities
 
-For a sample proportion of 60% from a sample of 1,000 people:
+The recipe never needed the mean as such. It needed a quantity that contains the unknown parameter and has a distribution which does not depend on it. Such a quantity is called a *pivot*.
 
-$$
-SE = \sqrt{\frac{\hat{p}(1-\hat{p})}{n}}
-$$
+For the standard deviation of normal data the pivot is $(n-1)S^2/\sigma^2$, which has a [chi-square distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/chi_square_distribution.md) with $n-1$ degrees of freedom. Solving for $\sigma$ gives 1.72 to 4.57 g for the machine. The interval is not symmetric around 2.50, and it relies on normal weights even when $n$ is large. For the ratio of two variances the [F distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/f_distribution.md) plays this role.
 
-where:
+For a median or a ratio there is often no formula at all. Then the sample can stand in for the population, and the computer finds the scatter by drawing from it again. That is the [bootstrap](https://github.com/djeada/Statistics-Notes/blob/main/notes/resampling_and_model_assessment/resampling.md), with a worked task in [lesson 17](https://github.com/djeada/Statistics-Notes/blob/main/course/17-bootstrapping-and-confidence-intervals/theory.md).
 
-* $\hat{p} = 0.60$.
-* $n = 1{,}000$.
+## When the 95% is not 95%
 
-Substituting the values:
+*Skewed data.* The violet line in the second figure belongs to an exponential population, with many small values and a few large ones. For $n=10$ the t interval covers its mean in about 90% of the samples, for $n=100$ in about 94%.
 
-$$
-SE = \sqrt{\frac{0.60 \times 0.40}{1{,}000}}
-= \sqrt{0.00024}
-\approx 0.0155
-$$
+*Dependent data.* Ten bags filled in the same minute are not ten independent witnesses. If neighbors resemble each other, $s/\sqrt n$ is too small and so is the interval.
 
-The estimated standard error is therefore about 1.55 percentage points.
+*A wrong scale.* Suppose the scale shows 1 g too much, and $\sigma=2.5$. With ten bags the interval still contains the true mean in 79% of the samples, because it is long. With 40 bags the share is 31%, with 100 bags 2%. More data make the interval close in on the wrong value. A poll that reaches only certain people has the same fault. The margin of error measures the luck of the draw and nothing else.
 
-### Constructing the Confidence Interval
+*Choice after the fact.* Of 20 independent 95% intervals, all are right with probability $0.95^{20}=0.36$. Whoever reports only the most striking one is likely to report a miss. The note on [multiple comparisons](https://github.com/djeada/Statistics-Notes/blob/main/notes/hypothesis_testing_and_confidence_intervals/multiple_comparisons.md) deals with this.
 
-Using a 95% confidence level with $z^* = 1.96$:
+## Questions
 
-$$
-\text{Confidence Interval} = 0.60 \pm 1.96(0.0155)
-$$
+**1.** A thermometer is held 30 times in water of exactly 37.0 °C. The readings have mean 37.0 and standard deviation 0.5 °C. The 95% interval for the mean reading is 36.81 to 37.19 °C. May we promise that a reading is off by less than 0.2 °C?
 
-$$
-\text{Confidence Interval} = 0.60 \pm 0.0304
-= (0.5696,\ 0.6304)
-$$
+<details>
+<summary>Answer</summary>
 
-Expressed as percentages, the interval is approximately 56.96% to 63.04%.
+No. The interval is about the mean of all readings, so it limits the systematic error of the thermometer. A single reading scatters with about 0.5 °C. The prediction interval has the margin $2.045\cdot0.5\cdot\sqrt{1+1/30}=1.04$ °C.
 
-## Width of a Confidence Interval
+</details>
 
-The width of a confidence interval is determined by its margin of error:
+**2.** Two machines are compared. The intervals for their means are $248.4\pm1.0$ g and $250.0\pm1.0$ g, each from a large sample. They overlap. Does it follow that the difference is not significant at the level 0.05?
 
-$$
-\text{Margin of Error} = z^* \times SE
-$$
+<details>
+<summary>Answer</summary>
 
-Two factors have an especially important effect:
+No. Each mean has the standard error $1.0/1.96=0.51$. For independent samples the variances add, so the difference of 1.6 g has the standard error $0.51\sqrt2=0.72$ and the interval $1.6\pm1.41$, which does not contain 0. Two margins of error added up are longer than the margin of the difference, by the factor $\sqrt2$. To compare two groups, calculate the interval for the difference.
 
-* A larger **sample size** reduces the standard error and narrows the interval. Because standard error is generally proportional to $1/\sqrt{n}$, halving the interval width requires approximately four times the sample size, all else being equal.
-* A lower **confidence level**, such as 90% instead of 95%, uses a smaller critical value and produces a narrower interval, but also lowers the long-run coverage rate.
+</details>
 
-## Interpreting the Confidence Level
+**3.** Someone else weighs ten new bags from the same machine. How likely is it that the new mean falls into your 95% interval? Take $\sigma$ as known.
 
-The confidence level is the proportion of intervals that would contain the true parameter over repeated applications of the same sampling and interval-construction procedure.
+<details>
+<summary>Answer</summary>
 
-For example, if we repeatedly took random samples and calculated a 95% confidence interval from each one, approximately 95% of those intervals would contain the true population parameter, provided the assumptions behind the method were satisfied.
+Less than 95%, because both means scatter. Their difference has the standard error $\sqrt2\thinspace\sigma/\sqrt n$, and the margin $1.96\sigma/\sqrt n$ is only $1.96/\sqrt2=1.386$ of these. The probability is 0.834. The interval is built to contain $\mu$, not the next mean.
 
-## Example: Health-App Step Counts
+</details>
 
-Consider two health apps that estimate average daily steps:
+**4.** Two numbers are drawn at random from the range of length 1 around an unknown center $\theta$. As an interval for $\theta$ we take the range from the smaller to the larger number. What is its confidence level? What do you know if the two numbers are 3.1 and 3.8?
 
-* **App X** reports a point estimate of 10,300 steps per day.
-* **App Y** reports a 90% confidence interval of $10{,}000 \pm 500$ steps per day, or 9,500 to 10,500 steps per day.
+<details>
+<summary>Answer</summary>
 
-App Y communicates both the estimate and its uncertainty. This makes the result more informative, assuming the sample and data-collection methods are reliable.
+It contains $\theta$ if one number is below and the other above. This happens with probability $1/2$, so it is a 50% confidence interval. But two numbers on the same side of $\theta$ can differ by at most 0.5. Here they differ by 0.7, so the interval is certain to contain $\theta$. If they were 3.1 and 3.11, one would hardly bet on it. The confidence level is an average over all samples, and a particular sample may contain more information than that.
 
-## A 95% Confidence Interval for a Parameter
+</details>
 
-When the sampling distribution of a point estimate is approximately normal, a 95% confidence interval can be written as:
-
-$$
-\text{Point Estimate} \pm 1.96 \times SE
-$$
-
-The value 1.96 comes from the standard normal distribution: approximately 95% of its probability lies between $-1.96$ and $1.96$.
-
-## Example: Carry-on Baggage Weight
-
-Suppose the mean weight in a sample of carry-on bags is 3.2 kg, with a standard error of 0.053 kg. Assuming the normal approximation is appropriate, the 95% confidence interval is:
-
-$$
-\text{Confidence Interval}
-= \text{Sample Mean} \pm (\text{Critical Value} \times \text{Standard Error})
-$$
-
-$$
-3.2 \pm 1.96(0.053)
-= 3.2 \pm 0.10388
-= (3.09612,\ 3.30388)
-$$
-
-Thus, the estimated population mean weight is between approximately 3.096 kg and 3.304 kg at the 95% confidence level.
-
-## Example: Calibrating a Digital Thermometer
-
-Suppose a digital thermometer is tested repeatedly at a known reference temperature. A confidence interval can be used to estimate the thermometer's **mean reading** at that reference temperature. It does not, by itself, describe the accuracy of every individual future reading.
-
-A 95% confidence interval for the mean reading has the form:
-
-$$
-CI = \bar{x} \pm \text{Critical Value} \times SE
-$$
-
-where $\bar{x}$ is the sample mean reading and $SE$ is the standard error of the sample mean. If the population standard deviation $\sigma$ were known, $SE=\sigma/\sqrt{n}$ and the critical value would be $z^*$. Here $\sigma$ is unknown, so we use $SE=s/\sqrt{n}$ and a $t$ critical value.
-
-Suppose 30 trials produce a mean reading of 37.0°C and a sample standard deviation of 0.5°C:
-
-$$
-SE = \frac{0.5}{\sqrt{30}} \approx 0.0913
-$$
-
-With $df=29$, $t^*=2.045$, so:
-
-$$
-CI = 37.0 \pm 2.045(0.0913)
-\approx 37.0 \pm 0.187
-= (36.81,\ 37.19)
-$$
-
-Using the normal critical value $1.96$ instead would give the slightly narrower interval $37.0 \pm 0.179$, which understates the uncertainty a little for $n=30$.
-
-This interval estimates the thermometer's mean reading under the test conditions.
-
-If the reference is 37.0°C, subtracting that fixed value from both endpoints gives an interval for mean calibration bias of approximately $(-0.19,0.19)$°C. This does not imply individual errors are at most 0.19°C. Their variability is closer to the observation scale $s=0.5$°C, and a prediction interval includes that variability in addition to uncertainty in the mean. Repeated readings must also be independent or analyzed with their dependence taken into account.
-
-## Common Misconceptions
-
-A common mistake is to interpret a 95% confidence interval as meaning, “There is a 95% chance that the true mean lies within this specific interval.”
-
-Under the frequentist interpretation, the population parameter is fixed and the interval is random before the data are observed.
-
-The correct interpretation is that the method used to construct the interval captures the true population parameter in approximately 95% of repeated samples, assuming its conditions are met.
-
-### Changing the Confidence Level
-
-For a normally distributed point estimate with known standard error:
-
-$$
-\text{Point Estimate} \pm z^* \times SE
-$$
-
-Here, $z^*$ is the critical value for the selected confidence level, and $z^* \times SE$ is the margin of error.
-
-### Example: Blood-Pressure Readings
-
-Suppose blood-pressure readings are normally distributed, the population standard deviation is 12 mmHg, and a random sample of 50 patients has a mean of 130 mmHg. We can calculate 90% and 99% confidence intervals for the population mean.
-
-#### Step 1: Calculate the Standard Error
-
-$$
-SE = \frac{\sigma}{\sqrt{n}}
-= \frac{12}{\sqrt{50}}
-\approx 1.697
-$$
-
-#### Step 2: Determine the Critical Values
-
-* For a 90% confidence level, $z^* \approx 1.645$.
-* For a 99% confidence level, $z^* \approx 2.576$.
-
-#### Step 3: Calculate the Confidence Intervals
-
-For 90% confidence:
-
-$$
-130 \pm 1.645(1.697)
-= 130 \pm 2.79
-= (127.21,\ 132.79)
-$$
-
-For 99% confidence:
-
-$$
-130 \pm 2.576(1.697)
-= 130 \pm 4.37
-= (125.63,\ 134.37)
-$$
-
-The 99% confidence interval is wider than the 90% confidence interval. This illustrates the trade-off between higher confidence and greater precision.
-
-## Prediction Intervals vs. Confidence Intervals
-
-A **confidence interval** estimates a population parameter, such as the population mean. A **prediction interval** gives a range of plausible values for a single future observation.
-
-A prediction interval is wider because it must account for both:
-
-* Uncertainty in the estimated mean.
-* Natural variation among individual observations.
-
-For an independent future observation and a sample mean, $\mathrm{Var}(X_{\text{new}}-\bar X)=\sigma^2+\sigma^2/n$. The first term is irreducible variation of the next observation; the second is estimation uncertainty. Taking the square root explains the factor $\sqrt{1+1/n}$ in the prediction formulas, compared with $1/\sqrt n$ in an interval for the mean. This result assumes the future observation follows the same population model as the training data.
-
-For a normally distributed population with known $\sigma$, a 95% prediction interval for a new observation $X_{\text{new}}$ is:
-
-$$
-\bar{x}
-\pm
-z_{1-\alpha/2}\sigma\sqrt{1+\frac{1}{n}}
-$$
-
-When $\sigma$ is unknown and estimated by the sample standard deviation $s$, the $t$-distribution is used:
-
-$$
-\bar{x}
-\pm
-t_{1-\alpha/2,\,n-1}
-s\sqrt{1+\frac{1}{n}}
-$$
-
-| Aspect                       | Confidence interval                 | Prediction interval                                                 |
-| ---------------------------- | ----------------------------------- | ------------------------------------------------------------------- |
-| **Target**                   | Population parameter, such as $\mu$ | One future observation                                              |
-| **Width**                    | Narrower                            | Wider                                                               |
-| **Effect of increasing $n$** | Typically shrinks toward zero       | Approaches a nonzero width determined by the underlying variability |
-
-This distinction is especially important in regression. At a given value of $x$, a confidence interval for the mean response is narrower than a prediction interval for one new response.
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/hypothesis_testing_and_confidence_intervals/confidence_intervals.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/hypothesis_testing_and_confidence_intervals/confidence_intervals.ipynb).

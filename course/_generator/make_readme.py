@@ -10,7 +10,7 @@ for f in sorted((HERE / "lessons").glob("l[0-9][0-9]_*.py")):
     spec = importlib.util.spec_from_file_location(f.stem, f)
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
-    rows.append((int(f.stem[1:3]), m.MODULE, m.TITLE, m.SLUG, getattr(m, "DATASET", "")))
+    rows.append((int(f.stem[1:3]), m.MODULE, m.TITLE, m.SLUG, getattr(m, "DATASET", "").replace("$", r"\$")))
 
 lines = ["| # | Lesson | Theory | Task | Data | Solution | Grafana | Dataset |", "|---:|---|---|---|---|---|---|---|"]
 cur = None
@@ -26,7 +26,7 @@ for f in sorted((HERE / "lessons").glob("s[0-9][0-9]_*.py")):
     spec = importlib.util.spec_from_file_location(f.stem, f)
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
-    srows.append((int(f.stem[1:3]), m.TITLE, m.SLUG, getattr(m, "DATASET", "")))
+    srows.append((int(f.stem[1:3]), m.TITLE, m.SLUG, getattr(m, "DATASET", "").replace("$", r"\$")))
 slines = ["| # | Lesson | Theory | Task | Data | Solution | Dataset |", "|---:|---|---|---|---|---|---|"]
 for n, title, slug, ds in srows:
     slines.append(f"| S{n} | {title} | [theory]({slug}/theory.md) | [task]({slug}/task.md) | [csv]({slug}/data.csv) | "

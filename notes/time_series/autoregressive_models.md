@@ -1,449 +1,206 @@
-# Autoregressive (AR) Models in Time Series Analysis
+# Autoregressive Models
 
-An autoregressive model predicts the next observation from observed values of the same series. If high demand tends to be followed by high demand, lagged demand contains predictive information. An AR equation assigns coefficients to that information and adds a new shock for the part the past did not predict.
+It is noon and the thermometer shows 2 °C. For this time of the year 5 °C is normal. What do you forecast for tomorrow?
 
-The model is more than a regression with convenient predictors. Its output becomes a predictor at the next date, so a shock can feed through the recursion many times. The coefficients jointly determine whether that feedback fades, alternates, oscillates, or grows.
+"5 °C" ignores what you see. "2 °C" assumes that tomorrow copies today. Experience suggests something in between: the cold will not disappear overnight, but it will probably ease. A model that says this in numbers is
 
-Three questions must be kept separate. **Order** asks which observed lags enter directly. **Stability** asks what repeated application of those coefficients does to a deviation. **Forecast uncertainty** asks how unknown future shocks combine over the prediction horizon. The ACF, PACF, root calculations, and forecast formulas below describe different consequences of the same recursion.
-
-## Worked calculation: one AR(2) update
-
-Take
-
-$$
-X_t=0.4+0.6X_{t-1}-0.2X_{t-2}+\varepsilon_t.
-$$
-
-If $X_{t-1}=3$, $X_{t-2}=2$, and the new shock is $\varepsilon_t=0.5$, then
-
-$$
-X_t=0.4+0.6(3)-0.2(2)+0.5=2.3.
-$$
-
-Before the new shock is observed, the conditional mean is
-
-$$
-E(X_t\mid X_{t-1}=3,X_{t-2}=2)=1.8.
-$$
-
-The predictable part is $0.4+0.6(3)-0.2(2)=1.8$. The innovation of 0.5 raises the realized value to 2.3. At the next date, that higher observation becomes one of the lagged predictors, so the shock can influence later values as well. The AR polynomial $1-0.6B+0.2B^2$ records the feedback coefficients; its roots determine whether those subsequent effects decay.
-
-![AR and MA identification patterns](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/student/06_ar_ma_identification.png)
-
-## From observed lags to a conditional prediction
-
-Autoregressive (AR) models describe serial dependence by expressing the current value of a time series as a linear function of its own past values plus a new innovation. The order $p$ in AR($p$) specifies how many lags appear directly in the model.
-
-## Definition of Autoregressive Models
-
-An **autoregressive model of order $p$**, AR($p$), is
-
-$$
-X_t=c+\phi_1X_{t-1}+\phi_2X_{t-2}+\dots+\phi_pX_{t-p}+\varepsilon_t,
-$$
-
-or equivalently,
-
-$$
-X_t=c+\sum_{i=1}^{p}\phi_iX_{t-i}+\varepsilon_t.
-$$
-
-Each coefficient describes a contribution with the other included lags held fixed. In AR(2), $\phi_1$ controls the contribution of the previous observation and $\phi_2$ the contribution of the observation before it. Their combined dynamic effect can differ markedly from either coefficient considered alone. Interpreting a positive coefficient as “persistent growth” without checking the full recursion can therefore be misleading.
-
-## Components of the AR($p$) Model
-
-- $X_t$ is the value of the series at time $t$.
-- $c$ is the intercept. For a stationary AR process, it is generally not equal to the unconditional mean.
-- $\phi_i$ is the coefficient on lag $i$.
-- $X_{t-i}$ is the observation $i$ periods before time $t$.
-- $\varepsilon_t$ is the innovation, usually modeled as white noise with mean zero and constant variance.
-
-Under a weak white-noise assumption,
-
 $$
-E(\varepsilon_t)=0,
-\qquad
-\mathrm{Var}(\varepsilon_t)=\sigma^2,
+X_t=5+0.7\thinspace(X_{t-1}-5)+w_t .
 $$
 
-and innovations are uncorrelated across time. Some estimation and forecasting results use the stronger assumption that the innovations are independent, often Gaussian.
+Of today's deviation from normal, 70% remains tomorrow, and a new random influence $w_t$ is added. For today's 2 °C the forecast is $5+0.7\cdot(-3)=2.9$ °C. (The weather is invented. It is the same as in the note on the [autocovariance](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autocovariance_function.md).)
 
-When the innovation has zero conditional mean given the past, the lagged part is the one-step conditional-mean forecast. With only weak-white-noise assumptions, the same equation can describe linear prediction relationships without ruling out nonlinear predictability. State the stronger assumption when interpreting the fitted equation as the complete conditional mean rather than only a linear dynamic model.
+This is a [regression](https://github.com/djeada/Statistics-Notes/blob/main/notes/regression/simple_linear_regression.md) of the series on its own past, an *autoregressive model*. The general form with $p$ lags, AR($p$) for short, is
 
-## Order of an AR Model
-
-The **order** $p$ is the largest lag included in the AR polynomial. In the usual consecutive-lag specification, it gives the number of lagged observations entered as predictors. An intermediate coefficient may be zero, so the order need not equal the number of nonzero coefficients.
-
-An AR(1) uses one lag:
-
-$$
-X_t=c+\phi_1X_{t-1}+\varepsilon_t.
-$$
-
-An AR(2) uses two lags:
-
-$$
-X_t=c+\phi_1X_{t-1}+\phi_2X_{t-2}+\varepsilon_t.
-$$
-
-More generally, an AR($k$) is
-
-$$
-X_t=c+\sum_{i=1}^{k}\phi_iX_{t-i}+\varepsilon_t.
-$$
-
-Adding a lag lets the next prediction depend directly on an older observation. It also adds a coefficient estimated from a finite, dependent record and removes another starting row from the lagged design matrix. Several adjacent lag columns can be strongly correlated. An apparently improved training fit may therefore come with more variable coefficients and worse later forecasts.
-
-## Example: AR(2) Model in Practice
-
-Suppose the current measurement $y_t$ is modeled using the previous two measurements:
-
-$$
-y_t=B_0+B_1y_{t-1}+B_2y_{t-2}+w_t.
-$$
-
-Here $B_0$ is the intercept, $B_1$ and $B_2$ are the lag coefficients, and $w_t$ is the innovation. Conditional on the two observed lags, the model's one-step mean forecast is
-
 $$
-E(y_t\mid y_{t-1},y_{t-2})=B_0+B_1y_{t-1}+B_2y_{t-2}.
+X_t=c+\phi_1X_{t-1}+\phi_2X_{t-2}+\ldots+\phi_pX_{t-p}+w_t ,
 $$
 
-The innovation $w_t$ is the observed value minus that conditional mean. Before the observation arrives, the forecast sets the expected innovation to zero; afterward, the realized innovation measures the part of the update that the two lagged values did not predict.
+where $w_t$ is [white noise](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/stochastic_processes_and_white_noise.md) with the variance $\sigma_w^2$, uncorrelated with everything that came before. What makes the model more than a regression is that each output becomes the next input. A single cold day affects all the days after it.
 
-## General Interpretation of AR($p$) Models
+## One lag: mean, variance and memory
 
-An AR($p$) model resembles a regression whose predictors are lagged values of the response itself:
+Sort the constants in our example, and the equation reads $X_t=1.5+0.7X_{t-1}+w_t$. The *intercept* 1.5 is not the mean. To find the mean from $c$ and $\phi$, take expectations on both sides. In a [stationary](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/stationarity.md) series $X_t$ and $X_{t-1}$ have the same mean $\mu$, so $\mu=c+\phi\mu$ and
 
 $$
-X_t=c+\phi_1X_{t-1}+\dots+\phi_pX_{t-p}+\varepsilon_t.
+\mu=\frac c{1-\phi}=\frac{1.5}{0.3}=5 .
 $$
-
-The regression representation explains how to estimate a one-step equation from observed lagged rows. The recursion explains what happens after that equation is iterated. A coefficient estimate that fits the available rows well can still produce explosive multi-step forecasts. Evaluate the fitted polynomial as well as the regression residuals before using the equation beyond the observed sample.
-
-## Estimation of Parameters
-
-Several methods are commonly used to estimate $c$ and the AR coefficients.
-
-**Least squares estimation** constructs one row for each date with all required lags available and minimizes squared one-step residuals. For AR(2), that row contains an intercept, $X_{t-1}$, and $X_{t-2}$; the target is $X_t$. The first two observations provide predictors but cannot supply complete target rows. The estimator is simple because these predictors are observed, unlike the latent shock lags in an MA model.
-
-**Yule-Walker estimation** starts from covariance relationships rather than individual prediction rows. A stationary AR process forces its autocovariances to satisfy linear equations involving the AR coefficients. Replacing those covariances with sample estimates gives a system to solve. This method makes the stationarity assumption explicit and provides a useful independent view of the fitted dependence pattern.
-
-![Yule-Walker recursion](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/dependence/07_yule_walker_recursion.png)
-
-The recursion makes that moment relationship concrete: once the AR coefficients are fixed, the autocorrelations satisfy a corresponding lag recursion. Yule-Walker estimation reverses this relationship, using sample autocovariances to estimate the AR coefficients.
-
-**Maximum likelihood estimation** specifies the probability distribution of the observations under the model and chooses parameters that make the observed path most likely. In a Gaussian model this uses both prediction errors and their variances, with a specified treatment of the initial observations. Exact and conditional likelihoods can therefore differ in short samples even when they share the same AR equation.
-
-Different implementations can handle initialization and finite samples differently, so estimates need not be identical even when they target the same AR specification.
-
-## Model Selection for Autoregressive (AR) Models
-
-Choosing $p$ requires balancing fit against complexity. ACF and PACF patterns can suggest plausible orders, while information criteria and out-of-sample evaluation help distinguish among candidate models.
 
-### Autocorrelation Function (ACF)
+The same idea gives the variance. $X_{t-1}$ and $w_t$ are uncorrelated, so their variances add, and the variance $\gamma(0)$ is the same on both sides:
 
-The sample autocorrelation at lag $k$ can be written as
-
 $$
-r_k=
-\frac{\sum_{i=1}^{n-k}(Y_i-\bar Y)(Y_{i+k}-\bar Y)}
-{\sum_{i=1}^{n}(Y_i-\bar Y)^2}.
+\gamma(0)=\phi^2\gamma(0)+\sigma_w^2\qquad\Longrightarrow\qquad\gamma(0)=\frac{\sigma_w^2}{1-\phi^2}.
 $$
-
-For a stationary AR($p$), the population ACF usually tails off rather than becoming exactly zero after lag $p$. Depending on the coefficients, the decay can be monotone, alternating, or damped and oscillatory.
-
-For example, a stationary AR(1) with $\phi=0.8$ has population autocorrelation $\rho_k=0.8^k$.
-
-![Autocorrelation](https://github.com/user-attachments/assets/d26bd724-1842-49de-b2c8-484991afd011)
-
-The gradual decay in this plot is the kind of pattern that suggests autoregressive persistence, although a sample ACF alone does not identify the order uniquely.
-
-### Partial Autocorrelation Function (PACF)
-
-The **partial autocorrelation function (PACF)** measures the remaining linear association between $Y_t$ and $Y_{t-k}$ after projecting out the intermediate lags $1,\ldots,k-1$. This linear adjustment is the relevant operation; it does not generally imply conditional independence or establish a direct causal effect.
-
-After the first $p$ lags are included, an older lag adds no further linear predictive information in a correctly specified causal AR($p$). That produces the population PACF cutoff. It does not say that an older observation is uncorrelated with the current observation: its influence can travel through the intermediate lags, which is why the ordinary ACF can remain nonzero well beyond $p$.
 
-The following plots illustrate the typical ACF and PACF behavior of an AR(2):
+If the daily influence has the variance 2.04, the temperatures have $2.04/0.51=4$, a standard deviation of 2 °C. The series varies more than the noise that drives it, because today's noise is still around tomorrow.
 
-![ACF and PACF Plots](https://github.com/user-attachments/assets/0dd03e98-070e-47db-abad-32dd61c41f31)
+How long is it around? Replace $X_{t-1}$ by its own equation, then $X_{t-2}$, and so on:
 
-![ACF/PACF identification](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/dependence/02_acf_pacf_identification.png)
-
-The key pattern is that the ACF tails off while the PACF concentrates its population signal in the first two lags. These are identification heuristics, not a substitute for fitting and checking candidate models.
-
-### Information Criteria for Model Selection
-
-Information criteria compare likelihood fit with a penalty for additional parameters.
-
-#### Akaike Information Criterion (AIC)
-
-The AIC is
-
 $$
-\mathrm{AIC}=-2\ln(L)+2k,
+X_t-\mu=w_t+\phi w_{t-1}+\phi^2w_{t-2}+\phi^3w_{t-3}+\ldots
 $$
 
-where $L$ is the maximized likelihood and $k$ is the number of estimated parameters counted under the chosen convention. Lower values are preferred when comparing models fitted to the same response data with the same likelihood basis.
+The influence of a day fades by the factor $\phi$ per step. For $\phi=0.7$ half of it is gone after $\ln0.5/\ln0.7=1.9$ days, for $\phi=0.95$ only after 13.5.
 
-#### Bayesian Information Criterion (BIC)
+The covariance of two days $h$ steps apart follows in the same way. After $h$ substitutions, $X_t-\mu$ is $\phi^h(X_{t-h}-\mu)$ plus noise that is younger than $X_{t-h}$ and uncorrelated with it. Hence $\gamma(h)=\phi^h\gamma(0)$, and the [autocorrelation](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autocorrelation_function.md) is
 
-The BIC is
-
 $$
-\mathrm{BIC}=-2\ln(L)+k\ln(n),
+\rho(h)=\phi^h .
 $$
-
-where $n$ is the sample size. Because its penalty grows with $n$, BIC generally penalizes additional parameters more strongly than AIC in larger samples.
 
-Neither criterion establishes that a model is adequate. Residual diagnostics and forecast evaluation are still required.
+![Four series driven by the same noise: for phi = -0.7 a rapid zigzag, for 0.7 short waves near zero, for 0.95 long waves, for 1 a random walk that drifts to -10](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/autoregressive_models_paths.svg)
 
-### Steps for Selecting the Optimal AR Model Order
+All four series use the same 150 random numbers. A negative $\phi$ makes a zigzag. The closer $\phi$ is to 1, the longer the excursions.
 
-A practical selection process is:
+The derivation needed $|\phi|<1$. For $\phi=1$ the equation $\gamma(0)=\gamma(0)+\sigma_w^2$ has no solution. This is the [random walk](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/random_walk.md), which has no mean to return to. For $|\phi|>1$ deviations grow and the series explodes. (Mathematically there is a stationary solution in this case too, but it builds the present from future noise and is useless for forecasting.) Compare the two lower pictures: over 150 steps a series with $\phi=0.95$ is hard to distinguish from a random walk.
 
-1. inspect the transformed series, ACF, and PACF to propose a small set of candidate orders;
-2. fit those AR models using a consistent estimation method and sample;
-3. compare AIC or BIC within that candidate set;
-4. inspect residual autocorrelation and parameter stability;
-5. compare temporal forecast performance when forecasting is the goal.
+## Two lags: the triangle
 
-For example, suppose candidate models give
+With two lags, stationarity is again a question of whether a deviation fades. The note on [difference equations](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/difference_equations.md) shows that this happens if both roots of
 
-| Model | AIC | BIC |
-|---|---:|---:|
-| AR(1) | 150 | 156 |
-| AR(2) | 140 | 148 |
-| AR(3) | 142 | 152 |
-
-AR(2) has the smallest criterion values within this particular candidate set. The comparison says that its improvement in likelihood outweighs the chosen parameter penalty relative to these alternatives. It does not test whether the candidates handled trend, seasonality, or breaks correctly. Check those features, residual dependence, and chronological forecast performance before treating the selected order as adequate.
-
-## Properties of AR Models
-
-**Stationarity in AR models**
-
-For the standard causal AR($p$) model, the roots of
-
 $$
-1-\phi_1z-\cdots-\phi_pz^p=0
+g(r)=r^2-\phi_1r-\phi_2
 $$
-
-must lie outside the unit circle. For AR(1), this reduces to $|\phi_1|<1$. At $\phi_1=\pm1$, the usual finite-variance stationary solution breaks down.
-
-If $|\phi_1|>1$, a bilateral stationary solution can be written only in a noncausal form that depends on future shocks. That mathematical possibility is different from the standard causal AR model used for forecasting, where current values are generated from past information.
-
-**Autocorrelation Function (ACF)**
 
-For a stationary causal AR model, the ACF tails off with lag. The exact pattern can be exponential, alternating, or damped and oscillatory, depending on the roots of the AR recursion.
+are smaller than 1 in absolute value. We can turn this into three conditions on the coefficients that need no roots.
 
-**Partial Autocorrelation Function (PACF)**
+Suppose first that the roots are complex. They are a mirrored pair, and their product is the square of their distance from zero. The product of the roots of $g$ is $-\phi_2$. So $-\phi_2<1$ is all that is needed.
 
-For an ideal population AR($p$), the PACF cuts off after lag $p$. This is why the PACF is useful for proposing AR orders, especially when the series is stationary and the sample is reasonably long.
+If the roots are real and lie between $-1$ and 1, the parabola $g$ must be positive at both ends, $g(1)>0$ and $g(-1)>0$. Written out, this is $\phi_1+\phi_2<1$ and $\phi_2-\phi_1<1$. It could also be positive there if both roots are beyond 1, or both below $-1$. But then their product would be larger than 1, which $|\phi_2|<1$ excludes. So an AR(2) is stationary exactly if
 
-![AR persistence](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/dependence/03_ar_persistence.png)
-
-The persistence figure shows how coefficients closer to the unit-root boundary make shocks decay more slowly. That same persistence appears as a slower ACF decay and slower mean reversion in forecasts.
-
-## Example: AR(2) Model in Time Series Forecasting
-
-Consider
-
 $$
-X_t=c+\phi_1X_{t-1}+\phi_2X_{t-2}+\varepsilon_t.
+\phi_1+\phi_2<1,\qquad\phi_2-\phi_1<1,\qquad|\phi_2|<1 .
 $$
 
-Suppose
+These lines enclose a triangle.
 
-- $c=3$,
-- $\phi_1=0.6$,
-- $\phi_2=-0.2$,
-- $X_{t-1}=10$,
-- $X_{t-2}=5$.
-
-### AR(2) Model Equation
-
-Substituting the observed lags gives
-
-$$
-X_t=3+0.6(10)-0.2(5)+\varepsilon_t
-=8+\varepsilon_t.
-$$
+![A triangle with corners (-2,-1), (2,-1) and (0,1), divided by the parabola into real roots above and complex roots below; four points with their autocorrelations: a smooth decay, an alternating decay, a wave of period 12, and a rapid wave of period just under 3](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/autoregressive_models_triangle.svg)
 
-#### Calculation
+Below the dashed parabola $\phi_1^2+4\phi_2=0$ the roots are complex and the autocorrelations form waves. Model C, $X_t=1.5X_{t-1}-0.75X_{t-2}+w_t$, is stationary although one coefficient is larger than 1. The triangle also shows that no coefficient has a meaning of its own. Whether 0.7 at the first lag is harmless depends on the second.
 
-The one-step conditional mean is therefore
+The mean is now $\mu=c/(1-\phi_1-\phi_2)$, by the same argument as before. For the variance, multiply the equation by $X_t$ and take expectations. With deviations from the mean this gives $\gamma(0)=\phi_1\gamma(1)+\phi_2\gamma(2)+\sigma_w^2$, or
 
 $$
-\hat X_{t\mid t-1}=8.
+\gamma(0)=\frac{\sigma_w^2}{1-\phi_1\rho(1)-\phi_2\rho(2)}.
 $$
-
-The realized observation differs from 8 by the new innovation $\varepsilon_t$.
-
-#### Interpretation
-
-The calculation gives a mean forecast of 8 for this particular pair of observed lags. A new innovation can put the realized observation above or below 8. For a second step ahead, the model uses the first forecast in place of the future observation that is not yet known; it still uses the last actual observation for the older lag. This replacement is the essential difference between evaluating one fitted row and issuing a multi-step forecast.
 
-### Visualization
+For model C, $\rho(1)=0.857$ and $\rho(2)=0.536$, so the denominator is $1-1.286+0.402=0.116$. The series has 8.6 times the variance of its noise.
 
-![Simulated AR(2) observations and their fitted conditional mean](https://github.com/djeada/Statistics-Notes/assets/37275728/9cc88c5a-174a-4503-a9cb-a20c43e26ab7)
+For more lags there is no such simple picture. One calculates the roots, `np.roots([1, -phi1, ..., -phip])`, and checks that all are smaller than 1 in size.
 
-The blue line shows a simulated AR(2) series and the red dashed line shows fitted or predicted values. The relevant comparison is how well the AR(2) conditional mean follows the serial dependence in the data; the remaining deviations should behave like innovations rather than a systematic pattern.
+## Estimating the coefficients
 
-## Limitations of AR Models
+Since the model is a regression, least squares can do the work. Each row of the table holds one day and the day before. From the eight temperatures 3, 5, 4, 6, 8, 7, 5, 2 we get seven such pairs, and the line through them has the intercept 3.10 and the slope 0.40. Nobody would trust seven points, and rightly so: the estimated standard error of the slope is 0.48.
 
-**Linearity assumption.** AR models describe linear dependence on past values. Nonlinear thresholds, asymmetric responses, and other nonlinear dynamics require a different specification.
+There is a subtler problem. In an ordinary regression the slope is right on average. Here it is not.
 
-**Stationarity requirement.** The standard AR theory in this chapter assumes a stationary causal process. Trends, seasonality, unit roots, or structural breaks should be modeled or transformed rather than absorbed by an arbitrarily high AR order.
+![Histograms of 20,000 estimates of phi: for 30 days they are wide and lean to the left with a mean of 0.59, for 300 days they are narrow around 0.69](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/autoregressive_models_estimates.svg)
 
-**Sensitivity in parameter estimation.** Outliers, near-unit roots, collinear lag columns, and model misspecification can make coefficient estimates unstable or misleading.
+From 30 days of our weather the slope averages 0.59 instead of 0.7. The mean is estimated from the same few days. In a short record the series appears to return to its average more quickly than it really does, because the average was calculated from it. The bias is roughly $-(1+3\phi)/n$, here $-0.10$ for $n=30$ and $-0.01$ for $n=300$. For $\phi$ near 1 the distribution becomes so skewed that the usual tests fail, and one uses the unit root tests described under [stationarity](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/stationarity.md).
 
-**Complexity in model selection.** ACF/PACF patterns and information criteria narrow the candidate set but do not determine the correct model automatically, especially in short or structurally changing series.
+Two other methods give nearly the same values in long series. The [Yule-Walker equations](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/yule_walker_equations.md) use the autocorrelations, and maximum likelihood also makes use of the first $p$ observations. That note compares them.
 
-**Risk of overfitting.** Increasing $p$ can improve in-sample fit while degrading forecast performance. Temporal validation and parsimonious specifications are therefore important.
-
-## How feedback determines means, roots, and forecasts
-
-An AR model explains the current value using observed past values:
-
-$$
-y_t=c+\phi_1y_{t-1}+\cdots+\phi_py_{t-p}+\varepsilon_t.
-$$
+Now a real series, the yearly sunspot numbers from 1700 to 2008. The [partial autocorrelations](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autocorrelation_function.md) suggested two lags, with something left at lags 6 to 9.
 
-The observed lags act as regressors, but stationarity and persistence are determined by the AR polynomial rather than by the regression interpretation alone.
+```python
+import statsmodels.api as sm
+from statsmodels.tsa.ar_model import AutoReg
+from statsmodels.tsa.arima.model import ARIMA
 
-### AR(1) numbers
+spots = sm.datasets.sunspots.load_pandas().data["SUNACTIVITY"]
+print(AutoReg(spots, 2).fit().params.values.round(2))                # 14.91, 1.39, -0.69
+print(ARIMA(spots, order=(2, 0, 0)).fit().params.values.round(2))    # 49.75, 1.39, -0.69, 274.73
+```
 
-For
+Both programs agree on the coefficients, and both call their first number "const". But `AutoReg` reports the intercept, 14.9, and `ARIMA` the mean, 49.7. (The last number is the noise variance.) Confusing them gives absurd forecasts.
 
-$$
-y_t=1+0.8y_{t-1}+\varepsilon_t,
-\qquad
-\mathrm{Var}(\varepsilon_t)=1,
-$$
+## How many lags?
 
-the stationary mean is $5$ and the variance is
+Every additional lag makes the residuals smaller, even a useless one. An *information criterion* sets a price for it. AIC adds 2 per parameter to minus twice the log-likelihood, BIC adds $\ln n$. Smaller is better, and only differences count. All models must be fitted to the same years, here from 1712 on.
 
-$$
-\frac{1}{1-0.8^2}=2.7778.
-$$
+| Lags | Residual standard deviation | AIC | BIC |
+| ---: | ---: | ---: | ---: |
+| 1 | 23.2 | 2716 | 2727 |
+| 2 | 16.6 | 2520 | 2534 |
+| 3 | 16.4 | 2516 | 2535 |
+| 8 | 15.4 | 2488 | 2525 |
+| 9 | 14.9 | 2471 | 2511 |
+| 10 | 14.9 | 2473 | 2517 |
 
-If the latest centered value is $y_T-\mu=2$, the one-step conditional mean deviation is
+The second lag improves the fit enormously, and nine lags are best by both criteria. The criteria rank the candidates that you offer. They do not say whether any of them is good, so the residuals have to be examined as well, see [time series modeling](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/time_series_modeling.md).
 
-$$
-\hat y_{T+1|T}-\mu=0.8(2)=1.6,
-$$
+## Forecasts return to the mean
 
-and the five-step deviation is
+To forecast two days ahead we need tomorrow's temperature, which we do not have. The best substitute is its forecast. From 2 °C today, tomorrow is $5+0.7\cdot(-3)=2.9$, the day after $5+0.7\cdot(-2.1)=3.53$, then 3.97, and so on. In general, after $h$ steps
 
 $$
-\hat y_{T+5|T}-\mu=0.8^5(2)=0.6554.
+\hat x_{t+h}=\mu+\phi^h(x_t-\mu).
 $$
-
-The centered deviation is multiplied by 0.8 each step. A deviation of 2 becomes 1.6 after one forecast step and about 0.655 after five; the forecast moves back toward the mean 5 rather than continuing a straight line from the latest observation. Taking expectations of the AR equation gives $\mu=c+\phi\mu$, which explains why the intercept 1 produces a stationary mean of 5 instead of 1.
 
-### AR(2) roots
+Every stationary autoregressive model forecasts a return to the mean. It can do so in waves, if the roots are complex, but far ahead the forecast is always $\mu$. The model says that the present is forgotten.
 
-For
+The error of this forecast consists of the noise that has not arrived yet. The noise of the last day enters fully, that of the day before with the factor $\phi$, and so on. As these are uncorrelated,
 
 $$
-y_t=0.6y_{t-1}-0.2y_{t-2}+\varepsilon_t,
+\mathrm{Var}(\text{error after }h\text{ steps})=\sigma_w^2\bigl(1+\phi^2+\phi^4+\ldots+\phi^{2(h-1)}\bigr).
 $$
 
-the homogeneous recursion has characteristic equation
+For tomorrow the standard deviation is $\sqrt{2.04}=1.43$ °C, for the day after $\sqrt{2.04\cdot1.49}=1.74$ °C, and in the long run it reaches 2 °C, the standard deviation of the temperatures themselves. From then on the forecast is no better than knowing the season.
 
-$$
-r^2-0.6r+0.2=0.
-$$
+![Left: eight observed temperatures, then forecasts that rise from 2.9 to the mean 5 with 95% limits about 4 degrees to either side; right: the typical error levels off quickly for phi = 0.7, later for 0.95 and never for phi = 1](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/autoregressive_models_forecast.svg)
 
-Its discriminant is $0.36-0.8=-0.44$, so
+The limits in the figure assume that $\phi$ and $\mu$ are known and that the noise is normal. With estimated coefficients the true uncertainty is larger, and $1.96$ is right only for normal noise.
 
-$$
-r=\frac{0.6\pm i\sqrt{0.44}}{2}.
-$$
+## The sun, twenty years ahead
 
-The roots have modulus $\sqrt{0.2}\approx0.447$, below 1, so the impulse response oscillates while decaying. These recursion roots are the reciprocals of the roots of the AR polynomial written in the backshift variable; the two common root conventions therefore use opposite inside/outside unit-circle statements.
+We fit both models to the years up to 1988, and compare the forecasts with what the sun did afterwards.
 
-Complex roots can produce alternating or cyclical ACF patterns without implying deterministic seasonality.
+![Sunspots from 1940 to 2008; from 1989 on the forecast with nine lags follows both later cycles closely, while the forecast with two lags sinks to the mean after one cycle](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/autoregressive_models_sunspots.svg)
 
-### Estimation and intercepts
+With two lags the wave is gone after one cycle. With nine lags the model predicts the peak around 2000 more than ten years in advance. The typical error over twenty years is 15 with nine lags and 30 with two, against 53 for the constant mean.
 
-For AR($p$), create a design matrix from rows $t=p+1,\ldots,T$:
+This looks almost too good, and it is. 1988 was a lucky start. Repeat the exercise from every year between 1900 and 1988, and the typical errors are 34 with nine lags, 48 with two, and 52 for the mean. The longer model is still clearly better. Its error grows from 18 after one year to 39 after twenty. A single test period can flatter a model, which is why one uses [many starting points](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/forecast_evaluation.md).
 
-$$
-\mathbf y=
-\begin{bmatrix}
-y_{p+1}\\
-\vdots\\
-y_T
-\end{bmatrix},
-\qquad
-\mathbf X=
-\begin{bmatrix}
-1&y_p&\cdots&y_1\\
-\vdots&\vdots&&\vdots\\
-1&y_{T-1}&\cdots&y_{T-p}
-\end{bmatrix}.
-$$
+The picture also shows what the model does not know. The lower limit falls to $-54$ sunspots. The equation is linear and its noise is symmetric, so nothing keeps the values above zero. And it treats rises and falls alike, while the sun does not: the number went up in 127 years and down in 180, because it climbs fast and falls slowly. A square root transformation helps with the first point, but not with the second.
 
-When $X^\top X$ is nonsingular, the conditional least-squares estimate is
+A larger danger is a series whose mean is not constant. A trend, a season or a jump produces high autocorrelation, and an autoregressive model will fit it with a coefficient near 1 (question 3). Deal with these first, by modeling them or by taking [differences](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/arima_models.md).
 
-$$
-\hat\beta=(X^\top X)^{-1}X^\top y.
-$$
+## Questions
 
-A deterministic trend, seasonal terms, or highly collinear lag columns can make this calculation unstable. Conditional and exact likelihood methods can handle initial observations and innovation variance differently, so their finite-sample estimates need not coincide with conditional least squares. The displayed matrix inverse is an algebraic expression; numerical implementations should solve the least-squares problem directly rather than explicitly form the inverse.
+**1.** The model is $X_t=3+0.6X_{t-1}-0.2X_{t-2}+w_t$, and the last two values are 5 and then 10. Forecast the next three values. Where do the forecasts end?
 
-The intercept $c$ is not the stationary mean. For AR(1),
+<details>
+<summary>Answer</summary>
 
-$$
-\mu=\frac{c}{1-\phi}.
-$$
+$3+0.6\cdot10-0.2\cdot5=8$, then $3+0.6\cdot8-0.2\cdot10=5.8$, then $3+0.6\cdot5.8-0.2\cdot8=4.88$. The forecast replaces the missing observation one step at a time. The mean is $3/(1-0.6+0.2)=5$. The third forecast already lies slightly below it, because the roots are complex and the approach is a strongly damped wave.
 
-For stationary AR($p$),
+</details>
 
-$$
-\mu=\frac{c}{1-\sum_{j=1}^{p}\phi_j},
-$$
+**2.** Which of these pairs $(\phi_1,\phi_2)$ belong to stationary models: $(0.4,0.5)$, $(0.7,0.4)$, $(-1.2,-0.5)$?
 
-provided the denominator is nonzero.
+<details>
+<summary>Answer</summary>
 
-### Forecast uncertainty
+The first is stationary, since $0.4+0.5=0.9<1$ and the other two conditions hold. The second is not: $0.7+0.4=1.1$, although both numbers are smaller than 1. The third is stationary: $-1.7<1$, $-0.5+1.2=0.7<1$ and $0.5<1$, although $\phi_1$ is beyond $-1$.
 
-For a centered AR(1),
+</details>
 
-$$
-\hat y_{T+h\mid T}=\phi^hy_T,
-$$
+**3.** An AR(1) model fitted to the flow of the Nile from 1871 to 1970 gives $c=452.8$ and $\phi=0.504$. The last value is 740. To which level do the forecasts return, and what is wrong with that?
 
-and the $h$-step forecast-error variance is
+<details>
+<summary>Answer</summary>
 
-$$
-\mathrm{Var}(e_{T+h})
-=\sigma^2\sum_{j=0}^{h-1}\phi^{2j}.
-$$
+To $452.8/(1-0.504)=913$. But since 1899 the mean flow was only 850. The level had dropped around 1898, as the note on the [autocorrelation](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autocorrelation_function.md) shows, and the model knows only one mean for all hundred years. It explains the jump as memory and forecasts a return to a level that no longer exists.
 
-A future shock at the last forecast date enters with coefficient 1, the preceding future shock with coefficient $\phi$, and earlier future shocks with higher powers of $\phi$. Squaring those weights and adding their variance contributions gives the forecast-error variance above. As the horizon grows, increasingly many shocks remain unknown, but their decaying weights keep the total below a finite limit in the stationary model.
+</details>
 
-### Overfitting and stability
+**4.** You read the thermometer only every second day. Which model do these values follow, if the daily values follow ours?
 
-Increasing $p$ can reduce in-sample error while making coefficient estimates and forecasts unstable. Check root location, coefficient uncertainty, residual autocorrelation, parameter stability over time, and temporal forecast performance.
+<details>
+<summary>Answer</summary>
 
-A model can be technically stationary yet practically very persistent when a root lies close to the unit-circle boundary. In that case, finite-sample estimates and long-horizon forecast intervals deserve extra scrutiny.
+Insert the equation into itself once: $X_t-5=0.49(X_{t-2}-5)+w_t+0.7w_{t-1}$. This is again an AR(1), with $\phi=0.49$ and noise of the variance $2.04\cdot(1+0.49)=3.04$. The mean and the variance stay the same, $3.04/(1-0.49^2)=4$. So a coefficient has a meaning only together with the time step. A daily 0.7 and a two-day 0.49 describe the same weather.
 
-## Formula reference
+</details>
 
-| Quantity / case | General formula | Notes / special case |
-|---|---|---|
-| AR($p$) | $X_t=c+\sum_{j=1}^{p}\phi_jX_{t-j}+\varepsilon_t$ | Equivalent to ARIMA$(p,0,0)$. |
-| Centered AR($p$) | $X_t-\mu=\sum_{j=1}^{p}\phi_j(X_{t-j}-\mu)+\varepsilon_t$ | Convenient for moment and forecast formulas. |
-| AR polynomial | $\phi(B)=1-\phi_1B-\cdots-\phi_pB^p$ | Model: $\phi(B)(X_t-\mu)=\varepsilon_t$. |
-| Stationarity / causality | $\phi(z)=0\Rightarrow\lvert z\rvert>1$ | Standard backshift-root condition. |
-| Stationary mean | $\mu=c/[1-\sum_{j=1}^{p}\phi_j]$ | Requires a stationary model and nonzero denominator. |
-| AR(1) | $X_t=c+\phi X_{t-1}+\varepsilon_t$ | Stationary when $\lvert\phi\rvert<1$; random walk boundary at $\phi=1$. |
-| AR(1) variance | $\mathrm{Var}(X_t)=\sigma_\varepsilon^2/(1-\phi^2)$ | For $\lvert\phi\rvert<1$. |
-| AR(1) ACF | $\rho(h)=\phi^{\lvert h\rvert}$ | Geometric decay or alternating decay. |
-| AR($p$) Yule-Walker | $\gamma(h)=\sum_{j=1}^{p}\phi_j\gamma(h-j)$ | Generates the ACF recursion. |
-| Infinite-MA representation | $X_t-\mu=\phi(B)^{-1}\varepsilon_t=\sum_{j=0}^{\infty}\psi_j\varepsilon_{t-j}$ | Exists with summable coefficients for a causal stationary AR model. |
-| AR(1) $h$-step forecast | $\hat X_{T+h\mid T}=\mu+\phi^h(X_T-\mu)$ | Forecast mean reverts to $\mu$. |
-| AR(1) forecast-error variance | $\sigma_\varepsilon^2\sum_{j=0}^{h-1}\phi^{2j}$ | Approaches the unconditional variance as $h\to\infty$. |
-| Population PACF | $\alpha(h)=0$ for $h>p$ | Ideal AR($p$) PACF cutoff property. |
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/time_series/dependence_and_identification.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/autoregressive_models.ipynb).

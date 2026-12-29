@@ -69,7 +69,7 @@ A dashboard answers a few questions at a glance. Method:
 5. Keep inputs (date range, threshold) in labelled cells, and have formulas reference them, so the dashboard can be re-used.
 6. Check it: KPIs must reconcile with the raw table (total of the country table = the KPI, tables sum to the number of leads).
 
-**Worked example of a KPI definition.** 100 unique leads, 25 won, 30 lost, 45 open: win rate $= 25/(25+30) = 45.5\%$, not $25/100 = 25\%$,
+**Worked example of a KPI definition.** 100 unique leads, 25 won, 30 lost, 45 open: win rate $= 25/(25+30) = 45.5$%, not $25/100 = 25$%,
 because open deals have no outcome yet. If you let 8 duplicates stay, "100 leads" becomes 108 and every revenue number is inflated.
 
 ## Pitfalls

@@ -1,610 +1,216 @@
-# Chi-Square Tests and Categorical Data Analysis
+# Analysis of Categorical Data
 
-The **chi-square ($\chi^2$) test** is a family of statistical tests for categorical count data. These tests compare observed frequencies with the frequencies expected under a null hypothesis.
+Does ginger help against seasickness? On a rough crossing 120 volunteers swallow a capsule. By lot, 60 of them get ginger and 60 a placebo. At the other shore we count (the numbers are invented):
 
-A large difference between observed and expected counts provides evidence that the null hypothesis may not adequately explain the data.
+| | Sick | Well | Total |
+| --- | ---: | ---: | ---: |
+| Ginger | 18 | 42 | 60 |
+| Placebo | 30 | 30 | 60 |
+| Total | 48 | 72 | 120 |
 
-Types of Chi-Square Tests:
+Nothing has been measured here. Each person falls into a category, sick or well, ginger or placebo, and all we have are counts. Such a table is called a *contingency table*. In the ginger group 30% were sick, in the placebo group 50%. Can lots alone produce such a difference?
 
-1. The **goodness-of-fit test** determines whether the distribution of one categorical variable follows a specified distribution.
-2. The **test of homogeneity** assesses whether several populations or groups have the same distribution of a categorical variable.
-3. The **test of independence** evaluates whether two categorical variables are associated within a population.
+To find out, we calculate the table that we would expect if ginger did nothing, and measure how far the real table is from it.
 
-Although these tests address different questions, they use the same basic idea:
+## The table we would expect
 
-```math
-\chi^2
-=
-\sum
-\frac{(\text{Observed}-\text{Expected})^2}
-{\text{Expected}}.
+If ginger has no effect, the two groups differ in name only and share one risk. The best estimate of it comes from everybody together, $48/120=0.40$. So among 60 people we expect $60\cdot0.40=24$ sick and 36 well, in either group.
+
+In general, the expected count of a cell is the size of its row times the overall share of its column:
+
+$$
+E=\text{row total}\cdot\frac{\text{column total}}{N}=\frac{\text{row total}\cdot\text{column total}}{N},
+$$
+
+where $N$ is the number of all observations. The expected counts have the same totals as the observed ones. They need not be whole numbers.
+
+| Observed (expected) | Sick | Well |
+| --- | ---: | ---: |
+| Ginger | 18 (24) | 42 (36) |
+| Placebo | 30 (24) | 30 (36) |
+
+## The chi-square statistic
+
+Every cell is off by 6. Is that much? In a cell where 10,000 people are expected, 6 would be nothing. Where 4 are expected, it would be a sensation. The usual scatter of a count grows like the square root of its expected value. So we divide each difference by $\sqrt E$, which gives the *residual* of the cell, and add up the squares, so that plus and minus do not cancel:
+
+$$
+X^2=\sum_{\text{cells}}\frac{(O-E)^2}{E} .
+$$
+
+Here $O$ is the observed count. For the ferry,
+
+$$
+X^2=\frac{36}{24}+\frac{36}{36}+\frac{36}{24}+\frac{36}{36}=1.5+1+1.5+1=5.0 .
+$$
+
+Why exactly $E$ in the denominator, and which values of $X^2$ are large? For a table with two rows and two columns this can be seen directly. As soon as we know that 18 people in the ginger group are sick, the totals determine the other three cells. Only one number is free, and all four cells miss their expectation by the same distance $d$. Hence
+
+$$
+X^2=d^2\left(\frac1{24}+\frac1{36}+\frac1{24}+\frac1{36}\right)=\frac{d^2}{7.2} .
+$$
+
+Now suppose that ginger does nothing. Then 48 people get sick in any case, and the lots only decide how many of them are in the ginger group. This number has the mean 24 and, by the formula for drawing without replacement, the variance $60\cdot0.4\cdot0.6\cdot\frac{60}{119}=7.26$. That is almost exactly the 7.2 from above. So $X^2$ is the square of a deviation divided by its variance. If the count is roughly normal, $X^2$ is the square of a standard normal variable, which by definition has the [chi-square distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/chi_square_distribution.md) with one degree of freedom.
+
+![Left: 18 of 60 sick with ginger and 30 of 60 with placebo, 40% overall. Right: the number of sick people in the ginger group when labels are shuffled, a bell shape around 24 in which 4.0% of the cases are at least 6 away](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/hypothesis_testing_and_confidence_intervals/analysis_of_categorical_data_ferry.svg)
+
+The probability that this distribution exceeds 5.0 is 0.025, and that is the p-value. (Its square root 2.236 is the $z$ value of the test that compares the two proportions 0.30 and 0.50 with a common standard error. For a table with two rows and two columns the two tests are one.)
+
+The right panel checks the result by brute force. In 200,000 random reassignments of the labels, 4.0% are at least as far from 24 as the observed 18, not 2.5%. Counts move in whole steps, and the bar of 18 reaches from 17.5 to 18.5. The smooth curve should therefore be cut at a distance of 5.5 and not 6. This is *Yates' correction*. It gives $5.5^2/7.2=4.20$ and the p-value 0.040, in agreement with the shuffles. SciPy applies it by default:
+
+```python
+from scipy.stats import chi2_contingency
+
+ferry = [[18, 42], [30, 30]]
+print(chi2_contingency(ferry).pvalue)                      # 0.0404
+print(chi2_contingency(ferry, correction=False).pvalue)    # 0.0253
 ```
 
-## Categorical Data
+At the level 0.05 we reject the hypothesis that ginger makes no difference. Because lots decided who got what, the difference can be put down to the ginger.
 
-**Categorical data** consist of observations classified into groups or categories rather than measured on a numerical scale.
+## How large is the effect?
 
-Categorical variables may be:
+The p-value does not answer this, and neither does $X^2$, which grows with the number of people. Ten times as many passengers with the same percentages would give $X^2=50$. There are three common ways to compare the risks $\hat p_1=0.30$ and $\hat p_2=0.50$.
 
-* **nominal**, where categories have no natural ordering, or
-* **ordinal**, where categories have a meaningful ordering.
+| Measure | Calculation | Estimate | 95% interval |
+| --- | --- | ---: | ---: |
+| Risk difference | 0.30 − 0.50 | −0.20 | −0.37 to −0.03 |
+| Risk ratio | 0.30 / 0.50 | 0.60 | 0.38 to 0.95 |
+| Odds ratio | (18/42) / (30/30) | 0.43 | 0.20 to 0.91 |
 
-For a single categorical variable, each observation belongs to one category. When several categorical variables are recorded, each observation belongs to one category for each variable.
+The *risk difference* is the most useful for a decision. Of 100 passengers, ginger saves about 20 from getting sick. Turned around, $1/0.20=5$ people have to take it for one to benefit. Its interval, 3 to 37 of 100, shows how vague our knowledge still is. The standard error for the interval is $\sqrt{0.3\cdot0.7/60+0.5\cdot0.5/60}=0.088$. It does not use the common risk of 40%, because we no longer assume that the risks are equal.
 
-For example, consider Titanic passengers classified by survival status and ticket class:
+The *odds* of an event are its probability divided by the probability that it does not happen. With ginger they are 18 to 42, with placebo 30 to 30. The *odds ratio* can be read off the table as
 
-* **Survival status**: Survived or Died.
-* **Ticket class**: First Class, Second Class, Third Class, or Crew.
+$$
+\mathrm{OR}=\frac{18\cdot30}{42\cdot30}=0.43 .
+$$
 
-Each passenger has one survival status and one ticket-class category.
+Ratios scatter asymmetrically, since they cannot fall below 0. Their logarithm behaves better. For a proportion $\hat p$ from $n$ people, the variance of $\log\frac{\hat p}{1-\hat p}$ is approximately the variance of $\hat p$ times the squared slope of the logarithm:
 
-## Contingency Tables
+$$
+\frac{p(1-p)}n\cdot\left(\frac1{p(1-p)}\right)^2=\frac1{np(1-p)}=\frac1{np}+\frac1{n(1-p)} .
+$$
 
-A **contingency table**, also called a cross-tabulation or crosstab, summarizes counts for combinations of categorical variables.
+These are the reciprocals of the two expected counts. For the logarithm of the odds ratio, the variances of both groups add up:
 
-For example, Titanic survival data can be represented in a $2\times4$ contingency table:
+$$
+\mathrm{SE}=\sqrt{\frac1{18}+\frac1{42}+\frac1{30}+\frac1{30}}=0.382 .
+$$
 
-|              | First Class | Second Class | Third Class | Crew | **Total** |
-| ------------ | ----------: | -----------: | ----------: | ---: | --------: |
-| **Survived** |         $a$ |          $b$ |         $c$ |  $d$ |       $S$ |
-| **Died**     |         $e$ |          $f$ |         $g$ |  $h$ |       $D$ |
-| **Total**    |         325 |          285 |         706 |  885 |     2,201 |
+So the interval for the logarithm is $\log0.4286\pm1.96\cdot0.382$, from $-1.596$ to $-0.098$, and the exponential function turns it into 0.20 to 0.91.
 
-Here, $a$ through $h$ represent the observed counts in each cell.
+An odds ratio of 0.43 does not mean 57% fewer sick passengers. The risk fell by 40%, from 0.50 to 0.30. The two numbers are close only when the event is rare.
 
-The row and column totals are called **marginal totals**. They are used to calculate expected counts in tests of homogeneity and independence.
+![The risk ratio that belongs to an odds ratio of 0.43 rises from 0.43 for rare events to 0.60 at a placebo risk of 50% and towards 1 for common events](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/hypothesis_testing_and_confidence_intervals/analysis_of_categorical_data_odds.svg)
 
-## 1. Testing Goodness-of-Fit
+Why use it at all? First, because [logistic regression](https://github.com/djeada/Statistics-Notes/blob/main/notes/regression/logistic_regression.md) works with odds. Second, because sometimes nothing else can be calculated. In Beijing, 161 people with lung cancer and 161 without were asked whether they smoked (Z. Liu, *International Journal of Epidemiology* 21, 1992; the table comes with the Python package statsmodels):
 
-A chi-square goodness-of-fit test compares observed counts for one categorical variable with the counts expected under a specified distribution.
+| | Lung cancer | No lung cancer |
+| --- | ---: | ---: |
+| Smoker | 126 | 100 |
+| Non-smoker | 35 | 61 |
 
-### Hypotheses
+Of the 226 smokers 56% had cancer. This says nothing about the risk of smoking, because the researchers themselves decided to include as many sick as healthy people. In such a *case-control study* the risks, their difference and their ratio are out of reach. But the odds ratio $126\cdot61/(100\cdot35)=2.20$ is the same whether one compares the odds of cancer between smokers and non-smokers or the odds of smoking between the sick and the healthy. The second comparison is legitimate here. And because lung cancer is rare in the population, the odds ratio is close to the risk ratio: smokers in this study had about twice the risk (95% interval 1.34 to 3.59).
 
-* The **null hypothesis ($H_0$)** states that the population follows the specified categorical distribution.
-* The **alternative hypothesis ($H_A$)** states that the population distribution differs from the specified distribution in at least one category.
+## One variable: goodness of fit
 
-The observed and expected counts do not need to match exactly under $H_0$; some difference is expected because of sampling variation.
+Were the seats equally bad? A third of the passengers sat in the bow, a third in the middle and a third in the stern. If the place did not matter, we would expect 16 of the 48 sick passengers from each part. We find 22, 10 and 16. The same statistic applies:
 
-### Example: M&M Color Distribution
+$$
+X^2=\frac{6^2}{16}+\frac{(-6)^2}{16}+\frac{0^2}{16}=4.5 .
+$$
 
-Suppose we want to compare an M&M color sample with the six reference proportions below, labeled as a 2008 distribution in this teaching example. Treat these numbers as the specified null model. They should not be assumed to describe current products, all factories, or every product type.
+This is the *goodness-of-fit test*, which compares counts with given proportions. With $k$ categories, $k-1$ counts can be chosen freely before the total fixes the last one, so there are $k-1=2$ degrees of freedom. The p-value is 0.105. The data do not show that the place matters, and they do not show that it doesn't: with 48 people only large differences would stand out. If the expected proportions themselves are estimated from the counts, one more degree of freedom is lost for each estimated parameter.
 
-**2008 Expected Color Distribution**:
+## Larger tables
 
-| Color  | Percentage (%) |
-| ------ | -------------: |
-| Blue   |             24 |
-| Orange |             20 |
-| Green  |             16 |
-| Yellow |             14 |
-| Red    |             13 |
-| Brown  |             13 |
+For $r$ rows and $c$ columns the recipe is unchanged. Only the degrees of freedom have to be counted. The totals are given, so within each row the last entry is determined, and within each column as well. What can be filled in freely is a block of $(r-1)(c-1)$ cells.
 
-**Observed Counts**: From a sample of 410 M&Ms:
+Here is a real table with five rows. It contains the answers of 6,366 married women to a questionnaire in a magazine, published by Ray Fair in 1978 and available in statsmodels as `fair`. They rated their marriage and reported whether they had had an affair.
 
-| Color  | Count |
-| ------ | ----: |
-| Blue   |   105 |
-| Orange |    91 |
-| Green  |    70 |
-| Yellow |    50 |
-| Red    |    45 |
-| Brown  |    49 |
+| Marriage | No affair | Affair | Share with affair |
+| --- | ---: | ---: | ---: |
+| very poor | 25 | 74 | 75% |
+| poor | 127 | 221 | 64% |
+| fair | 446 | 547 | 55% |
+| good | 1,518 | 724 | 32% |
+| very good | 2,197 | 487 | 18% |
 
-The hypotheses are:
+With $(5-1)(2-1)=4$ degrees of freedom, 95% of all tables without an association stay below 9.5. This one has $X^2=718.8$. There is no doubt that the two answers are associated. But a table can differ from its expectation in many ways, and one number does not say in which. For this one looks at the residuals $(O-E)/\sqrt E$.
 
-```math
-H_0:
-(p_{\text{blue}},p_{\text{orange}},p_{\text{green}},
-p_{\text{yellow}},p_{\text{red}},p_{\text{brown}})
-=
-(0.24,0.20,0.16,0.14,0.13,0.13)
-```
+![Left: the share of women with an affair falls from 75% for very poor marriages to 18% for very good ones. Right: residuals of all ten cells, strongly positive for affairs in the three lower ratings and strongly negative for very good marriages](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/hypothesis_testing_and_confidence_intervals/analysis_of_categorical_data_marriage.svg)
 
-versus the alternative that at least one population proportion differs.
+Without an association most residuals would lie between $-2$ and 2. Here the marriages called "good" fit the average, the unhappier ones have far more affairs than expected, and the very good ones far fewer. A measure for the strength of the association is *Cramér's V*,
 
-### Calculating Expected Counts
+$$
+V=\sqrt{\frac{X^2}{N\cdot\min(r-1,c-1)}}=\sqrt{\frac{718.8}{6366}}=0.34,
+$$
 
-For each category, the expected count is:
+which lies between 0 (independent) and 1 (one variable determines the other). For the ferry it is $\sqrt{5/120}=0.20$, although its $X^2$ is more than a hundred times smaller.
 
-```math
-E_i=Np_i
-```
+The test does not know that the ratings have an order. If the rows were shuffled, $X^2$ would be the same. It cannot tell either what is cause and what is effect, whether unhappy wives have affairs or affairs make a marriage unhappy. And these women chose to answer. How the readers who threw the questionnaire away would have replied is not in the table, however small the p-value.
 
-where:
+The ferry table and the marriage table come from different designs. On the ferry the size of the two groups was fixed, and we asked whether the distribution of sick and well is the same in both. This is called a test of *homogeneity*. In the survey one sample was classified by two variables, and we asked whether they are *independent*. The names differ, the calculation is the same.
 
-* $N$ is the total sample size,
-* $p_i$ is the expected proportion for category $i$.
+## Small counts: Fisher's exact test
 
-For blue M&Ms:
+Before the big crossing there was a trial run with 8 passengers in each group. One got sick with ginger and 6 with placebo. The expected counts are only 3.5 and 4.5. The statistic is $X^2=6.35$, with a p-value of 0.012. But with such small numbers the smooth curve is a poor picture of what the lots can do.
 
-```math
-E_{\text{blue}}
-=
-410(0.24)
-=
-98.4.
-```
+There is no need for a curve. If ginger does nothing, 7 of the 16 passengers get sick in any case. The lots choose 8 of the 16 for the ginger group, and the number of sick ones among them follows the *hypergeometric distribution*:
 
-The complete expected counts are:
+$$
+P(a\text{ sick with ginger})=\frac{\binom7a\binom9{8-a}}{\binom{16}8} .
+$$
 
-| Color  | Observed $O_i$ | Expected $E_i$ |
-| ------ | -------------: | -------------: |
-| Blue   |            105 |           98.4 |
-| Orange |             91 |           82.0 |
-| Green  |             70 |           65.6 |
-| Yellow |             50 |           57.4 |
-| Red    |             45 |           53.3 |
-| Brown  |             49 |           53.3 |
+For $a=1$ this is $7\cdot36/12{,}870=0.0196$, and for $a=0$ it is $9/12{,}870=0.0007$. The other side, 6 or 7 sick with ginger, is just as probable. The sum of all four, that is of all tables which are at most as probable as the observed one, is the p-value of *Fisher's exact test*, 0.041. It is more than three times the 0.012 from the chi-square test.
 
-The expected counts also sum to 410.
+![Left: hypergeometric probabilities with the four rare outcomes in red. Right: with 8 people per group the chi-square test rejects a true null hypothesis in up to 7.7% of the cases, Fisher's test in at most 2.1%](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/hypothesis_testing_and_confidence_intervals/analysis_of_categorical_data_small.svg)
 
-### Computing the Chi-Square Statistic
+The right panel compares the methods for groups of 8 when both have the same risk. The chi-square test at the level 0.05 raises a false alarm in up to 7.7% of the cases. Fisher's test keeps the level, but it is overly careful: its rate never exceeds 2.1%, and so it also misses more real effects. With Yates' correction the chi-square test behaves the same way.
 
-The goodness-of-fit statistic is:
+A common rule says that the chi-square test may be used if all expected counts are at least 5. (The *expected* counts, not the observed ones.) It is a rule of thumb and rather strict. In large tables a few smaller values do little harm. If in doubt, use `scipy.stats.fisher_exact`, or shuffle the labels as we did above, which works for tables of any size.
 
-```math
-\chi^2
-=
-\sum_{i=1}^{k}
-\frac{(O_i-E_i)^2}{E_i}
-```
+It is tempting to merge categories until every count is large enough. That changes the question. Merging "poor" with "very poor" may be reasonable, but it should be decided by the meaning of the categories and not by looking at which version gives the smaller p-value. A cell that must be empty by definition, such as widows among those who never married, is another matter. It has no expected count, and the ordinary formula does not apply.
 
-where:
+## What a table of counts cannot show
 
-* $O_i$ is the observed count,
-* $E_i$ is the expected count,
-* $k$ is the number of categories.
+The test assumes that every person appears in the table exactly once and that the people do not influence each other. If 30 of the passengers belong to one travel group that ate the same spoiled fish, they count as 30 witnesses but are only one. If the same person is asked twice, the two answers belong together (question 2).
 
-For these data the six terms are $0.44,\,0.99,\,0.30,\,0.95,\,1.29,\,0.35$, so:
+An association in a table can also come from a third variable, and in rare cases it even reverses when the table is split up. [Lesson 5](https://github.com/djeada/Statistics-Notes/blob/main/course/05-sampling-bias-and-simpson-s-paradox/theory.md) of the course shows such a case. Drawing lots, as on the ferry, protects against this. A survey has no such protection.
+
+## Questions
+
+**1.** A colleague enters the percentages of the ferry, 30, 70, 50 and 50, into the chi-square test and gets $X^2=8.33$ with $p=0.004$. What went wrong?
+
+<details>
+<summary>Answer</summary>
+
+The test took the percentages for counts, as if there had been 100 people in each group instead of 60. The statistic is proportional to the number of people, so it is too large by the factor $100/60$: $5.0\cdot100/60=8.33$. With percentages from groups of 1,000 the error would go the other way. The test needs the original counts.
+
+</details>
+
+**2.** In another study 60 people make two crossings, once with ginger and once with placebo, in random order. With ginger 18 are sick, with placebo 30. In detail: 10 are sick both times, 8 only with ginger, 20 only with placebo and 22 never. Why is the ferry table the wrong one, although it has the same numbers? What is the right test?
+
+<details>
+<summary>Answer</summary>
+
+The table would contain 120 entries from 60 people, and the two entries of a person are not independent. Only the 28 people whose two results differ say anything about ginger. If ginger did nothing, each of them would be equally likely to fall on either side, so we compare 20 to 8 with 14 to 14:
 
 ```math
-\chi^2\approx4.32.
+X^2=\frac{(20-14)^2}{14}+\frac{(8-14)^2}{14}=\frac{(20-8)^2}{20+8}=5.14,
 ```
 
-Each term measures the difference between an observed count and its expected value. Larger differences contribute more to the total statistic.
+with one degree of freedom, $p=0.023$. This is *McNemar's test*. The exact version uses the binomial distribution with 28 trials and gives 0.036.
 
-### Degrees of Freedom
+</details>
 
-When all expected proportions are specified in advance (none are estimated from the data):
+**3.** A student hands in the results of 120 throws of a die: 20, 20, 20, 20, 19 and 21. The chi-square statistic for a fair die is 0.1 with 5 degrees of freedom. Is this good evidence that the die is fair?
 
-```math
-df=k-1.
-```
+<details>
+<summary>Answer</summary>
 
-In a regular multinomial model with $m$ identifiable parameters estimated efficiently from the same category counts, the usual asymptotic adjustment is $k-1-m$. Additional constraints, boundary parameters, or a different estimation scheme can require another calibration. Here no probabilities are estimated from the sample, so for six colors:
+It rather suggests that nobody threw a die. The expected value of a chi-square variable with 5 degrees of freedom is 5. For a fair die, a result this close to the expectation has a probability of only 0.0004, about once in 2,500 attempts. The p-value of the goodness-of-fit test is close to 1, because it only looks for deviations that are too large. Here the left tail is the interesting one.
 
-```math
-df=6-1=5.
-```
+</details>
 
-### Decision Rule
-
-Suppose the significance level is:
-
-```math
-\alpha=0.05.
-```
-
-Using the chi-square distribution with $df=5$, the critical value is approximately:
-
-```math
-\chi^2_{0.95,5}\approx11.07.
-```
-
-Large values of $\chi^2$ indicate poor agreement with $H_0$, so the test is right-tailed. Reject $H_0$ if:
-
-```math
-\chi^2_{\text{observed}}>11.07.
-```
-
-Equivalently, using a p-value, reject $H_0$ when:
-
-```math
-p\le\alpha.
-```
-
-### Interpretation
-
-For this example:
-
-* **Chi-square statistic**: 4.32
-* **p-value**: approximately 0.5045
-* **Critical value**: approximately 11.07
-* **Decision**: Fail to reject $H_0$
-
-Because the p-value is greater than 0.05, the sample does not provide sufficient evidence that the color distribution differs from the specified 2008 proportions.
-
-Failing to reject $H_0$ does not prove that the distribution is unchanged. It means that the observed differences are not large enough to provide evidence against the specified distribution at the chosen significance level.
-
-### Visualization
-
-![Figure for Visualization](https://github.com/user-attachments/assets/fc347693-1fbb-468a-bfac-0ac9e0ce5095)
-
-Analysis Results:
-
-* **Chi-square statistic**: 4.32
-* **p-value**: 0.5045
-* **Critical value**: 11.07
-* **Decision**: Fail to reject the null hypothesis.
-
-Based on this sample, there is insufficient evidence to conclude that the M&M color distribution differs from the specified 2008 distribution.
-
-The terms can be written as squared Pearson residuals, $r_i=(O_i-E_i)/\sqrt{E_i}$. This scaling matters: a discrepancy of ten is more striking against an expectation of five than against an expectation of a thousand. Squaring removes direction, so the total statistic detects departures but does not say which categories are enriched or depleted. Inspecting individual residuals can explain the departure, while formal follow-up tests introduce additional multiplicity.
-
-## 2. Testing Homogeneity
-
-A chi-square test of homogeneity compares the distribution of a categorical variable across several populations or groups.
-
-### Hypotheses
-
-* **Null Hypothesis ($H_0$)**: The categorical variable has the same distribution in all populations or groups.
-* **Alternative Hypothesis ($H_A$)**: At least one population or group has a different distribution.
-
-### Example: Titanic Survival by Ticket Class
-
-Suppose we want to test whether survival rates are the same across Titanic ticket classes.
-
-**Data Summary**:
-
-|              | Survived |  Died | **Total** |
-| ------------ | -------: | ----: | --------: |
-| First Class  |      203 |   122 |       325 |
-| Second Class |      118 |   167 |       285 |
-| Third Class  |      178 |   528 |       706 |
-| Crew         |      212 |   673 |       885 |
-| **Total**    |      711 | 1,490 |     2,201 |
-
-The null hypothesis is that the survival distribution is the same across all four groups.
-
-### Calculating Expected Counts
-
-If the survival distribution were the same across groups, the expected count in cell $(i,j)$ would be:
-
-```math
-E_{ij}
-=
-\frac{
-(\text{Row Total}_i)
-(\text{Column Total}_j)
-}{
-\text{Grand Total}
-}.
-```
-
-For First Class survivors:
-
-```math
-E_{11}
-=
-\frac{325(711)}{2201}
-\approx104.99.
-```
-
-The observed number of First Class survivors is 203, which is much larger than this expected count.
-
-The expected-count formula follows from fitting a common survival probability, $\hat p=711/2201$. Multiplying $\hat p$ by the First Class total gives $325\hat p\approx104.99$. In an independence formulation the fitted joint cell probability is the product of the empirical row and column proportions, giving the same formula. These expectations are fitted null values, not a claim that every cell should equal its expectation exactly.
-
-### Computing the Chi-Square Statistic
-
-The statistic is:
-
-```math
-\chi^2
-=
-\sum_{i=1}^{r}
-\sum_{j=1}^{c}
-\frac{(O_{ij}-E_{ij})^2}{E_{ij}}.
-```
-
-Here:
-
-* $r=4$ groups,
-* $c=2$ survival outcomes.
-
-Summing across all eight cells gives:
-
-```math
-\chi^2\approx190.40.
-```
-
-### Degrees of Freedom
-
-For a contingency table:
-
-```math
-df=(r-1)(c-1).
-```
-
-Therefore:
-
-```math
-df
-=
-(4-1)(2-1)
-=
-3.
-```
-
-### Decision Rule
-
-At:
-
-```math
-\alpha=0.05,
-```
-
-the critical value for $df=3$ is approximately:
-
-```math
-\chi^2_{0.95,3}=7.81.
-```
-
-Because:
-
-```math
-190.40>7.81,
-```
-
-we reject the null hypothesis.
-
-The p-value is also extremely small:
-
-```math
-p\approx5.0\times10^{-41}.
-```
-
-### Interpretation
-
-The data provide very strong evidence that survival rates were not the same across the four Titanic groups.
-
-In other words, survival and ticket-class group are associated in these data. The chi-square test does not explain why the groups differ.
-
-The historical table is close to a census of the recorded people on that voyage, rather than a random sample of independent voyages. Its association can be described directly: survival fractions are about 62.5%, 41.4%, 25.2%, and 24.0% for the four rows. A superpopulation interpretation of the tiny p-value requires an additional model, and shared family or evacuation circumstances can violate simple individual independence. The table also cannot isolate a causal effect of ticket class from age, sex, location, or other factors.
-
-### Visualization
-
-![Figure for Visualization](https://github.com/user-attachments/assets/443f3e86-d52a-46b0-b427-5d12a7561a0a)
-
-Analysis Results:
-
-* **Chi-square statistic**: 190.40
-* **p-value**: approximately $5.0\times10^{-41}$
-* **Critical value**: 7.81
-* **Decision**: Reject the null hypothesis.
-
-The data provide strong evidence that survival rates differed among First Class, Second Class, Third Class, and Crew.
-
-## 3. Testing Independence
-
-A chi-square test of independence examines whether two categorical variables are associated within a population.
-
-### Hypotheses
-
-* The **null hypothesis ($H_0$)** states that the two categorical variables are independent.
-* The **alternative hypothesis ($H_A$)** states that the variables are associated.
-
-If two variables are independent, knowing the value of one does not change the distribution of the other.
-
-### Example: Gender and Voting Preference
-
-Suppose we survey individuals to investigate whether gender is associated with voting preference.
-
-**Data Summary**:
-
-|           | Liberal | Conservative | **Total** |
-| --------- | ------: | -----------: | --------: |
-| Male      |      40 |           60 |       100 |
-| Female    |      70 |           30 |       100 |
-| **Total** |     110 |           90 |       200 |
-
-If the variables were independent, both gender groups would have the same voting-preference distribution apart from sampling variation.
-
-### Calculating Expected Counts
-
-Under independence:
-
-```math
-E_{ij}
-=
-\frac{
-(\text{Row Total}_i)
-(\text{Column Total}_j)
-}{
-\text{Grand Total}
-}.
-```
-
-For Male/Liberal:
-
-```math
-E_{11}
-=
-\frac{100(110)}{200}
-=
-55.
-```
-
-The expected counts are therefore:
-
-|        | Liberal | Conservative |
-| ------ | ------: | -----------: |
-| Male   |      55 |           45 |
-| Female |      55 |           45 |
-
-### Computing the Chi-Square Statistic
-
-The Pearson chi-square statistic is:
-
-```math
-\chi^2
-=
-\sum_{i=1}^{2}
-\sum_{j=1}^{2}
-\frac{(O_{ij}-E_{ij})^2}{E_{ij}}.
-```
-
-For these data:
-
-```math
-\chi^2\approx18.18.
-```
-
-### Degrees of Freedom
-
-```math
-df
-=
-(2-1)(2-1)
-=
-1.
-```
-
-### Yates' Correction for Continuity (Optional)
-
-For a $2\times2$ table, Yates' continuity correction may be applied:
-
-```math
-\chi^2_{\text{Yates}}
-=
-\sum
-\frac{\left[\max\{0,|O_{ij}-E_{ij}|-0.5\}\right]^2}{E_{ij}}.
-```
-
-For these data:
-
-```math
-\chi^2_{\text{Yates}}
-\approx16.99.
-```
-
-with:
-
-```math
-p\approx3.76\times10^{-5}.
-```
-
-Without the correction, the Pearson test gives:
-
-```math
-\chi^2\approx18.18,
-\qquad
-p\approx2.01\times10^{-5}.
-```
-
-Both lead to the same conclusion.
-
-### Decision Rule
-
-At:
-
-```math
-\alpha=0.05,
-```
-
-the chi-square critical value with one degree of freedom is approximately:
-
-```math
-3.84.
-```
-
-Using either statistic:
-
-```math
-\chi^2>3.84,
-```
-
-so we reject $H_0$.
-
-### Interpretation
-
-The data provide strong evidence of an association between gender and voting preference in the sampled population.
-
-This indicates association, not necessarily causation.
-
-### Visualization
-
-![Figure for Visualization](https://github.com/user-attachments/assets/3465e92f-5782-4e2f-a73b-08c1077054f5)
-
-Analysis Results:
-
-Using Yates' continuity correction:
-
-* **Chi-square statistic**: 16.99
-* **p-value**: $3.76\times10^{-5}$
-* **Critical value**: 3.84
-* **Decision**: Reject the null hypothesis.
-
-There is strong evidence of an association between gender and voting preference in the observed data.
-
-## Comparing Homogeneity and Independence Tests
-
-The chi-square tests of homogeneity and independence use the same test statistic and expected-count formula. Their main difference lies in the research question and how the data are collected.
-
-### Chi-Square Test of Homogeneity
-
-* The **objective** is to determine whether several populations or groups have the same distribution of a categorical variable.
-* The **data structure** typically involves separate samples or predefined groups.
-* An **example** is comparing the distribution of M&M colors across different product types, such as milk chocolate, peanut, and caramel.
-
-### Chi-Square Test of Independence
-
-* The **objective** is to determine whether two categorical variables are associated within a population.
-* The **data structure** typically consists of one sample in which each observation is classified by both variables.
-* An **example** is examining the relationship between gender and voting preference in a survey.
-
-### Key Differences
-
-The **population structure** differs:
-
-* In a **homogeneity test**, distributions are compared across populations or groups.
-* In an **independence test**, two variables are studied within one population.
-
-The **research question** also differs:
-
-* A **homogeneity test** asks whether the distribution of a categorical variable is the same across groups.
-* An **independence test** asks whether two categorical variables are associated.
-
-The calculations are otherwise essentially the same once the contingency table has been constructed.
-
-The degrees of freedom also have a useful counting interpretation. An $r\times c$ table has $rc-1$ free proportions after its total is fixed. The independence model uses $(r-1)+(c-1)$ free marginal parameters. Subtracting gives $(rc-1)-(r+c-2)=(r-1)(c-1)$. For independent samples within fixed groups, the homogeneity model leads to the same remaining number of distributional contrasts.
-
-## Assumptions and Conditions
-
-For chi-square tests to be valid, several conditions should be checked:
-
-1. **The data are counts.** The test is applied to observed frequencies in categories.
-
-2. **Categories are mutually exclusive.** Each observation contributes to one relevant category or table cell.
-
-3. **The underlying observational units follow the assumed sampling model.** Counts in a multinomial table are dependent because they sum to a fixed total; that is already part of the test. The independence requirement concerns the sampled people, rolls, or items, not independence of the cell counts. Repeated responses by the same person or clustered sampling can require a different method.
-
-4. **The sampling design should support the intended inference.**
-
-5. **Expected counts should not be too small.** A common rule of thumb is that expected counts should generally be at least 5.
-
-These conditions help ensure that the chi-square distribution provides a reasonable approximation to the sampling distribution of the test statistic.
-
-## Practical Application Steps
-
-1. **State the hypotheses** and identify the appropriate chi-square test.
-2. **Organize the observed counts** into a frequency table or contingency table.
-3. **Calculate the expected counts** under the null hypothesis.
-4. **Check the assumptions**, especially independence and expected counts.
-5. **Compute the chi-square statistic**:
-
-```math
-\chi^2
-=
-\sum\frac{(O-E)^2}{E}.
-```
-
-6. **Determine the degrees of freedom**.
-7. **Find the p-value or critical value** using the appropriate chi-square distribution.
-8. **Make a decision** by comparing the p-value with $\alpha$, or the test statistic with the critical value.
-9. **Interpret the result** in the context of the research question.
-
-A chi-square test tells us whether the observed differences are larger than would reasonably be expected under the null hypothesis. It does not, by itself, explain why an association exists or establish causation.
-
-
-For sparse tables, a chi-square approximation may be inaccurate even when the total sample is large. An exact or Monte Carlo procedure can be preferable when justified by the sampling design. Combining categories merely to meet a count threshold changes the question and should be scientifically defensible. Structural zeros also require special handling: a combination that cannot occur is not an ordinary sampling zero, and its restriction changes the model and potentially the degrees of freedom.
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/hypothesis_testing_and_confidence_intervals/analysis_of_categorical_data.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/hypothesis_testing_and_confidence_intervals/analysis_of_categorical_data.ipynb).

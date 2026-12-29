@@ -1,54 +1,128 @@
-# Null and Alternative Hypotheses: Exercises
+# Null Hypothesis and P-value: Exercises
 
-These problems accompany the note **[Null and Alternative Hypotheses](../../notes/hypothesis_testing_and_confidence_intervals/null_hypothesis.md)**. Worked solutions are in the [Solutions](#solutions) section; numerical answers were checked in Python (see `scripts/hypothesis_testing_and_confidence_intervals/null_hypothesis.py`).
+These problems belong to the note [Null Hypothesis and P-value](https://github.com/djeada/Statistics-Notes/blob/main/notes/hypothesis_testing_and_confidence_intervals/null_hypothesis.md). There is also a [notebook](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/hypothesis_testing_and_confidence_intervals/null_hypothesis.ipynb).
 
-## Problems
+## 1. Twelve pillows
 
-**1. Marble bags.** Bag A has 5 white and 5 black marbles; Bag B has only black. You draw with replacement and test $H_0$: "Bag A".
-(a) What is the p-value if $n=4$ draws are all black?
-(b) What is the smallest $n$ giving $p\le0.05$? And $p\le0.01$?
+Twelve people sleep for a week on their old pillow and for a week on a new one. Nine sleep better on the new one, two sleep worse, and one notices no difference (invented numbers). State a null hypothesis under which the result is a series of coin tosses, and calculate the one-sided and the two-sided p-value.
 
-**2. Exact binomial test (two-sided).** A coin lands heads 9 times in 10 tosses. Test $H_0:p=0.5$ against $H_a:p\ne0.5$. Give the p-value and decision at $\alpha=0.05$.
+<details>
+<summary>Solution</summary>
 
-**3. Exact binomial test (one-sided).** In a taste test, 15 of 20 people prefer product X. Test $H_0:p=0.5$ against $H_a:p>0.5$.
+$H_0$: a person who notices a difference is as likely to prefer the old pillow as the new one. The person without a difference says nothing about the direction and is left out. That leaves 11 tosses with 9 heads. The number of ways to get 9, 10 or 11 heads is $55+11+1=67$, so
 
-**4. From statistic to p-value.** A $z$ test statistic equals $-1.8$. Give the p-value for a left-tailed, right-tailed, and two-tailed test.
+```math
+P(X\geq9)=\frac{67}{2^{11}}=\frac{67}{2048}=0.033 ,
+```
 
-**5. Critical values.** Give the standard-normal critical values for (a) two-sided $\alpha=0.05$, (b) two-sided $\alpha=0.01$, (c) right-tailed $\alpha=0.05$, (d) right-tailed $\alpha=0.01$.
+and the two-sided p-value is 0.065. Which one counts must be settled before the first night. This is the *sign test*. It does not use how much better anybody slept, and so it wastes information, but it needs no assumption about the distribution of sleep.
 
-**6. Language.** A researcher obtains $p=0.30$ and writes "we have proved the drug has no effect." Rewrite the conclusion correctly and explain the error.
+$H_0$ also contains the claim that nothing except the pillow could tip the coin. If everybody had the old pillow in the first week and the second week was cooler, it fails for another reason.
 
-**7. Misinterpretation check.** A test of $H_0:\mu=50$ gives $p=0.04$. Is it correct to say the probability that $H_0$ is true is $0.04$? What does $0.04$ mean?
+</details>
 
-**8. Tests and intervals.** A two-sided 95% confidence interval for a mean difference is $(0.4,\ 3.1)$. What does this imply for the test of $H_0:\mu_1-\mu_2=0$ at $\alpha=0.05$? What if the interval were $(-0.4,\ 3.1)$?
+## 2. Too few to convince
 
-## Solutions
+Somebody claims to predict coin tosses. You plan a series and will be convinced only if the one-sided p-value is at most 0.05. What is the smallest number of tosses with which this is possible at all? And for 0.01? What is wrong with choosing the smallest number?
 
-**1.**
-(a) Under $H_0$ each draw is black with probability $0.5$, so $p=(0.5)^4=0.0625$.
-(b) We need $(0.5)^n\le0.05$. $(0.5)^4=0.0625>0.05$ and $(0.5)^5=0.03125\le0.05$, so $n=5$. For $0.01$: $(0.5)^6=0.0156>0.01$ and $(0.5)^7=0.0078\le0.01$, so $n=7$.
+<details>
+<summary>Solution</summary>
 
-**2.** $P(X\ge9)=P(9)+P(10)=\frac{10+1}{1024}=0.01074$. By symmetry the two-sided p-value is
+The best result is a perfect series, and its p-value is $0.5^n$. Four tosses give 0.0625, which is not enough. Five give 0.031, and for the level 0.01 one needs seven, with 0.0078. (In a two-sided test the value doubles, and six tosses are needed for 0.05.) An experiment with four tosses is decided before it begins.
+
+With five tosses the claim passes only if *every* prediction is right. Somebody who really predicts 80% of the tosses correctly manages this with probability $0.8^5=0.33$ and fails in two of three cases. The smallest possible experiment protects against guessers, but it does not recognize the skill either.
+
+</details>
+
+## 3. Seven again
+
+In a weekly lottery 6 of 49 numbers are drawn. A newspaper reports that the number 7 has come up in four consecutive weeks: "The probability of this is only 0.00022." The number is calculated correctly. Why is it not a p-value that speaks against a fair lottery?
+
+<details>
+<summary>Solution</summary>
+
+In a given week the 7 is drawn with probability $6/49$, and four times in a row with $(6/49)^4=0.00022$.
+
+But nobody had asked about the 7, or about these four weeks, beforehand. The story would have been the same with any other number and in any other month. A year has 49 possible starting weeks, and there are 49 numbers, so the expected number of such series is
+
+```math
+49\cdot49\cdot0.00022=0.54\quad\text{per year.}
+```
+
+About every second year a fair lottery produces the headline. A p-value answers how often $H_0$ brings about something as extreme, and "something" has to be fixed before looking. Here the data suggested the hypothesis and were then used to test it. The honest test is to watch the 7 in the coming weeks.
+
+</details>
+
+## 4. Six dogs
+
+People say that dogs resemble their owners. A judge gets six photos of owners and six photos of their dogs and has to form six pairs. Three pairs are right. What is the null distribution, and what is the p-value? A student uses the binomial distribution with $n=6$ and $p=1/6$. What does he overlook? (Of the 720 possible arrangements 40 have three right pairs, 15 have four and one has six.)
+
+<details>
+<summary>Solution</summary>
+
+A judge who sees no resemblance puts the dogs in random order. All $6!=720$ orders are equally likely, and
+
+```math
+P(\text{at least 3 right})=\frac{40+15+0+1}{720}=0.078 .
+```
+
+(Exactly five right pairs are impossible, since the sixth would then be right too.)
+
+Every single pair is right with probability $1/6$, but the pairs are not independent. A dog that has been assigned is no longer available for the others. The binomial distribution ignores this and gives 0.062. The null distribution follows from the way the experiment was carried out, not from the probability of a single success.
+
+</details>
+
+## 5. When did you want to stop?
+
+Two friends toss the same coin and get 9 heads and 3 tails. Anna had planned 12 tosses. Ben had planned to toss until the third tail, and that happened at the 12th toss. Both test whether the coin favors heads. Show that Anna's p-value is 0.073 and Ben's 0.033. How can the same tosses give two results?
+
+<details>
+<summary>Solution</summary>
+
+For Anna, "at least as extreme" means 9 or more heads in 12 tosses. The number of ways is $220+66+12+1=299$, and $299/4096=0.073$.
+
+For Ben it means that the third tail comes at toss 12 or later. This is the case if the first 11 tosses contain at most two tails, which can happen in $1+11+55=67$ ways, and $67/2048=0.033$.
+
+The observed tosses are the same, but a p-value also adds up results that did *not* occur, and these depend on the plan. That is why the plan belongs in the report, including the rule for stopping. Some statisticians consider this an absurdity and prefer methods that use the observed data only. In [Bayesian statistics](https://github.com/djeada/Statistics-Notes/blob/main/notes/extensions/bayesian_vs_frequentist.md) Anna and Ben come to the same conclusion.
+
+</details>
+
+## 6. Reading forty p-values
+
+A laboratory has tested 40 different substances. Nine p-values are below 0.05 and 16 are above 0.5. Estimate how many of the 40 null hypotheses are true, and how many of the nine significant results are false alarms.
+
+<details>
+<summary>Solution</summary>
+
+Under a true null hypothesis the p-value is spread evenly between 0 and 1, so half of these p-values lie above 0.5. Real effects rarely produce p-values that large. The 16 values above 0.5 therefore come almost entirely from true null hypotheses, and there must be about $16/0.5=32$ of those.
+
+Of the 32, a share of 0.05 falls below 0.05, that is $32\cdot0.05=1.6$. So about one or two of the nine discoveries, 18%, are probably false. Nobody can say which. A collection of p-values tells more than each of them alone.
+
+If some real effects are so weak that their p-values exceed 0.5, the number 32 is too large and the estimate errs on the careful side.
+
+</details>
+
+## 7. Two weak studies
+
+Two independent studies of the same question yield one-sided p-values of 0.08 and 0.07. Neither is significant. A colleague multiplies them: "Together the p-value is 0.0056." Show that for two independent p-values under $H_0$
 
 $$
-2(0.01074)=0.0215.
+P(UV\leq c)=c\thinspace(1-\ln c),
 $$
 
-Since $0.0215<0.05$, reject $H_0$: there is evidence the coin is not fair.
+and use this to correct him.
 
-**3.** $P(X\ge15)=\sum_{k=15}^{20}\binom{20}{k}(0.5)^{20}=\frac{15504+4845+1140+190+20+1}{1{,}048{,}576}=\frac{21700}{1{,}048{,}576}=0.0207$. Since $0.0207<0.05$, reject $H_0$: there is evidence that more than half prefer X.
+<details>
+<summary>Solution</summary>
 
-**4.**
-Left-tailed: $P(Z\le-1.8)=0.0359$.
-Right-tailed: $P(Z\ge-1.8)=1-0.0359=0.9641$.
-Two-tailed: $2(0.0359)=0.0719$.
+Under $H_0$ both $U$ and $V$ are spread evenly between 0 and 1. For a given $U=u$ the product is at most $c$ if $V\leq c/u$. For $u\leq c$ this is certain, and for larger $u$ it has the probability $c/u$. Averaging over $u$ gives
 
-**5.**
-(a) $1.960$. (b) $2.576$. (c) $1.645$. (d) $2.326$.
-Two-sided tests split $\alpha$ between tails, so use $z_{1-\alpha/2}$; one-sided tests use $z_{1-\alpha}$.
+```math
+P(UV\leq c)=c+\int_c^1\frac cu\thinspace du=c-c\ln c .
+```
 
-**6.** A p-value of $0.30$ means data like these would not be unusual if the drug had no effect. We "fail to reject $H_0$"; there is insufficient evidence of an effect. It does not show that the effect is zero, because a small study may simply lack power, and the data may be equally compatible with a modest real effect.
+For $c=0.08\cdot0.07=0.0056$ this is $0.0056\cdot(1+5.18)=0.035$.
 
-**7.** No. The p-value is $P(\text{data this extreme or more}\mid H_0)$, not $P(H_0\mid\text{data})$. Here, if $\mu=50$ were true, about 4% of samples would give a test statistic at least as extreme as the one observed. Computing $P(H_0\mid\text{data})$ requires a prior, which is outside the frequentist test.
+The product of two numbers below 1 is always small, even if nothing is going on. The colleague compared it with 0.05 as if it were spread evenly, which it is not. The right answer is still remarkable: two studies that fail separately can be convincing together. This is *Fisher's method* for combining p-values. It is valid only if all studies are included, not just the promising ones.
 
-**8.** The interval $(0.4,3.1)$ excludes $0$, so the two-sided test rejects $H_0$ at $\alpha=0.05$. The interval $(-0.4,3.1)$ contains $0$, so $H_0$ is not rejected. This duality holds for standard two-sided tests and their matching intervals.
+</details>

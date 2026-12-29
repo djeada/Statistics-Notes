@@ -14,8 +14,8 @@ with CDF $F$: $X = F^{-1}(U)$.
 
 | input distribution | draw from $u$ | spreadsheet |
 |---|---|---|
-| Uniform$(a,b)$ | $a + (b-a)u$ | `=a+(b-a)*u` |
-| Normal$(\mu,\sigma)$ | $\mu + \sigma\,\Phi^{-1}(u)$ | `=mu+sigma*NORMSINV(u)` |
+| Uniform $(a,b)$ | $a + (b-a)u$ | `=a+(b-a)*u` |
+| Normal $(\mu,\sigma)$ | $\mu + \sigma\thinspace \Phi^{-1}(u)$ | `=mu+sigma*NORMSINV(u)` |
 | Exponential (rate $\lambda$) | $-\ln(1-u)/\lambda$ | `=-LN(1-u)/lambda` |
 
 Spreadsheet `RAND()` gives fresh numbers at every recalculation, so results change when you touch any cell and cannot be checked or shared.
@@ -26,7 +26,7 @@ This course **pre-generates** the uniform numbers in `data.csv` (they are inputs
 For output $Y = g(X_1,\dots,X_k)$ and $N$ simulated values $y_1,\dots,y_N$:
 
 - expected value: $\bar y = \frac1N\sum y_i$ (law of large numbers), with **Monte Carlo standard error** $s_y/\sqrt N$;
-- probability of an event: $\hat p = \#\{y_i \in A\}/N$, with standard error $\sqrt{\hat p(1-\hat p)/N}$ (e.g. $P(\text{loss})$);
+- probability of an event: $\hat p = N_A/N$, where $N_A$ simulated values lie in $A$, with standard error $\sqrt{\hat p(1-\hat p)/N}$ (e.g. $P(\text{loss}){}$);
 - quantiles: the 5th percentile of $y$ is the profit level that 95 % of outcomes beat ("value at risk" at 95 %, usually quoted as a loss);
 - **expected shortfall**: the average of the outcomes at or below that quantile - how bad it is when it is bad.
 
@@ -35,13 +35,13 @@ $\sqrt{0.2\cdot 0.8/2000} = 0.0089$ (about $\pm 1.8$ pp at 95 %), and $\pm 1$ pp
 
 ## Worked example: the flaw of averages
 
-Demand is 8000 or 12 000 units with equal probability, capacity is 10 000 units, the margin is \$12 per unit, fixed cost \$90 000.
-The base case uses average demand: $\min(10\,000, 10\,000) \times 12 - 90\,000 = +\$30\,000$. The truth: with demand 8000 the profit is $96\,000 - 90\,000 = +6\,000$;
-with 12 000 only 10 000 units can be made: $120\,000 - 90\,000 = +30\,000$; the **expected** profit is $\$18\,000$, not \$30 000. Upside is capped, the downside is not, so
+Demand is 8000 or 12 000 units with equal probability, capacity is 10 000 units, the margin is 12 dollars per unit, the fixed cost 90 000 dollars.
+The base case uses average demand: $\min(10{,}000, 10{,}000) \times 12 - 90{,}000 = +30{,}000$ dollars. The truth: with demand 8000 the profit is $96{,}000 - 90{,}000 = +6{,}000$;
+with 12 000 only 10 000 units can be made: $120{,}000 - 90{,}000 = +30{,}000$; the **expected** profit is 18,000 dollars, not 30,000. Upside is capped, the downside is not, so
 $E[g(X)] \ne g(E[X])$ whenever $g$ is non-linear (caps, thresholds, queues, options). Simulation finds the gap automatically; in this lesson's
-launch model the expected profit lands about \$6 000 below the base case and roughly 1 launch in 4 loses money, although the base case is positive.
+launch model the expected profit lands about 6 000 dollars below the base case and roughly 1 launch in 4 loses money, although the base case is positive.
 
-One simulated trial with $u_{demand} = 0.8413$ gives $\Phi^{-1}(0.8413) = 1.000$, so demand $= 10\,000 + 2500 \cdot 1 = 12\,500$ units, capped at 11 000 sold.
+One simulated trial with $u_{demand} = 0.8413$ gives $\Phi^{-1}(0.8413) = 1.000$, so demand $= 10{,}000 + 2500 \cdot 1 = 12{,}500$ units, capped at 11 000 sold.
 
 ## Convergence and checking a simulation
 

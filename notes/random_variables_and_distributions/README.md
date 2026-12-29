@@ -1,29 +1,25 @@
 # Random Variables and Distributions
 
-A random variable turns an experiment into a numerical quantity. Its distribution describes which values are possible and how probability is allocated to them. Choosing a model therefore begins with the quantity being measured or counted, not with a familiar curve: a success count in ten trials, a trial number at first success, and a continuous waiting time are different random variables.
+A random variable turns the outcome of an experiment into a number, and its distribution says how often each number is to be expected. The first three notes explain the idea. The others each follow one distribution from the situation it comes from to the situation where it fails.
 
-The foundational notes develop three complementary descriptions:
+**Conventions.** The exponential and the gamma distribution have a *rate* $\lambda$, so the mean of the exponential distribution is $1/\lambda$. The geometric distribution counts the trial on which the first success comes, the negative binomial counts the *failures* before the $r$-th success. Books and programs differ here, and each note says how to translate.
 
-| Topic | Main question |
-|---|---|
-| [Introduction to distributions](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/introduction_to_distributions.md) | How do supports, probability masses, densities, and CDFs describe events? |
-| [Statistical moments](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/statistical_moments.md) | How do weighted powers summarize location, spread, and shape, and when can an MGF generate them? |
-| [Normal curves and z-scores](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/normal_curve_and_z_score.md) | How are measurements converted to standard-deviation units and then to normal probabilities or percentiles? |
+| Note | What it is about | To do |
+|---|---|---|
+| [Introduction to Distributions](introduction_to_distributions.md) | Waiting for a six. Probability function, density, distribution function, expected value and variance. | [exercises](../../exercises/random_variables_and_distributions/introduction_to_distributions.md), [notebook](../../notebooks/random_variables_and_distributions/introduction_to_distributions.ipynb) |
+| [Statistical Moments](statistical_moments.md) | Mean, variance, skewness and kurtosis as averages of powers, what they guarantee, and distributions that do not have them. | [exercises](../../exercises/random_variables_and_distributions/statistical_moments.md), [notebook](../../notebooks/random_variables_and_distributions/statistical_moments.ipynb) |
+| [The Normal Curve and Z-Scores](normal_curve_and_z_score.md) | Is a father of 71.9 inches tall? Counting in standard deviations, and tables in both directions. | [exercises](../../exercises/random_variables_and_distributions/normal_curve_and_z_score.md), [notebook](../../notebooks/random_variables_and_distributions/normal_curve_and_z_score.ipynb) |
+| [Binomial Distribution](discrete/binomial_distribution.md) | Ten tickets for eight seats. How often is the bus too small? | [exercises](../../exercises/random_variables_and_distributions/binomial_distribution.md), [notebook](../../notebooks/random_variables_and_distributions/binomial_distribution.ipynb) |
+| [Geometric Distribution](discrete/geometric_distribution.md) | How many turns until the first six, and why the die does not remember. | [exercises](../../exercises/random_variables_and_distributions/geometric_distribution.md), [notebook](../../notebooks/random_variables_and_distributions/geometric_distribution.ipynb) |
+| [Negative Binomial Distribution](discrete/negative_binomial_distribution.md) | How many refusals before the third person says yes? Also for counts that vary too much for a Poisson distribution. | [exercises](../../exercises/random_variables_and_distributions/negative_binomial_distribution.md), [notebook](../../notebooks/random_variables_and_distributions/negative_binomial_distribution.ipynb) |
+| [Poisson Distribution](discrete/poisson_distribution.md) | Five patients an hour on average, staff for seven. How often do more come? | [exercises](../../exercises/random_variables_and_distributions/poisson_distribution.md), [notebook](../../notebooks/random_variables_and_distributions/poisson_distribution.ipynb) |
+| [Uniform Distribution](continuous/uniform_distribution.md) | Rounding 100 prices to whole euros. Where the errors go, and where random numbers come from. | [exercises](../../exercises/random_variables_and_distributions/uniform_distribution.md), [notebook](../../notebooks/random_variables_and_distributions/uniform_distribution.ipynb) |
+| [Exponential Distribution](continuous/exponential_distribution.md) | Nobody has come for twenty minutes. Is the next customer due? Waiting without a memory. | [exercises](../../exercises/random_variables_and_distributions/exponential_distribution.md), [notebook](../../notebooks/random_variables_and_distributions/exponential_distribution.ipynb) |
+| [Gamma Distribution](continuous/gamma_distribution.md) | The ferry leaves with four cars. How long does the first one wait? | [exercises](../../exercises/random_variables_and_distributions/gamma_distribution.md), [notebook](../../notebooks/random_variables_and_distributions/gamma_distribution.ipynb) |
+| [Normal Distribution](continuous/normal_distribution.md) | Where the bell curve comes from, why $\pi$ is in it, and why it turns up so often. | [exercises](../../exercises/random_variables_and_distributions/normal_distribution.md), [notebook](../../notebooks/random_variables_and_distributions/normal_distribution.ipynb) |
+| [Log-Normal Distribution](continuous/log_normal_distribution.md) | An investment that gains on average, and three of four people lose money. What happens when effects multiply. | [exercises](../../exercises/random_variables_and_distributions/log_normal_distribution.md), [notebook](../../notebooks/random_variables_and_distributions/log_normal_distribution.ipynb) |
+| [Beta Distribution](continuous/beta_distribution.md) | Six of eight seeds came up. What is the germination rate, and how sure can we be? | [exercises](../../exercises/random_variables_and_distributions/beta_distribution.md), [notebook](../../notebooks/random_variables_and_distributions/beta_distribution.ipynb) |
 
-## Distribution families and their mechanisms
+The distributions that appear when one calculates with samples, namely Student's t, chi-square and F, are in [Sampling and Sampling Distributions](../sampling_and_sampling_distributions/README.md).
 
-The discrete families are binomial, geometric, negative binomial, and Poisson. Binomial fixes the number of independent trials and counts successes. Geometric and negative binomial fix a target number of successes and count the trials required. Poisson counts events over a specified exposure rather than over a fixed number of Bernoulli trials.
-
-The continuous families are uniform, beta, exponential, gamma, normal, and log-normal. Their supports and mechanisms differ: bounded randomization, uncertain proportions, constant-rate waiting, accumulated positive durations, additive symmetric variation, and multiplicative positive variation respectively. A plausible support is necessary, but does not by itself determine the distribution.
-
-## Values, moments, and model assumptions
-
-A PMF gives point probabilities; a density gives probabilities only after integration. A CDF gives $P(X\le x)$ in either case, making it useful for translating event wording precisely. Means and variances summarize a distribution but do not determine all its probabilities. Two models can share a mean and still imply different tails, supports, and generating mechanisms.
-
-Parameter definitions are part of the model. Gamma rate and scale are reciprocals, and negative binomial total trials differ from failures before stopping. Translate these conventions before comparing formulas or software output.
-
-## Connections to other statistical questions
-
-A univariate distribution describes one quantity. Modeling several quantities together requires joint distributions to define marginal and conditional laws, independence, covariance, and correlation; these are developed in [Joint Distributions and Covariance](https://github.com/djeada/Statistics-Notes/tree/main/notes/joint_distributions_and_covariance).
-
-Student's t, chi-square, and F distributions are treated in [Sampling and Sampling Distributions](https://github.com/djeada/Statistics-Notes/tree/main/notes/sampling_and_sampling_distributions), where their degrees of freedom and roles as distributions of sample statistics have context. A distribution of individual observations and a distribution of an estimator across samples answer different questions even when both are displayed as curves.
+The figures and numbers of each note come from the script of the same name in [`scripts/random_variables_and_distributions/`](../../scripts/random_variables_and_distributions/).

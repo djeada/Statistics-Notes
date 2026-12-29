@@ -1,317 +1,185 @@
 # Hypothesis Testing
 
-A hypothesis test compares an observed statistic with its distribution under a specified null model. A difference matters statistically when it is large relative to the variation that model predicts, rather than simply large in raw units. Applications include comparing treatments, checking production processes, and studying customer behavior. In each case, the sampling design and assumptions determine which null distribution is appropriate and how far the conclusion can be generalized.
+A farmer wants to know whether a new fertilizer is worth its higher price. She splits each of her eight fields in two halves and tosses a coin to decide which half gets the new product. At harvest she weighs the grain. The numbers, in tonnes per hectare, are invented:
 
-A hypothesis is a statement about a population or statistical model that can be evaluated using data.
+| Field | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Mean |
+| --- | --: | --: | --: | --: | --: | --: | --: | --: | --: |
+| Old fertilizer | 5.1 | 6.8 | 4.4 | 7.2 | 5.9 | 6.3 | 4.9 | 7.8 | 6.05 |
+| New fertilizer | 5.5 | 6.9 | 4.9 | 7.1 | 6.2 | 6.9 | 4.9 | 8.0 | 6.30 |
+| Difference | 0.4 | 0.1 | 0.5 | −0.1 | 0.3 | 0.6 | 0.0 | 0.2 | 0.25 |
 
-## Inputs and Outputs of Hypothesis Testing
+The new halves yielded 0.25 tonnes more on average. But the two halves of a field never yield exactly the same, whatever is spread on them. Is 0.25 more than this natural unevenness would produce by itself?
 
-**Inputs**:
+A hypothesis test compares the observed effect with the effects that chance alone would bring about. The logic of this comparison, and the meaning of its result, the *p-value*, are the subject of the note on the [null hypothesis](https://github.com/djeada/Statistics-Notes/blob/main/notes/hypothesis_testing_and_confidence_intervals/null_hypothesis.md). Here we go through the whole procedure once, and then ask how to pick a test for other data.
 
-1. The **null hypothesis ($H_0$)** represents the default claim being tested, often stating that there is no effect or no difference.
-2. The **alternative hypothesis ($H_1$ or $H_a$)** represents the competing claim, such as the presence of an effect or difference.
-3. The **significance level ($\alpha$)** is a threshold chosen before examining results. A valid level-$\alpha$ test has rejection probability at most $\alpha$ under every model in the null hypothesis. Discrete procedures can have a smaller actual error rate because not every desired tail probability is attainable.
-4. **Sample data** provide the observations used to calculate the test statistic and p-value.
+## Before the harvest
 
-**Output**:
+Some decisions have to be made before anyone sees the data, because each of them could be bent afterwards until the result looks good.
 
-The **p-value** is the probability, assuming the null hypothesis is true, of obtaining a test statistic at least as extreme as the one observed. A small p-value, typically $p \leq \alpha$, provides evidence against the null hypothesis.
+*The quantity.* The farmer is paid by weight, so she cares about the mean difference in yield, $\mu_d$, over the kind of fields and seasons that hers represent.
 
-## Overview of Hypothesis Testing Steps
+*The hypotheses.* The null hypothesis is that the fertilizers are equally good, $H_0:\mu_d=0$. The alternative is $H_1:\mu_d\neq0$. This is the *two-sided* form, and it admits that the new product might be worse. A one-sided alternative, $\mu_d>0$ or $\mu_d<0$, is justified if a difference in the other direction would be treated just like no difference at all, and if this was decided in advance.
 
-Hypothesis testing follows a structured process:
+*The level.* She will reject $H_0$ if the p-value is at most $\alpha=0.05$. This limits the rate of false alarms to 5%. The number is a convention, not a law of nature. If a false alarm is expensive, choose a smaller one. How many fields are needed to find a real difference is the subject of the note on [type I and type II errors](https://github.com/djeada/Statistics-Notes/blob/main/notes/hypothesis_testing_and_confidence_intervals/type_i_and_type_ii_errors.md).
 
-1. **Formulate the hypotheses** by defining the null and alternative hypotheses based on the research question.
-2. Choose a **significance level ($\alpha$)**, often 0.05, before examining the results.
-3. **Collect data** using a design appropriate for the research question.
-4. Calculate the **test statistic** using a statistical test suited to the data and assumptions.
-5. Determine the **p-value**, which measures how unusual the observed test statistic would be if $H_0$ were true.
-6. **Make a decision**: reject $H_0$ if the p-value is less than or equal to $\alpha$; otherwise, fail to reject $H_0$.
-7. **Interpret the result** in the context of the research question. Failing to reject $H_0$ does not prove that it is true; it means the data do not provide sufficient evidence against it.
+*The design.* Every field gets both products, and a coin decides which half gets which. We shall see how much depends on this.
 
-## Example: Marble Bags
+## The statistic
 
-Imagine two bags: Bag A contains 5 white and 5 black marbles, while Bag B contains only black marbles.
+Only the differences $d_1,\ldots,d_8$ matter for the question. Their mean is $\bar d=0.25$. To judge its size we need to know how much such a mean varies from experiment to experiment, and that is what the [standard error](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/standard_error_and_lln.md) measures.
 
-| Candidate bag | White marbles | Black marbles | Probability of a black draw |
-|---|---|---|---|
-| Bag A, null model | 5 | 5 | $1/2$ |
-| Bag B, alternative model | 0 | 10 | $1$ |
-
-The marble colors identify the two possible models. Draws are made with replacement so the black probability remains the same at each draw.
-
-Suppose you want to test whether the bag is Bag B:
-
-* The **null hypothesis ($H_0$)** states that the bag is Bag A.
-* The **alternative hypothesis ($H_a$)** states that the bag is Bag B.
-
-If we draw `n` marbles independently with replacement and they are all black, we can evaluate how likely this result would be under $H_0$.
-
-For Bag A, the probability of drawing a black marble is 0.5. Therefore, the probability of drawing `n` black marbles in a row is:
+The squared deviations of the eight differences from 0.25 add up to 0.42. So their standard deviation is $s_d=\sqrt{0.42/7}=0.245$, and the estimated standard error of the mean is $0.245/\sqrt8=0.0866$. The test statistic is the ratio
 
 $$
-(0.5)^n
+t=\frac{\bar d-0}{s_d/\sqrt n}=\frac{0.25}{0.0866}=2.89 .
 $$
 
-* For $n=2$, p-value $=(0.5)^2=0.25$
-* For $n=3$, p-value $=(0.5)^3=0.125$
-* For $n=5$, p-value $=(0.5)^5=0.03125$
+The observed difference is almost three times as large as the usual error of such a mean. Most test statistics have this form: the distance between the estimate and the value under $H_0$, measured in standard errors. The unit cancels, and a yield in kilograms would give the same 2.89.
 
-A smaller p-value provides stronger evidence against $H_0$. As `n` increases, observing only black marbles becomes increasingly difficult to explain if the bag is Bag A.
+## The reference distribution
 
-Take the number of black draws as the statistic and large counts as evidence toward Bag B. For a sample of fixed size $n$, all $n$ draws being black is the largest possible count, so the relevant upper tail consists of that outcome alone and equals $(1/2)^n$. The p-value is not the posterior probability of Bag A: that would also require prior probabilities for the bags. The calculation assumes $n$ was fixed in advance. Repeatedly testing and stopping when a small p-value appears changes the procedure and can inflate its false-positive rate.
+Is 2.89 a lot? If the differences are independent and normally distributed with mean 0, this ratio follows the [t distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/student_t_distribution.md) with $n-1=7$ degrees of freedom. Its quantile $t_{0.975,7}$ is 2.365, so only 5% of all experiments without any effect end outside the range from $-2.365$ to 2.365. This outer part is the *rejection region*.
 
-## Null and Alternative Hypotheses for a Mean
+The coin offers a second way that needs no normal distribution. If the fertilizer has no influence, each field would have yielded the same on both halves as it did, and only the coin decided which half was called "new". Had it fallen the other way in field 1, the difference would have been $-0.4$ instead of $0.4$. The eight coins could have fallen in $2^8=256$ equally likely ways. The gray bars show the $t$ values of all of them.
 
-When testing a population mean, three common forms of hypotheses are used.
+![The 256 values of the statistic from all coin patterns follow the t curve with 7 degrees of freedom; the observed 2.89 lies in the rejection region on the right](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/hypothesis_testing_and_confidence_intervals/hypothesis_testing_reference.svg)
 
-### Types of Tests
+The t distribution gives a p-value of 0.023. Of the 256 coin patterns, 12 lead to a value at least as far from 0 as ours, which is a p-value of $12/256=0.047$. With only eight fields the two do not agree closely, but both lie below 0.05. The second method is a [permutation test](https://github.com/djeada/Statistics-Notes/blob/main/course/18-permutation-tests/theory.md).
 
-**I. Left-Tailed Test**
+```python
+import numpy as np
+from scipy import stats
 
-* The **null hypothesis ($H_0$)** states that the population mean $\mu$ equals a specified value $\mu_0$:
+old = np.array([5.1, 6.8, 4.4, 7.2, 5.9, 6.3, 4.9, 7.8])
+new = np.array([5.5, 6.9, 4.9, 7.1, 6.2, 6.9, 4.9, 8.0])
+result = stats.ttest_rel(new, old)
+print(result.statistic, result.pvalue)      # 2.887 and 0.0234
+print(result.confidence_interval())         # 0.045 to 0.455
+```
 
-$$
-\mu=\mu_0
-$$
-
-* The **alternative hypothesis ($H_a$)** states that:
-
-$$
-\mu<\mu_0
-$$
-
-**II. Right-Tailed Test**
-
-* The **null hypothesis ($H_0$)** states that:
+What if the farmer had planned a one-sided test, with $H_0:\mu_d\leq0$? Then $H_0$ contains many values, and it is not obvious which one to calculate with. Split the statistic for a true mean $\mu_d$:
 
 $$
-\mu=\mu_0
+\frac{\bar d}{s_d/\sqrt n}=\frac{\bar d-\mu_d}{s_d/\sqrt n}+\frac{\mu_d}{s_d/\sqrt n} .
 $$
 
-* The **alternative hypothesis ($H_a$)** states that:
+The first part has the same t distribution whatever $\mu_d$ is. The second part is negative for $\mu_d<0$ and makes large values rarer. So within $H_0$ false alarms are most frequent at the border $\mu_d=0$. If we calculate there, the level holds for all the other values too. The one-sided p-value is $0.023/2=0.012$.
+
+## What to conclude, and what to write down
+
+Since $0.023\leq0.05$, the farmer rejects $H_0$. Had the p-value been larger, she would *not have rejected* it, which is not the same as showing that the products are equally good.
+
+Is the new fertilizer worth its price? Suppose it pays off from 0.15 tonnes per hectare on. The test has nothing to say about this number. The [confidence interval](https://github.com/djeada/Statistics-Notes/blob/main/notes/hypothesis_testing_and_confidence_intervals/confidence_intervals.md) does:
 
 $$
-\mu>\mu_0
+0.25\pm2.365\cdot0.0866=0.25\pm0.205,
 $$
 
-**III. Two-Tailed Test**
+that is, from 0.05 to 0.45 tonnes.
 
-* The **null hypothesis ($H_0$)** states that:
+![Left: yields of the eight fields, joined by lines that mostly rise a little. Right: the eight differences, their mean 0.25 and the 95% interval, which excludes 0 but contains the profitable 0.15](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/hypothesis_testing_and_confidence_intervals/hypothesis_testing_fields.svg)
 
-$$
-\mu=\mu_0
-$$
+Zero lies outside, so an effect is likely. But 0.15 lies inside, so it remains open whether the effect is large enough. A useful report would be: "The new fertilizer yielded 0.25 tonnes per hectare more (95% interval 0.05 to 0.45; paired t test, $t=2.89$ with 7 degrees of freedom, $p=0.023$)." It contains the size, its uncertainty and the method. "The difference was significant" contains none of these.
 
-* The **alternative hypothesis ($H_a$)** states that:
+The opposite case is common with large data sets. With 1,000 fields and the same scatter, a mean difference of 0.02 tonnes would give $t=2.58$ and $p=0.010$. It would be significant and of no use to anybody.
 
-$$
-\mu\neq\mu_0
-$$
+## How much the design decides
 
-For one-sided alternatives, the null is often written as $\mu\ge\mu_0$ (left-tailed) or $\mu\le\mu_0$ (right-tailed). The test statistic and p-value are computed at the boundary value $\mu=\mu_0$, which is the least favorable case for rejecting $H_0$, so writing $H_0:\mu=\mu_0$ gives the same test.
-
-The alternative hypothesis determines whether the test examines values below, above, or on either side of $\mu_0$.
-
-**Important Note:** Left-tailed and right-tailed tests are appropriate when the research question specifies a meaningful direction in advance. A two-tailed test is used when departures in either direction are relevant.
-
-### Examples
-
-**I. Testing the Effectiveness of a New Diet (Two-Tailed Test)**
-
-* The **null hypothesis ($H_0$)** is that the average daily energy expenditure $\mu$ equals the standard-diet average $\mu_0$.
-* The **alternative hypothesis ($H_a$)** is that the average daily energy expenditure differs from the standard-diet average:
+What if we overlook that the numbers belong together in pairs, and compare eight "old" with eight "new" halves as two independent groups? The means still differ by 0.25. But now the standard error is
 
 $$
-\mu\neq\mu_0
+\sqrt{\frac{s_{\mathrm{old}}^2+s_{\mathrm{new}}^2}{n}}=\sqrt{\frac{1.194^2+1.122^2}8}=0.579,
 $$
 
-**II. Evaluating Customer Service Efficiency (Left-Tailed Test)**
+nearly seven times as large. The statistic drops to $t=0.43$ with $p=0.67$, and the same 16 numbers show nothing.
 
-* The **null hypothesis ($H_0$)** states that the average resolution time is 10 minutes:
-
-$$
-\mu=10
-$$
-
-* The **alternative hypothesis ($H_a$)** states that the average resolution time is less than 10 minutes:
+The reason is that some fields yield 5 tonnes and others 8. In the comparison of two groups this enters as noise. In the differences it cancels, because each field is compared with itself. The variance of a difference is
 
 $$
-\mu<10
+\mathrm{Var}(\text{new}-\text{old})=\sigma_{\mathrm{new}}^2+\sigma_{\mathrm{old}}^2-2\rho\thinspace\sigma_{\mathrm{new}}\sigma_{\mathrm{old}},
 $$
 
-**III. Assessing the Impact of a New Teaching Method (Right-Tailed Test)**
+and here the two halves of a field have a correlation of $\rho\approx0.98$. The last term removes nearly everything. Without correlation it removes nothing, and pairing brings no gain.
 
-* The **null hypothesis ($H_0$)** states that the average test score equals the district average of 75%:
+The analysis must follow the design and not the other way round. Pairs have to be analyzed as pairs. Independent groups must not be joined into pairs that do not exist.
 
-$$
-\mu=75
-$$
+## Choosing a test
 
-* The **alternative hypothesis ($H_a$)** states that the average test score exceeds 75%:
+Three questions lead to a test. What quantity is the question about: a mean, a proportion, a whole distribution, a relation between two variables? How were the data collected: one group, pairs, independent groups? And is the reference distribution believable for these data?
 
-$$
-\mu>75
-$$
+| Question | Data | Usual test | $H_0$ |
+| --- | --- | --- | --- |
+| Mean against a fixed value | one sample | one-sample t test | $\mu=\mu_0$ |
+| Mean change | pairs | paired t test | $\mu_d=0$ |
+| | | Wilcoxon signed-rank test | the differences are distributed symmetrically around 0 |
+| Difference of two means | two independent groups | Welch's t test | $\mu_1=\mu_2$ |
+| Do values in one group tend to be larger? | two independent groups | Mann-Whitney U test | both groups have the same distribution |
+| Several means | independent groups | [analysis of variance](https://github.com/djeada/Statistics-Notes/blob/main/notes/regression/analysis_of_variance.md), one-way or two-way | all means are equal |
+| Do some groups tend to be larger? | several independent groups | Kruskal-Wallis test | all groups have the same distribution |
+| | several measurements on the same subjects | Friedman test | the conditions do not matter for the ranking |
+| Proportions, frequencies, association of categories | counts | [chi-square test, Fisher's exact test](https://github.com/djeada/Statistics-Notes/blob/main/notes/hypothesis_testing_and_confidence_intervals/analysis_of_categorical_data.md) | given proportions, or independence |
+| Linear or monotone relation | two numerical variables | test of [Pearson's or Spearman's correlation](https://github.com/djeada/Statistics-Notes/blob/main/notes/joint_distributions_and_covariance/correlation.md) | the correlation is 0 |
 
-## The P-value
+The rank tests (Wilcoxon, Mann-Whitney, Kruskal-Wallis, Friedman, Spearman) replace the values by their order. They are little disturbed by outliers and need no normal distribution. But they are not a spare version of the t test. The Mann-Whitney test asks whether a value from one group tends to exceed a value from the other. It says nothing about means, and about medians only if the two distributions have the same shape. So choose by the quantity you want to know. If you pay a courier by the hour, his mean time counts, however skewed the times are.
 
-After collecting the data and calculating the test statistic, the researcher computes the p-value.
+For two independent means there are two t tests. The older one assumes equal variances in both groups and merges them into a *pooled* variance. Welch's version estimates them separately. The figure shows what happens if the assumption is wrong. The group sizes are 10 and 40, the means are equal, and each point comes from 20,000 simulated experiments.
 
-The p-value is the probability, assuming the null hypothesis is true, of obtaining a test statistic at least as extreme as the one observed.
+![False alarm rates: Welch's test stays at 5% for all ratios of the standard deviations, the pooled test ranges from almost 0 to 29%](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/hypothesis_testing_and_confidence_intervals/hypothesis_testing_false_alarms.svg)
 
-![Figure for The P-value](https://github.com/djeada/Statistics-Notes/assets/37275728/67c8823a-e0b8-479c-84f2-7d2908c9a482)
+If the small group has the larger spread, the pooled test raises a false alarm in up to 29% of the experiments. When the variances are equal, Welch's test gives away only a little power. So use it as the default. In SciPy this has to be requested with `ttest_ind(a, b, equal_var=False)`.
 
-* In a **left-tailed test**, the p-value is the area in the left tail beyond the observed test statistic.
-* In a **right-tailed test**, the p-value is the area in the right tail beyond the observed test statistic.
+It is tempting to test the data for normality first and to choose the t test only if they pass. But small samples pass because the check hardly notices anything, and large ones fail because of deviations that do not matter for a mean. Look at a plot, think about how the data arise, and compare with a permutation test when in doubt.
 
-For a two-tailed test, extreme values in both directions are considered. For a symmetric reference distribution such as the standard normal or $t$, the two-tailed p-value is $2P(T\ge|t_{\mathrm{obs}}|)$.
+The assumption that no test can repair is independence. If the farmer had weighed ten samples from each half, she would have 160 numbers, but still only eight fields.
 
-Here, "at least as extreme" means values at least as inconsistent with $H_0$ as the observed result, according to the alternative hypothesis.
+## The size of an effect
 
-## Choosing the Right Statistical Test
-
-Selecting an appropriate statistical test depends on the type of data, research question, study design, and assumptions.
-
-### Factors to Consider
-
-1. The **type of data** influences which statistical methods are appropriate. Numerical, categorical, and ordinal variables are analyzed differently.
-2. The **number of variables or groups** affects the choice of test.
-3. The **distribution and assumptions** of the statistical model must be considered. Some parametric methods rely on assumptions such as approximate normality, while non-parametric methods generally make fewer distributional assumptions.
-4. The **study design**, such as whether groups are independent or measurements are paired, also determines which test is appropriate.
-
-### Examples of Statistical Tests
-
-* An **independent-samples t-test** compares two means, with Welch's version allowing unequal variances. The **Mann-Whitney U test** addresses equality of distributions or a rank-based ordering question under its assumptions. It is not automatically a test of the same mean difference, and a median-shift interpretation requires additional shape assumptions. Choose a method by the target quantity, not solely by whether a normality check rejects.
-* To compare means across more than two groups, **Analysis of Variance (ANOVA)** is commonly used.
-* For categorical count data, a **chi-square test** can be used to examine distributions or associations.
-* **Left-tailed** and **right-tailed tests** correspond to directional alternative hypotheses.
-* **Two-tailed tests** are used when departures in either direction are relevant.
-* **Parametric tests** rely on a specified statistical model, while **non-parametric tests** generally require fewer distributional assumptions.
-
-The following table summarizes some common statistical tests and their applications:
-
-| Test                          | Data Type          | Number of Groups                       | Assumptions                                                                     |
-| ----------------------------- | ------------------ | -------------------------------------- | ------------------------------------------------------------------------------- |
-| **Two-sample T-Test**         | Interval/Ratio     | Two                                    | Independent groups; approximate normality within groups                         |
-| **Paired T-Test**             | Interval/Ratio     | Two                                    | Paired observations; approximate normality of differences                       |
-| **One-way ANOVA**             | Interval/Ratio     | More than Two                          | Independent observations; approximate normality; similar group variances        |
-| **Two-way ANOVA**             | Interval/Ratio     | Multiple groups defined by two factors | Independent observations; approximate normality; similar group variances        |
-| **Chi-Square Test**           | Categorical        | Two or more categories                 | Independent observations; sufficiently large expected counts                    |
-| **Pearson Correlation**       | Interval/Ratio     | Two variables                          | Linear relationship; inference commonly assumes approximate bivariate normality |
-| **Spearman Correlation**      | Ordinal/Continuous | Two variables                          | Monotonic relationship                                                          |
-| **Mann-Whitney U Test**       | Ordinal/Continuous | Two                                    | Independent samples                                                             |
-| **Kruskal-Wallis H Test**     | Ordinal/Continuous | More than Two                          | Independent samples                                                             |
-| **Wilcoxon Signed-Rank Test** | Ordinal/Continuous | Two                                    | Paired samples; symmetric distribution of differences                           |
-| **Friedman Test**             | Ordinal/Continuous | More than Two                          | Repeated or matched samples                                                     |
-
-### Example: Hypothesis Test for the Mean
-
-An agronomist asks whether mean yield under a new fertilizer exceeds a fixed reference of 2 tons per hectare. The fertilizer is applied to randomly selected plots from the target population. This one-sample design compares the treated-condition mean with the reference; establishing the fertilizer's causal effect relative to no fertilizer would require a suitable control comparison or additional assumptions.
-
-The yield of 25 plots is measured, giving:
-
-* Sample mean: $\bar{x}=2.1$ tons per hectare
-* Sample standard deviation: $s=0.3$ tons per hectare
-* Sample size: $n=25$
-* Significance level: $\alpha=0.05$
-
-**Hypothesis Setup**:
-
-* Null Hypothesis ($H_0$):
+Tonnes per hectare can be compared with a price. Points on a questionnaire cannot, and then one often divides the difference by a standard deviation. *Cohen's d* for two groups is
 
 $$
-\mu=2
+d=\frac{\bar x_1-\bar x_2}{s_p},\qquad s_p=\sqrt{\frac{(n_1-1)s_1^2+(n_2-1)s_2^2}{n_1+n_2-2}} .
 $$
 
-* Alternative Hypothesis ($H_a$):
+Unlike $t$, it does not grow with the sample size. By a convention that goes back to Jacob Cohen, 0.2 is called small, 0.5 medium and 0.8 large.
 
-$$
-\mu>2
-$$
+Our fields show how little such labels can carry. Compared with the spread between fields, $s_p=1.16$, the fertilizer has $d=0.25/1.16=0.22$, a small effect. Compared with the spread of the differences, as is often done for pairs, it is $0.25/0.245=1.02$, a large one. The fertilizer is the same. Always say which standard deviation was used, and give the difference in its own unit when it has one.
 
-**Test Statistic**:
+## Questions
 
-Assume the plot yields are independent and their population distribution is approximately normal, without influential outliers. Under these conditions, estimating the unknown standard deviation with $s$ leads to a one-sample t statistic. For an exactly normal population its null distribution is exactly $t_{n-1}$; for other populations the approximation depends on the data and sample size:
+**1.** On 25 plots with a new fertilizer the mean yield is 2.1 tonnes per hectare with $s=0.3$. The old product is known to yield 2.0. The one-sided test gives $t=1.67$ and $p=0.054$. The project leader writes: "The fertilizer has no effect." What would you write? And what is missing in the design?
 
-$$
-t=\frac{\bar{x}-\mu_0}{s/\sqrt{n}}
-$$
+<details>
+<summary>Answer</summary>
 
-where:
+The estimated gain is 0.10 tonnes, with the standard error $0.3/\sqrt{25}=0.06$ and the 95% interval $0.10\pm2.064\cdot0.06$, from $-0.02$ to 0.22. The data are compatible with no gain, and equally with a gain of 0.2. They do not decide the question. In the design a comparison is missing. The 2.0 come from other years or other plots, so weather and soil could account for a difference as well as the fertilizer. The old product should have been used in the same season, with a coin or a random number deciding on which plots.
 
-* $\bar{x}$ is the sample mean,
-* $\mu_0$ is the hypothesized population mean,
-* $s$ is the sample standard deviation,
-* $n$ is the sample size.
+</details>
 
-**Plugging in the values**:
+**2.** Bag A contains black and white marbles in equal numbers, bag B only black ones. You hold one of the bags, draw ten marbles with replacement and get 9 black ones. What is the p-value of $H_0$: "it is bag A"? Which bag is it?
 
-$$
-t=\frac{2.1-2}{0.3/\sqrt{25}}
-$$
+<details>
+<summary>Answer</summary>
 
-$$
-t=\frac{0.1}{0.06}
-$$
+With bag A, 9 or 10 black marbles have the probability $(10+1)/1024=0.011$. So $H_0$ is rejected at the level 0.05. But a white marble cannot come from bag B, so it certainly is bag A. A small p-value says that the data fit $H_0$ badly. Whether they fit the alternative any better has to be checked too.
 
-$$
-t\approx1.667
-$$
+</details>
 
-The test has:
+**3.** Which test would you choose? (a) Blood pressure of 20 patients before and after a treatment. (b) Which of two couriers has the lower mean delivery time, from 60 and 80 deliveries with some very long ones. (c) Visitors of a website see one of two versions, and either click or do not. (d) Ratings from 1 to 5 in three branches of a shop.
 
-$$
-df=n-1=24
-$$
+<details>
+<summary>Answer</summary>
 
-For a right-tailed test with $\alpha=0.05$ and 24 degrees of freedom, the critical value is approximately:
+(a) A paired t test on the 20 differences. To learn whether the treatment caused the change, a control group is needed. (b) Welch's t test, since the question is about means and the samples are not small. A permutation test or a bootstrap interval would be a good check because of the long deliveries. A Mann-Whitney test would answer another question. (c) A comparison of two proportions: a chi-square test, or Fisher's exact test if there are few clicks. [Lesson 19](https://github.com/djeada/Statistics-Notes/blob/main/course/19-a-b-testing-and-effect-sizes/theory.md) works through one. (d) A Kruskal-Wallis test, because the order of the ratings is meaningful but their distances may not be.
 
-$$
-t^*\approx1.711
-$$
+</details>
 
-Since:
+**4.** After the harvest the farmer notices that field 6 has the largest gain, 0.6. She repeats the test with field 6 left out "because it is an outlier", and then again without field 4, where the gain is negative. She reports the smallest p-value of the three. What is wrong?
 
-$$
-1.667<1.711
-$$
+<details>
+<summary>Answer</summary>
 
-we fail to reject the null hypothesis.
+The level of 5% holds for one test that was fixed in advance. Among several analyses of the same data, the smallest p-value is below 0.05 more often than that, even if the fertilizer does nothing. A field may be left out for a reason that has nothing to do with its result, such as a flooded half, and best before the harvest is weighed. Otherwise report the planned analysis and mention the others.
 
-The corresponding one-sided p-value is $P(T_{24}\ge1.667)\approx0.054$, which is just above $0.05$, so the conclusion is the same.
+</details>
 
-There is insufficient evidence at the $\alpha=0.05$ level to conclude that mean yield under the fertilizer exceeds 2 tons per hectare. The estimated excess is still $0.1$ ton per hectare, and the result is near the chosen threshold. Reporting the estimate, its uncertainty, and the p-value conveys more than labeling it nonsignificant. The test does not establish that the excess is zero or that the fertilizer has no useful effect.
-
-### Effect Size and Practical Significance
-
-A statistically significant result does not necessarily imply a practically meaningful one. **Effect size** describes the magnitude of a difference or relationship and helps assess whether an observed effect is large enough to matter in practice.
-
-#### Cohen's d
-
-Cohen's $d$ is a commonly used effect-size measure for comparing two means. It expresses the difference between the means in units of the pooled standard deviation:
-
-$$
-d = \frac{\bar{x}_1 - \bar{x}_2}{s_p}
-$$
-
-where $s_p$ is the pooled standard deviation:
-
-$$
-s_p = \sqrt{\frac{(n_1 - 1) s_1^2 + (n_2 - 1) s_2^2}{n_1 + n_2 - 2}}
-$$
-
-Common benchmarks for interpreting $|d|$ are:
-
-| $d$ | Interpretation |
-|---|---|
-| 0.2 | Small effect |
-| 0.5 | Medium effect |
-| 0.8 | Large effect |
-
-These values are rough conventions rather than universal thresholds.
-
-Because the p-value depends on both the size of the effect and the amount of data, a large sample can produce a statistically significant result even when the effect is small. Reporting an effect size alongside the p-value gives a more complete picture of the findings.
-
-
-The [SciPy Mann-Whitney documentation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.mannwhitneyu.html) distinguishes the distributional null from more restrictive location interpretations and describes the independent-sample requirement.
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/hypothesis_testing_and_confidence_intervals/hypothesis_testing.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/hypothesis_testing_and_confidence_intervals/hypothesis_testing.ipynb).

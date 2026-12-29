@@ -1,281 +1,243 @@
 # Multivariate Time Series
 
-Related series can carry predictive information for one another. A demand series may respond to earlier prices, while prices respond to earlier demand. Modeling each series separately ignores those cross-lag relationships. A **multivariate time-series model** writes equations for the variables jointly, allowing each variable to use the included histories of the others.
+Growth of the economy moves unemployment. The note on [dynamic regression](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/dynamic_regression.md) measured this and ended with two open problems. To forecast unemployment one needs the future growth, which nobody knows. And unemployment seemed to act back on growth, so that neither of the two is simply "the predictor".
 
-Joint modeling also distinguishes correlated shocks from delayed feedback. Two variables can move together today because their innovations share a driver, because one responds to the other's past, or because both follow a common long-run relation. These mechanisms have different equations and interpretations.
+Both problems disappear if we stop asking which series explains which. Give every series its own equation, and let each equation use the past of all series. Such a system forecasts everything it needs by itself.
 
-A VAR represents short-run linear lag dynamics. If the modeled levels contain unit roots, first decide whether their long-run combinations are stationary. Cointegration allows individually nonstationary series to have a stationary spread, and a VECM includes that spread as an error-correction term. Granger tests and impulse responses then ask specific predictive or dynamic questions within the chosen system; they do not supply causal identification on their own.
+This note builds the system for two series, works out one forecast by hand, and asks when it settles down. Then come two ideas that belong to several series only: that one series helps to *predict* another, which is less than it sounds, and that two series can wander without limit and still never part.
 
-## Worked calculation: a cointegrating spread
+## Two equations instead of one
 
-Let $x_t=10$ and suppose the long-run relation is
-
-$$
-y_t=1.4x_t+u_t.
-$$
-
-If the current deviation is $u_t=0.5$, then
+Let $g_t$ be the growth of real GDP in the United States in percent per quarter and $d_t$ the change of the unemployment rate in points. (The data run from 1959 to 2009 and come with statsmodels.) A *vector autoregression* with one lag, VAR(1), consists of the equations
 
 $$
-y_t=1.4(10)+0.5=14.5.
+g_t=c_1+a_{11}g_{t-1}+a_{12}d_{t-1}+w_{1,t},
 $$
 
-The levels can wander while the spread
-
 $$
-y_t-1.4x_t=u_t
+d_t=c_2+a_{21}g_{t-1}+a_{22}d_{t-1}+w_{2,t} .
 $$
 
-remains stable. A model using only unrestricted short-run differences would omit this error-correction term unless it were added explicitly. Differencing is an algebraic transformation; it is the omission of the lagged level relation from the model that loses the equilibrium information. A VECM keeps both:
+The right sides contain only values of the last quarter. So each equation is an ordinary regression and can be fitted by itself. The estimates from 201 quarters are
+
+| Equation for | Constant | $g_{t-1}$ | $d_{t-1}$ |
+| --- | ---: | ---: | ---: |
+| growth $g_t$ | 0.698 | $0.105$ (0.090) | $-0.734$ (0.231) |
+| unemployment $d_t$ | 0.080 | $-0.085$ (0.028) | $0.500$ (0.072) |
+
+with standard errors in brackets. The second row is no surprise: after growth, unemployment falls. The first row is. Growth hardly depends on the growth before, but it is lower by 0.73 after a quarter in which the unemployment rate rose by one point.
+
+In matrix form, with $y_t=(g_t,d_t)^\top$, the same system is
+
+```math
+y_t=c+A\thinspace y_{t-1}+w_t,\qquad
+c=\begin{pmatrix}0.698\\0.080\end{pmatrix},\qquad
+A=\begin{pmatrix}0.105&-0.734\\-0.085&0.500\end{pmatrix}.
+```
+
+The errors $w_t$ are white noise in time: they are not correlated with anything in the past. Within one quarter the two of them *are* correlated, with $-0.63$. A surprise in output and a surprise in jobs usually come together.
+
+With $k$ series and $p$ lags the model is $y_t=c+A_1y_{t-1}+\cdots+A_py_{t-p}+w_t$ and has $k+k^2p$ coefficients. Two series and one lag need 6. Ten series and four lags need 410, twice as many as we have quarters. This is the real limit of these models. The number of lags is chosen with the [information criteria](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autoregressive_models.md) known from single series. Here BIC recommends one lag and AIC two. The residuals of the VAR(1) still have some autocorrelation, so for serious work two lags are better. We keep one, because it can be calculated by hand.
+
+## One step by hand
+
+In the third quarter of 2009, the last of the data, growth was 0.69 and the change of unemployment 0.40. The forecast for the next quarter puts these numbers into both equations:
 
 $$
-\Delta y_t=\alpha\left(y_{t-1}-1.4x_{t-1}\right)
-+\text{short-run terms}+\varepsilon_t.
+\hat g=0.698+0.105\cdot0.69-0.734\cdot0.40=0.48,
 $$
 
-The current spread of 0.5 is an illustration of the assumed relation, not evidence that a stationary spread exists. Establishing cointegration requires behavior across time and an appropriate model. Given a defined lagged spread, $\alpha$ determines its contribution to the next change. A negative coefficient in the $y$ equation pushes $y$ downward when the defined spread is positive; reversing the spread's sign would reverse that coefficient's interpretation.
-
-![Two levels with a stable cointegrating spread](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/student/17_multivariate_cointegration.png)
-
-The figure shows two non-stationary levels moving together while their spread remains bounded. Cointegration is about this stable combination, not about the individual levels being stationary.
-
-## Why model several series jointly?
-
-Multivariate time-series methods model several variables jointly so that feedback, shared shocks, cross-predictability, and long-run relationships can be represented within one system. This joint specification uses both within-series histories and cross-series lag information; it also requires checking residual dependence across equations.
-
-## Vector Autoregression
-
-For a $k$-dimensional vector $y_t$, a VAR($p$) model is
-
 $$
-y_t=c+A_1y_{t-1}+\cdots+A_py_{t-p}+\varepsilon_t.
+\hat d=0.080-0.085\cdot0.69+0.500\cdot0.40=0.22 .
 $$
 
-Each VAR equation includes the same lagged information set, but its coefficients can differ. With $k$ variables and $p$ consecutive lags, the lag coefficients alone number $k^2p$. A modest increase in either system size or order can therefore use substantial estimation freedom. Include variables and lags that address the forecasting question, then check whether the added cross-history actually improves predictions beyond separate univariate baselines.
+For the quarter after that, put these *forecasts* into the same equations. The result is 0.59 and 0.15, and then 0.65 and 0.11. No future predictor is missing anywhere.
 
-![VAR feedback](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/dynamic_multivariate/04_var_feedback.png)
+```python
+import numpy as np
+import statsmodels.api as sm
+from statsmodels.tsa.api import VAR
 
-A lagged cross-effect appears as a coefficient connecting one variable's past value to another variable's next equation. This is distinct from contemporaneous covariance between the innovations. Estimating the equations jointly describes both, but a reduced-form VAR still needs additional assumptions to interpret a contemporaneous innovation as a separately identified economic or physical shock.
+data = sm.datasets.macrodata.load_pandas().data
+growth = 100 * np.diff(np.log(data["realgdp"]))
+change = np.diff(data["unemp"])
+y = np.column_stack([growth, change])
 
-Lag order can be compared with AIC, BIC, or HQIC, but residual diagnostics, stability, and forecast performance should also be checked.
+print(VAR(y).fit(1).forecast(y[-1:], steps=5).round(2))
+```
 
-## Granger Predictability
+```text
+[[0.48 0.22]
+ [0.59 0.15]
+ [0.65 0.11]
+ [0.69 0.08]
+ [0.71 0.06]]
+```
 
-Variable $x$ **Granger-predicts** $y$ if adding the past of $x$ improves prediction of $y$ relative to the specified information set without it. In a linear VAR this can be assessed through restrictions on the relevant lag coefficients, alongside forecast performance. The conclusion depends on which other variables and lags are included: a missing common driver can make $x$ appear informative without establishing that intervening on $x$ changes $y$.
+## Does it settle down?
 
-![Granger predictability](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/dynamic_multivariate/05_granger_predictability.png)
-
-The visual compares prediction with and without the additional lagged series. The relevant question is whether including the history of $x$ improves the conditional forecast of $y$ beyond the information already in the model.
-
-Impulse-response functions trace how shocks propagate through a VAR. Their interpretation depends on how the shocks are defined. Reduced-form responses describe the fitted innovation system; structural interpretations need additional identifying assumptions. For example, recursive orthogonalization can make the reported response depend on the ordering of the variables.
-
-![Impulse response](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/dynamic_multivariate/08_impulse_response.png)
-
-The impulse-response figure connects a one-time identified shock to its model-implied effects across future horizons. Those responses are not uniquely structural until the shock-identification assumptions are specified.
-
-## Nonstationarity and Cointegration
-
-Independent random walks can produce spurious regression in levels. If integrated variables are not cointegrated, a model in differences is often more appropriate. If they are cointegrated, a model containing only short-run differences omits the lagged equilibrium error; a VECM retains it explicitly.
-
-Two or more $I(1)$ variables are cointegrated when a nontrivial linear combination is stationary. A cointegrated VAR can be written as a vector error-correction model (VECM):
-
-$$
-\Delta y_t
-=\Pi y_{t-1}
-+\Gamma_1\Delta y_{t-1}
-+\cdots
-+\Gamma_{p-1}\Delta y_{t-p+1}
-+\varepsilon_t.
-$$
-
-When
+The forecasts move towards something. If the system comes to rest at $\mu$, then $\mu=c+A\mu$, so $\mu=(I-A)^{-1}c$, which is 0.75 for growth and 0.03 for unemployment. Subtract this equation from the model, and the distance from rest follows the rule
 
 $$
-\Pi=\alpha\beta^\top,
+\hat y_{t+h}-\mu=A^h(y_t-\mu) .
 $$
 
-the columns of $\beta$ describe cointegrating relations and $\alpha$ describes how each equation adjusts to deviations from those relations.
-
-![Cointegrating spread](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/dynamic_multivariate/06_cointegrating_spread.png)
-
-The spread figure shows the stationary combination that is preserved by the VECM rather than discarded through differencing.
-
-![VECM adjustment](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/dynamic_multivariate/07_vecm_adjustment.png)
-
-The adjustment figure shows how disequilibrium at one time point can feed into later changes. The direction of adjustment depends on both the definition of the spread and the signs of the loading coefficients.
-
-A practical workflow is to inspect transformations and stationarity, decide among a levels VAR, differenced VAR, or VECM, choose a parsimonious lag order, fit and diagnose the system, and evaluate forecasts with rolling or expanding origins.
-
-## Stability, predictive restrictions, and equilibrium adjustment
-
-Multivariate analysis is useful when variables can affect one another, share shocks, or move together in the long run. It also creates more opportunities for overfitting and interpretation errors. Begin with the data-generating and forecasting question, then decide whether a joint model adds information beyond separate univariate forecasts.
-
-### VAR(1) mechanics with numbers
-
-Let
+Everything depends on whether the powers of $A$ shrink. For a single series this is the condition $|\phi|<1$. For a matrix the *eigenvalues* play the role of $\phi$. They are the factors by which $A$ stretches or shrinks certain special directions. They solve $\lambda^2-(a_{11}+a_{22})\lambda+(a_{11}a_{22}-a_{12}a_{21})=0$, here
 
 $$
-y_t=
-\begin{bmatrix}
-x_t\\
-z_t
-\end{bmatrix},
-\qquad
- y_t=
-\begin{bmatrix}
-0.5&0.2\\
--0.1&0.4
-\end{bmatrix}y_{t-1}+\varepsilon_t.
+\lambda^2-0.605\lambda-0.010=0,\qquad\lambda_1=0.62,\quad\lambda_2=-0.02 .
 $$
 
-If $y_{t-1}=(10,5)^\top$ and $\varepsilon_t=(0.3,-0.2)^\top$, the conditional mean is
+Both are smaller than 1 in absolute value, so the system is *stable*, which means [stationary](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/stationarity.md). What remains of a disturbance shrinks to 62% with each quarter.
+
+It is not enough to look at the entries of $A$. Question 1 shows a matrix with harmless entries that explodes. With several lags, put the lags into a longer vector $(y_t,y_{t-1},\ldots)$. It follows a VAR(1) with a larger matrix, the *companion matrix*, and the eigenvalues of that one count. Many programs print the roots of $\det(I-A_1z-\cdots-A_pz^p)=0$ instead. These are the reciprocals and have to lie *outside* the unit circle.
+
+## What a shock does
+
+Suppose growth is one point higher than expected. Without further shocks the consequences are $A$, $A^2$, $A^3$ and so on, applied to the shock. This sequence is the *impulse response*. But which shock? "Growth one point higher" is an incomplete description, because the two surprises are correlated.
+
+- If only output is surprised, the shock is $(1,0)$. In the next quarter growth is higher by 0.105 and the change of unemployment lower by 0.085.
+- If output is surprised in the usual way, unemployment is surprised as well. A regression of one residual on the other gives $-0.195$ points for each point of growth, so the shock is $(1,-0.195)$. The next quarter then has $0.105+0.734\cdot0.195=0.248$ and $-0.085-0.500\cdot0.195=-0.182$.
+
+![Accumulated responses of output and unemployment over eight quarters: if unemployment falls in the same quarter, output ends 1.67 higher and unemployment 0.67 lower, otherwise 1.30 and 0.22](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/multivariate_time_series_shock.svg)
+
+The figure adds up the responses. In the usual case output ends 1.67% higher and the unemployment rate 0.67 points lower. That is 0.40 points for each percent of output, close to the 0.45 and 0.41 found by dynamic regression. If output alone is shocked, unemployment falls by only 0.22.
+
+Which curve is right cannot be learned from the data. The VAR knows that the two surprises occur together. It does not know whether output moved jobs, jobs moved output, or a third thing moved both. Programs that print an "orthogonalized" impulse response decide this by the *order* of the variables: the first may act on the second within the quarter but not the other way round. Exchange the columns and the picture changes. Whoever shows such a curve should say which order was used and why.
+
+## Granger predictability
+
+Does unemployment help to predict growth? Fit the growth equation with and without $d_{t-1}$ and compare the sums of squared residuals. They are 131.7 with it and 138.4 without. The [F statistic](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/f_distribution.md) for one additional coefficient is
 
 $$
-\hat y_t=
-\begin{bmatrix}
-0.5(10)+0.2(5)\\
--0.1(10)+0.4(5)
-\end{bmatrix}
-=
-\begin{bmatrix}
-6\\
-1
-\end{bmatrix},
+F=\frac{(138.44-131.72)/1}{131.72/198}=10.1,\qquad p=0.002 .
 $$
 
-and the realized value is $(6.3,0.8)^\top$. Each equation uses lagged information from both variables. With $k$ variables and $p$ lags, the lag-coefficient count grows approximately as $k^2p$, before deterministic terms and covariance parameters are included.
+In the other direction, growth helps to predict unemployment with $F=9.2$ and $p=0.003$. One says that each series *Granger-causes* the other, after Clive Granger. With $p$ lags, all $p$ coefficients are tested together.
 
-### Stability
+The word is unfortunate. The test asks a question about forecasts: do the past values of $x$ improve the forecast of $y$ beyond what the past of $y$ and of the other included series provides? A yes means just this.
 
-Write the VAR in lag-polynomial form:
+### It does not mean cause
 
-$$
-A(B)y_t=\varepsilon_t,
-\qquad
-A(B)=I-A_1B-\cdots-A_pB^p.
-$$
+A made-up town sells umbrellas and has a river. In 200 simulated days the umbrellas sold yesterday predict the river level today very well, with $F=146$. The river does not predict the umbrellas ($p=0.49$). Precedence, significance, one clear direction: it looks like a textbook case.
 
-Stability requires
+![River level against umbrellas sold on the day before. As it happened, the level rises with the umbrellas; when umbrellas are given away at random, there is no relation](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/multivariate_time_series_river.svg)
 
-$$
-\det A(z)\ne0
-\quad\text{for }|z|\le1.
-$$
+It rains, people buy umbrellas at once, and the water reaches the river a day later. If the mayor gives umbrellas away on random days, as in the right panel, the river does not care. If the rain is added to the system, the umbrellas lose their value. In 2,000 repetitions of the simulation they were still "significant" in 4%, no more than chance allows.
 
-For VAR(1), repeated prediction involves powers of $A_1$. Eigenvalues inside the unit circle make those powers decay, so the effect of a starting deviation or isolated shock eventually fades. An eigenvalue near the boundary gives slow decay. For higher orders, apply the same idea to the companion form, or equivalently inspect the zeros of the lag-polynomial determinant. Keep the eigenvalue and lag-root conventions distinct.
+So the answer depends on which series are in the system, and the missing one may be the one that matters. The reverse conclusion is not safe either. A thermostat that keeps a room at exactly 20 degrees makes the heating useless for predicting the temperature, although the heating is what keeps it there.
 
-Do not infer stability from a fitted plot alone. Inspect the model roots or eigenvalues and verify that the stationarity assumption matches the variables being modeled.
+### It may not mean a better forecast
 
-### Lag-order selection
+The p-value of 0.002 was calculated from all 201 quarters. Let us use the VAR as a forecaster would, with only the data up to each quarter, for 119 quarters from 1979 on. The typical error for the growth of the next quarter is 0.68, against 0.71 for an AR(1) of growth alone. For unemployment four quarters ahead it is 0.96 against 0.97. A relation can be real and significant and still save only a few percent of the error. If forecasts are the goal, judge by [forecast errors](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/forecast_evaluation.md) and compare with one equation per series.
 
-Candidate lag orders can be compared with information criteria such as
+## Series that wander together
+
+So far both series were stationary. Prices, incomes and interest rates usually are not. They behave like [random walks](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/random_walk.md) and have no level to return to. The standard advice is to take differences first. For several series this can throw away the best part.
+
+Take the price of wheat in two towns. (The example is made up.) Both prices follow the world market and wander. But if wheat costs 104 in A and 100 in B, merchants buy in B and sell in A. Suppose that each day the price in A gives up 20% of the gap and the price in B rises by 10% of it:
 
 $$
-\mathrm{AIC}=-2\ell+2m,
-\qquad
-\mathrm{BIC}=-2\ell+m\log n.
+\Delta p_{A,t}=-0.2(p_{A,t-1}-p_{B,t-1})+w_{A,t},
 $$
 
-Here $\ell$ is the maximized log-likelihood and $m$ is the number of estimated parameters under the software's convention. In a multivariate system that count rises quickly, so AIC can favor substantially larger systems than BIC.
-
-Use information criteria to narrow the candidate set, then inspect residual cross-correlation, stability, parameter plausibility, and forecast performance. The lag range should also reflect the sampling frequency and relevant response horizon.
-
-### Granger predictability
-
-In a bivariate system, a restricted equation might be
-
 $$
-y_t=a+\phi y_{t-1}+u_t,
+\Delta p_{B,t}=+0.1(p_{A,t-1}-p_{B,t-1})+w_{B,t} .
 $$
 
-while an unrestricted equation adds a lag of $x$:
+With 104 and 100 the gap is 4. Without new shocks A falls by 0.8 to 103.2 and B rises by 0.4 to 100.4. The gap is now 2.8, which is 70% of the old one. Subtract the second equation from the first to see that this holds in general:
 
 $$
-y_t=a+\phi y_{t-1}+\gamma x_{t-1}+v_t.
+p_{A,t}-p_{B,t}=(1-0.2-0.1)(p_{A,t-1}-p_{B,t-1})+(w_{A,t}-w_{B,t}) .
 $$
 
-If including lagged $x$ materially improves prediction and the relevant restrictions such as $\gamma=0$ are rejected, the past of $x$ contains incremental predictive information for $y$ within the specified information set.
+The gap is an AR(1) process with $\phi=0.7$, hence stationary, although each price is not. A has moved twice as far as B, so they meet at $(104+2\cdot100)/3=101.33$. The weighted mean $(p_A+2p_B)/3$ is not touched by the gap at all. It is a random walk, and both prices follow it.
 
-That conclusion is not automatically causal. Omitted variables, common shocks, feedback, and measurement timing can all create predictive precedence without identifying the effect of an intervention.
+![Two simulated prices with the same daily shocks. Without trade they drift up to 17 apart; with trade they wander together and the gap stays around zero](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/multivariate_time_series_towns.svg)
 
-### Impulse responses
+Both columns of the figure use the same shocks. Without the terms in the gap, the prices drift 17 apart. With them, the gap never exceeds 6.
 
-A stable VAR has a moving-average representation of the form
+Series that need one difference to become stationary, but have a combination that is stationary without it, are called *cointegrated*. The equations above are an *error correction model*. If we had taken differences and fitted a VAR to them, the terms with the gap would be missing, and with them the only thing that is predictable here. The opposite mistake is worse: to assume a tie where there is none. Two independent random walks often look related for a long time.
 
-$$
-y_t=\mu+\sum_{h=0}^{\infty}\Psi_h\varepsilon_{t-h}.
-$$
+### The matrix behind it
 
-A reduced-form response follows a specified innovation through the system's matrix recursion. At horizon 0 the contemporaneous mapping applies; at later horizons, feedback across all equations propagates it. If innovations are correlated, changing one component while fixing the others is a particular statistical experiment, not automatically an isolated structural intervention. Report the shock definition together with the response plot.
-
-Reduced-form innovations can be correlated across equations, so a separate identification scheme is needed before an innovation can be interpreted as a distinct structural shock. Common approaches include recursive orderings, sign restrictions, external instruments, and structural models. Report the identifying assumptions and test sensitivity when they are contestable.
-
-### Spurious regression and cointegration
-
-Persistent levels can produce an apparently strong regression even when their new shocks are independent. In that setting the usual stationary regression interpretation is unreliable. Cointegration asks a more specific question: does a particular linear combination remove the stochastic trends and leave a stationary error? High correlation in levels is not sufficient, and merely observing that two curves move together does not answer the integration question.
-
-If $x_t$ and $y_t$ are both $I(1)$ but
+Take any VAR(1) without a constant and subtract $y_{t-1}$ from both sides:
 
 $$
-u_t=y_t-\beta x_t
+\Delta y_t=(A-I)y_{t-1}+w_t=\Pi y_{t-1}+w_t .
 $$
 
-is stationary, the variables are cointegrated. For $x_t=10$ and $y_t=1.4x_t+0.5$, the spread is $0.5$. The levels can move widely while their deviation from the long-run relation remains stable.
+For the two towns the matrix is
 
-If integrated variables are not cointegrated, a VAR in differences may be appropriate. If they are cointegrated, include the lagged cointegrating relation as well as short-run changes; this is the role of the error-correction term in a VECM.
+```math
+\Pi=\begin{pmatrix}-0.2&0.2\\0.1&-0.1\end{pmatrix}
+=\begin{pmatrix}-0.2\\0.1\end{pmatrix}\begin{pmatrix}1&-1\end{pmatrix}=\alpha\beta^\top .
+```
 
-### VECM interpretation
+The row $\beta^\top=(1,-1)$ says which combination is stationary, and the column $\alpha$ says how each series reacts to it. The number of independent rows in $\Pi$, its *rank*, sorts all cases:
 
-A VECM can be written
+- Rank 0: $\Pi$ is zero, no levels appear, and the series are separate random walks. Use a VAR in differences.
+- Full rank: every combination is stationary, so the series themselves are. Use a VAR in levels.
+- In between: the rank is the number of ties, and the error correction model is the right one.
+
+With more lags, terms in $\Delta y_{t-1}$, $\Delta y_{t-2}$ and so on are added, and the model is called a VECM. For the eigenvalues of $A$, a tie between two random walks means that one is 1 (the common walk) and the other is smaller, here 0.7.
+
+### Testing for a tie
+
+If the combination is known beforehand, like the difference of two prices, form it and apply a [unit root test](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/stationarity.md). Usually it has to be estimated. Engle and Granger proposed to regress one series on the other and to test the residuals. Then the usual critical values are wrong. The regression has already searched for the combination that looks most stationary. In 20,000 simulated pairs of independent random walks with 200 values, the usual 5% limit of $-2.88$ calls the residuals stationary in 15% of the cases. The right limit is $-3.37$.
+
+Johansen's *trace test* examines the rank of $\Pi$ directly and treats all series alike. It also depends on choices, above all on the number of lags and on whether a constant or a trend is allowed inside the relation.
+
+### A real pair: interest and inflation
+
+![German long-term interest rate and inflation from 1972 to 1998: both wander between 0 and 11 percent, and the interest rate stays about four points above inflation](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/multivariate_time_series_germany.svg)
+
+The long-term interest rate $R_t$ and the inflation rate $P_t$ in Germany, in percent per year, are also part of statsmodels. Economists expect that lenders want compensation for inflation plus a more or less constant real return. An error correction model with three lagged changes and a seasonal pattern finds the stationary combination
 
 $$
-\Delta y_t
-=\Pi y_{t-1}
-+\sum_{j=1}^{p-1}\Gamma_j\Delta y_{t-j}
-+\varepsilon_t.
+R_t-1.00P_t-4.26 .
 $$
 
-When $\Pi=\alpha\beta^\top$:
+The coefficient of inflation has a standard error of 0.16. One more point of inflation goes with one more point of interest, and the real return is 4.3% on average. The reactions are $\hat\alpha=(-0.10,0.63)$. If interest is one point too high compared with inflation, the interest rate falls by 0.10 points in the next quarter, and inflation rises by 0.63. Most of the correction happens on the side of inflation. (Quarterly inflation is a jumpy series, and much of this is a return to its own path after a jump.)
 
-- $\beta^\top y_{t-1}$ contains the stationary long-run relations;
-- $\alpha$ contains the speed and direction of adjustment;
-- $\Gamma_j$ describes short-run lag dynamics.
+The evidence is not overwhelming. The trace statistic is 17.2 against a critical value of 15.5. The data are only 107 quarters, in which the pair crossed its usual distance a few dozen times. And the relation belongs to its period. Nothing in the method guarantees that a real return of 4.3% continues after 1998.
 
-With a lagged spread of 2, loading coefficients $-0.25$ and $0.40$ contribute $-0.5$ and $0.8$ to the two next-period changes. Those are contributions, not the full changes: short-run lag terms and new shocks also enter. Whether the combined movement reduces the disequilibrium depends on how the spread is defined. Interpret the loading vector together with the cointegrating vector rather than naming a coefficient a “speed of adjustment” in isolation.
+## Questions
 
-### Deterministic terms and transformations
+**1.** Two series follow $y_t=Ay_{t-1}+w_t$, where all entries of $A$ are smaller than 1: 0.5 on the diagonal and 0.6 elsewhere. Is the system stable?
 
-An intercept in the differenced equations, an intercept inside the cointegrating relation, and a deterministic trend imply different long-run behavior. Seasonal deterministic terms can also explain patterns that would otherwise appear as lag dependence. State where these terms enter before estimating cointegration rank or interpreting equilibrium. The algebraic label VECM does not determine those choices.
+<details>
+<summary>Answer</summary>
 
-Treating a deterministic trend as stochastic integration, or omitting a needed deterministic term, can change the model conclusion substantially.
+No. The equation for the eigenvalues is $\lambda^2-\lambda+(0.25-0.36)=0$ with the solutions 1.1 and $-0.1$. If both series start at 1, the next values are $0.5+0.6=1.1$ for both, then 1.21, and so on. Each series alone would calm down, but they keep pushing each other up.
 
-### System workflow
+</details>
 
-1. Align all series, units, and release dates.
-2. Plot levels and relevant transformations.
-3. Inspect breaks and missing observations.
-4. Assess integration and cointegration.
-5. Choose a small candidate lag range.
-6. Fit a levels VAR, differenced VAR, or VECM as justified.
-7. Check stability and residual cross-dependence.
-8. Use Granger tests and impulse responses only with assumptions stated.
-9. Backtest joint forecasts using temporal origins.
-10. Compare the system against separate univariate baselines.
+**2.** An analyst has 20 years of monthly data for 6 series and wants 12 lags, to cover the season. How many coefficients does each equation have, and how many the system? What would you advise?
 
-## Formula reference
+<details>
+<summary>Answer</summary>
 
-| Model / quantity | General formula | Notes / special case |
-|---|---|---|
-| Vector mean | $\mu_t=E[y_t]$ | $y_t$ is a $k\times1$ vector. |
-| Cross-covariance matrix | $\Gamma(h)=\mathrm{Cov}(y_t,y_{t-h})$ | Entries contain own- and cross-lag covariances. |
-| VAR($p$) | $y_t=c+A_1y_{t-1}+\cdots+A_py_{t-p}+\varepsilon_t$ | Each equation may use lagged values of every series. |
-| VAR lag polynomial | $A(B)=I-A_1B-\cdots-A_pB^p$ | VAR is $A(B)y_t=c+\varepsilon_t$. |
-| VAR stability | $\det A(z)\ne0$ for $\lvert z\rvert\le1$ | For VAR(1), all eigenvalues of $A_1$ must have modulus below 1. |
-| VAR(1) long-run mean | $\mu=(I-A_1)^{-1}c$ | Requires a stable VAR(1). |
-| VMA representation | $y_t=\mu+\sum_{h=0}^{\infty}\Psi_h\varepsilon_{t-h}$ | For VAR(1), $\Psi_h=A_1^h$. |
-| Impulse response | $\Psi_h$ | Column $j$ gives the response at horizon $h$ to a specified innovation/shock $j$. |
-| Granger restriction | $H_0:A_{1,yx}=\cdots=A_{p,yx}=0$ | Tests whether past $x$ adds predictive information for $y$. |
-| Cointegration | $\beta^\top y_t\sim I(0)$ while components of $y_t$ are $I(1)$ | $\beta$ contains long-run equilibrium relations. |
-| VECM | $\Delta y_t=\Pi y_{t-1}+\sum_{j=1}^{p-1}\Gamma_j\Delta y_{t-j}+\varepsilon_t$ | Reparameterization of a cointegrated VAR. |
-| Cointegration factorization | $\Pi=\alpha\beta^\top$ | $\beta$: long-run relations; $\alpha$: adjustment speeds. |
-| Forecast recursion | $\hat y_{t+h\mid t}=c+\sum_{j=1}^{p}A_j\hat y_{t+h-j\mid t}$ | Use observed values when the lag index is at or before $t$. |
+Each equation has $1+6\cdot12=73$ coefficients, and the system has 438. After losing 12 months at the start, 228 months remain, about three observations per coefficient of an equation. The fit will look splendid and the forecasts will be poor. Better treat the season with monthly dummies or seasonal differences, use one to three lags, and drop series that do not improve the forecasts. (Bayesian VARs, which pull most coefficients towards zero, are another way out.)
+
+</details>
+
+**3.** Wheat costs 110 in A and 101 in B. How large is the gap after three days without new shocks? Where will the prices settle?
+
+<details>
+<summary>Answer</summary>
+
+The gap is 9 and shrinks to $9\cdot0.7^3=3.09$. The prices meet at $(110+2\cdot101)/3=104$. So A falls by 6 and B rises by 3, in the ratio of the reactions 0.2 and 0.1.
+
+</details>
+
+**4.** A colleague tests whether ice cream sales Granger-cause drowning accidents with daily data, finds $p<0.001$, and replies to all objections: "But the ice cream comes *before* the accidents." What should be added to the system, and what do you expect?
+
+<details>
+<summary>Answer</summary>
+
+The temperature. A hot spell lasts for several days, so hot weather yesterday, with much ice cream, announces hot weather today, with many swimmers. The order in time is real, but it is the order of two consequences of the same cause. With yesterday's temperature in the equation, the ice cream should lose its effect. If it does not, look for other common causes, such as weekends and holidays, before you suspect the ice cream.
+
+</details>
+
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/time_series/multivariate.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/multivariate_time_series.ipynb).

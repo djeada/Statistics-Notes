@@ -25,9 +25,9 @@ $$
 
 ## Exponentially weighted moving average (EWMA)
 
-$$
+```math
 s_t = \alpha x_t + (1-\alpha)\,s_{t-1}, \qquad s_1 = x_1, \qquad 0<\alpha\le 1.
-$$
+```
 
 Unrolling the recursion shows the weights: $s_t = \sum_{j\ge 0}\alpha(1-\alpha)^j x_{t-j}$ (plus a weight on the starting
 value). Recent days count most, old days never drop out abruptly, and only one number has to be stored.

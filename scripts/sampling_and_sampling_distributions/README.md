@@ -1,5 +1,3 @@
-# Sampling & Sampling Distributions Scripts
+# Sampling and Sampling Distributions: Scripts
 
-Runnable examples for [`notes/sampling_and_sampling_distributions`](../../notes/sampling_and_sampling_distributions/README.md).
-
-Use `sampling_distributions.py` for the population-vs-sampling-distribution distinction, then the CLT examples and Student's t / chi-square / F reference distributions.
+Each script belongs to the note of the same name in [`notes/sampling_and_sampling_distributions/`](../../notes/sampling_and_sampling_distributions/README.md). It holds the data, prints the numbers that the note quotes, and draws its figures into [`assets/sampling_and_sampling_distributions/`](../../assets/sampling_and_sampling_distributions/).

@@ -1,462 +1,251 @@
 # Evaluation Metrics
 
-An evaluation metric turns predictions and observed outcomes into a numerical answer to a particular question. Accuracy measures correct decisions at a threshold; AUC measures ordering; log loss measures probabilistic predictions; absolute and squared errors assign different costs to numerical misses. No single score answers all of these questions. Choose the target and evaluation sample before comparing models, and keep fitting, tuning, and final assessment separate.
+Two apps predict when a pizza will arrive. On one evening with ten deliveries, app A was nearly right nine times, within 4 minutes, and missed the tenth by 24. App B was wrong by 6 or 7 minutes every single time. Which app is better?
 
-## Classification Metrics
+You cannot answer before you know what a wrong prediction costs. If the customer just looks at the clock a little too early, small misses are harmless. If he sits in a meeting and the pizza gets cold at the door, the one big miss is the only one that counts. A *metric* turns predictions and outcomes into one number, and by doing so it settles the question of cost, whether we notice it or not. This note goes through the common metrics, first for predicted numbers and then for predicted classes, and asks each time what they reward.
 
-In classification tasks, the goal is to assign input data into predefined categories or classes. Evaluating classification models requires metrics that capture the correctness and reliability of the predictions.
+One rule holds for all of them. Calculate the metric on data that the model has not seen. Why this matters so much is the subject of the [next note](https://github.com/djeada/Statistics-Notes/blob/main/notes/resampling_and_model_assessment/validation_and_model_selection.md).
 
-### Confusion Matrix
+## Two ways to add up errors
 
-A **confusion matrix** is a tabular representation of the performance of a classification model. It compares the actual target values with those predicted by the model, providing a breakdown of correct and incorrect predictions. The confusion matrix for a binary classification problem is typically structured as follows:
+The deliveries are those from the note on [descriptive statistics](https://github.com/djeada/Statistics-Notes/blob/main/notes/foundations/descriptive_statistics.md), and the predictions are made up too.
 
-|                      | **Predicted Positive** | **Predicted Negative** |
-|----------------------|------------------------|------------------------|
-| **Actual Positive**  | True Positive (TP)     | False Negative (FN)    |
-| **Actual Negative**  | False Positive (FP)    | True Negative (TN)     |
+| actual $y_i$ | 26 | 34 | 21 | 55 | 23 | 28 | 40 | 18 | 31 | 24 |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| app A predicts | 25 | 32 | 22 | 31 | 24 | 27 | 36 | 20 | 30 | 25 |
+| app B predicts | 20 | 40 | 27 | 48 | 17 | 34 | 34 | 24 | 37 | 18 |
 
-- A **true positive (TP)** occurs when the model correctly predicts a positive class.
-- A **true negative (TN)** happens when the model correctly predicts a negative class.
-- A **false positive (FP)** is an actually negative case predicted positive.
-- A **false negative (FN)** is an actually positive case predicted negative.
+![Bars of the absolute errors: app A has tiny errors except 24 minutes at the delivery of 55 minutes, app B has 6 or 7 minutes everywhere](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/resampling_and_model_assessment/metrics_errors.svg)
 
-These resemble Type I and Type II decisions when the negative state represents a null hypothesis, but classification counts are not themselves significance levels or test powers. The conditioning populations and decision procedures must be specified before transferring those inferential terms.
-
-### Key Metrics Derived from the Confusion Matrix
-
-#### Accuracy
-
-**Accuracy** measures the proportion of total correct predictions made by the model:
+The error of a prediction $\hat y_i$ is $y_i-\hat y_i$. The *mean absolute error* averages the sizes of the errors, the *mean squared error* averages their squares, and its root brings back the unit:
 
 $$
-\text{Accuracy} = \frac{\text{TP} + \text{TN}}{\text{TP} + \text{TN} + \text{FP} + \text{FN}}
+\mathrm{MAE}=\frac1n\sum|y_i-\hat y_i|,\qquad
+\mathrm{MSE}=\frac1n\sum(y_i-\hat y_i)^2,\qquad
+\mathrm{RMSE}=\sqrt{\mathrm{MSE}} .
 $$
 
-While accuracy is intuitive, it can be misleading in imbalanced datasets where one class significantly outnumbers the other.
+For app A the absolute errors add up to 38 and the squares to 606, of which the late pizza alone contributes 576. For app B the sums are 61 and 373.
 
-#### Precision
+| | MAE | RMSE |
+|---|--:|--:|
+| app A | 3.8 min | 7.8 min |
+| app B | 6.1 min | 6.1 min |
 
-**Precision** quantifies the correctness of positive predictions made by the model:
+The MAE prefers A, the RMSE prefers B. Both are calculated correctly. They disagree about the cost: for the MAE, one miss of 24 minutes is as bad as 24 misses of one minute, and for the RMSE it is as bad as 576 of them.
 
-$$
-\text{Precision} = \frac{\text{TP}}{\text{TP} + \text{FP}}
-$$
+So use the RMSE if large errors do more than proportional harm. Use the MAE if an error costs in proportion to its size, or if a few wild values in the data, wrong readings for example, should not decide the comparison. The MAE is the metric for data *with* outliers that you do not want to dominate. If the outliers are real and are the very cases you care about, it is the wrong one, because it lets a model ignore them.
 
-High precision means a small fraction of predicted positives are false positives. Its complement, $FP/(TP+FP)$, differs from the false-positive rate $FP/(FP+TN)$, which conditions on actually negative cases. Precision can change when prevalence changes even if sensitivity and specificity stay constant.
+The RMSE is never smaller than the MAE. The variance of the absolute errors is the mean of their squares minus the square of their mean, that is $\mathrm{MSE}-\mathrm{MAE}^2$, and a variance cannot be negative. The two are equal only if all errors have the same size, as they almost do for app B. A large gap, as for app A, tells you that a few errors are much larger than the rest. Report both, and look at the errors one by one if you can.
 
-#### Recall (Sensitivity or True Positive Rate)
+Sizes hide the direction. The *mean error*, with signs, is 2.8 minutes for A and 0.1 for B. App A announces the pizzas too early on average, again because of the late one.
 
-**Recall** measures the model's ability to identify all actual positive cases:
+## What a metric rewards
 
-$$
-\text{Recall} = \frac{\text{TP}}{\text{TP} + \text{FN}}
-$$
+A model that is chosen for a low MAE will learn different things from one chosen for a low MSE. Take the simplest model, which predicts the same number $c$ for every delivery. We [have seen](https://github.com/djeada/Statistics-Notes/blob/main/notes/foundations/descriptive_statistics.md) that the sum of squares is smallest at the mean and the sum of absolute distances at the median. With $c=30$, the mean, the RMSE is 10.4 and the MAE 8.0. With $c=27$, the median, the RMSE is 10.8 and the MAE 7.6. Each metric crowns its own favourite.
 
-High recall indicates a low rate of false negatives.
+The same holds within every group of similar cases. Squared error asks for the *mean* of what may happen, absolute error for the *median*. If you add up predictions, for example to plan the hours of the couriers, you need means. The medians add up to 270 minutes, the pizzas took 300. A model chosen by MAE would underestimate the work on every evening with a long tail of late deliveries. So decide which of the two you need, then fit and judge with the matching metric.
 
-#### Specificity (True Negative Rate)
+## Compared to what? The coefficient of determination
 
-**Specificity** assesses the model's ability to identify all actual negative cases:
-
-$$
-\text{Specificity} = \frac{\text{TN}}{\text{TN} + \text{FP}}
-$$
-
-High specificity indicates a low rate of false positives.
-
-If the positive prevalence is $\pi$, sensitivity is $s$, and false-positive rate is $f$, then precision is $\pi s/[\pi s+(1-\pi)f]$. For example, sensitivity 0.9 and false-positive rate 0.1 give precision 0.9 in a balanced population, but only about 0.083 when prevalence is 0.01. This calculation explains why class balance and the evaluation population must accompany a precision score.
-
-#### F1 Score
-
-The **F1 Score** is the harmonic mean of precision and recall, providing a balance between the two metrics:
+Is an RMSE of 6.1 minutes good? That depends on how much the times vary in the first place. $R^2$ compares the model with the laziest one, which always predicts the mean $\bar y$:
 
 $$
-\text{F1 Score} = 2 \times \frac{\text{Precision} \times \text{Recall}}{\text{Precision} + \text{Recall}}
+R^2=1-\frac{\mathrm{SSE}}{\mathrm{SST}}=1-\frac{\sum(y_i-\hat y_i)^2}{\sum(y_i-\bar y)^2} .
 $$
 
-The F1 Score ignores true negatives, so it is often preferred to accuracy when the positive class is rare. Equivalently, $\text{F1} = \frac{2\,\text{TP}}{2\,\text{TP} + \text{FP} + \text{FN}}$; in the example below this gives $140/190 \approx 0.737$.
+For the ten deliveries SST is 1072. App A reaches $1-606/1072=0.43$ and app B $1-373/1072=0.65$. A value of 1 means no errors, a value of 0 means no better than the mean.
 
-### Intuitive Explanation of Precision and Recall
+A linear regression with an intercept can always fall back on the mean, so on the data it was fitted to its $R^2$ lies between 0 and 1. On new data no such limit exists. Suppose that on a quiet evening the pizzas take 22, 25, 27, 24 and 22 minutes, and somebody still predicts 30 for all of them. The squared errors add up to $64+25+9+36+64=198$, the squared distances from the mean 24 only to 18, and $R^2=1-198/18=-10$. That looks like a catastrophe. The RMSE on this evening is 6.3 minutes, better than the 10.4 on the busy one. $R^2$ is low because there was so little variation to explain.
 
-Imagine you are a librarian tasked with retrieving science fiction books from a large library that contains various genres.
+So $R^2$ is a ratio and not a measure of the size of errors. Do not compare it between data sets with different spread, and do not read a high value as proof that the form of the model is right. A straight line through a clearly curved cloud can have $R^2=0.9$; a [look at the residuals](https://github.com/djeada/Statistics-Notes/blob/main/notes/regression/simple_linear_regression.md) shows the curve. If all outcomes are equal, SST is zero and $R^2$ is undefined.
 
-**Precision**: 
-
-- Of all the books you retrieved, how many are actually science fiction?
-- If you retrieved 50 books and 40 of them are science fiction, your precision is $\frac{40}{50} = 0.8$ or 80%.
-  
-**Recall**: 
-
-- Of all the science fiction books in the library, how many did you successfully retrieve?
-- If there are 100 science fiction books in total and you retrieved 40, your recall is $\frac{40}{100} = 0.4$ or 40%.
-
-High precision means that most of the books you picked are relevant (few false positives), while high recall means you found most of the relevant books (few false negatives).
-
-### Example Calculation
-
-Suppose we have a binary classification problem with the following confusion matrix:
-
-|                      | **Predicted Positive** | **Predicted Negative** | **Total** |
-|----------------------|------------------------|------------------------|-----------|
-| **Actual Positive**  | TP = 70                | FN = 30                | 100       |
-| **Actual Negative**  | FP = 20                | TN = 80                | 100       |
-| **Total**            | 90                     | 110                    | 200       |
-
-**Accuracy**:
+On the training data $R^2$ never falls when predictors are added, even useless ones. *Adjusted* $R^2$ compares variances instead of sums. With $k$ predictors it is
 
 $$
-\text{Accuracy} = \frac{70 + 80}{200} = \frac{150}{200} = 0.75 \text{ or } 75\%
+R_{adj}^2=1-\frac{\mathrm{SSE}/(n-k-1)}{\mathrm{SST}/(n-1)} ,
 $$
 
-**Precision**:
+and one more predictor raises it exactly if the square of its t statistic is larger than 1. That is a low hurdle: about a third of useless predictors clear it. It does not replace a test on new data. More about it in [multiple regression](https://github.com/djeada/Statistics-Notes/blob/main/notes/regression/multiple_regression.md). For metrics relative to a naive forecast, or in percent, see [forecast evaluation](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/forecast_evaluation.md).
+
+## Four kinds of outcomes
+
+Now the prediction is a class. A spam filter gives each mail a score between 0 and 1, and mails with a score of at least 0.5 go to the spam folder. Ten mails, five of them really spam, received these scores.
+
+![Scores of ten mails on a line with the threshold at 0.5: two spam mails, 0.15 and 0.40, lie below it, and one good mail, 0.70, above](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/resampling_and_model_assessment/metrics_threshold.svg)
+
+With a yes-or-no answer there are two ways to be right and two ways to be wrong. The class we search for is called *positive*, however unpleasant it is. The table of the four counts is the *confusion matrix*.
+
+| | marked as spam | delivered |
+|---|---|---|
+| really spam | 3 true positives (TP) | 2 false negatives (FN) |
+| really good | 1 false positive (FP) | 4 true negatives (TN) |
+
+*Accuracy* is the share of right answers, $(3+4)/10=0.7$. It treats both mistakes alike, and we will see that this can be absurd. The other metrics look at one row or one column.
 
 $$
-\text{Precision} = \frac{70}{70 + 20} = \frac{70}{90} \approx 0.778 \text{ or } 77.8\%
+\mathrm{recall}=\frac{TP}{TP+FN}=\frac35,\qquad
+\mathrm{specificity}=\frac{TN}{TN+FP}=\frac45,\qquad
+\mathrm{precision}=\frac{TP}{TP+FP}=\frac34
 $$
 
-**Recall**:
- 
-$$
-\text{Recall} = \frac{70}{70 + 30} = \frac{70}{100} = 0.7 \text{ or } 70\%
-$$
+*Recall*, also called sensitivity or true positive rate, looks at the first row: how much of the spam was caught? *Specificity* looks at the second row: how many of the good mails were left alone? Its complement, here $1/5$, is the *false positive rate*. *Precision* looks at the first column: if I open the spam folder, how much of it is really spam?
 
-**Specificity**:
+Recall and precision are easy to mix up, because both have the 3 on top. They are two [conditional probabilities](https://github.com/djeada/Statistics-Notes/blob/main/notes/probability/conditional_probability.md) in opposite directions, "marked, given spam" and "spam, given marked". Readers who know [hypothesis tests](https://github.com/djeada/Statistics-Notes/blob/main/notes/hypothesis_testing_and_confidence_intervals/type_i_and_type_ii_errors.md) will recognize the rows: with "good mail" as the null hypothesis, the false positive rate corresponds to the type I error rate and recall to the power.
+
+The $F_1$ score packs precision $P$ and recall $R$ into one number, their harmonic mean:
 
 $$
-\text{Specificity} = \frac{80}{80 + 20} = \frac{80}{100} = 0.8 \text{ or } 80\%
+F_1=\frac{2}{\frac1P+\frac1R}=\frac{2\thinspace TP}{2\thinspace TP+FP+FN}=\frac{6}{6+1+2}=0.67 .
 $$
 
-**F1 Score**:
+The harmonic mean lies near the smaller of the two, so neither can be bought with the other. True negatives do not appear in it, which is sensible when they are plentiful and uninteresting. But $F_1$ has decided for you that precision and recall are equally important. Often they are not.
+
+With more than two classes one calculates the metrics for each class and then has to average. If the recall is 0.9 for a class with 90 mails and 0.2 for one with 10, the *macro* average, over classes, is 0.55. Pooling all mails (*micro* average) gives $(81+2)/100=0.83$. The first number shows that a small class is served badly, the second hides it. State which one you use.
+
+## Where to put the threshold
+
+Nothing is sacred about 0.5. A low threshold catches more spam and more good mail with it.
+
+| threshold | TP | FP | recall | precision | cost |
+|---|--:|--:|--:|--:|--:|
+| 0.9 | 1 | 0 | 0.2 | 1 | 4 |
+| 0.8 | 2 | 0 | 0.4 | 1 | 3 |
+| 0.5 | 3 | 1 | 0.6 | 0.75 | 11 |
+| 0.2 | 4 | 3 | 0.8 | 0.57 | 28 |
+
+For the last column somebody had to say what the mistakes cost. A good mail lost in the spam folder is worse than a spam mail in the inbox, let us say nine times as bad. At the threshold 0.5 that makes $1\cdot9+2\cdot1=11$. With these costs 0.8 is the best of the four, although its accuracy is the same 0.7 as at 0.5, and its $F_1$ is lower.
+
+If the score is a true probability $p$ of being spam, the best threshold follows without trying. Marking the mail costs $9(1-p)$ on average, delivering it costs $1\cdot p$. Marking is better as soon as $9(1-p)$ is less than $p$, so for $p$ above 0.9. In general, with costs $c_{FP}$ and $c_{FN}$,
 
 $$
-\text{F1 Score} = 2 \times \frac{0.778 \times 0.7}{0.778 + 0.7} \approx 2 \times \frac{0.5446}{1.478} \approx 0.737 \text{ or } 73.7\%
+\text{mark if}\quad p>\frac{c_{FP}}{c_{FP}+c_{FN}} .
 $$
 
-### Receiver Operating Characteristic (ROC) Curve and AUC
+A threshold of 0.5 is the right one only when both mistakes are equally bad. In a test for a dangerous and curable disease the costs are turned round, and one acts at a small $p$.
 
-The **Receiver Operating Characteristic (ROC) curve** plots the True Positive Rate (Recall) against the False Positive Rate (1 - Specificity) at various threshold settings. It provides a comprehensive view of the model's performance across all classification thresholds.
+## All thresholds at once: ROC and precision-recall curves
 
-**True Positive Rate (TPR)**:
+To compare two filters before the threshold is fixed, move it from high to low and record what happens. The *ROC curve* plots recall against the false positive rate.
+
+![Left: ROC curve of the ten mails as a staircase over a grid of 25 cells, 20 of them below the curve. Right: precision at each recall, with a coloured area of 0.835](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/resampling_and_model_assessment/metrics_roc.svg)
+
+We start at the bottom left with a threshold so high that nothing is marked. Whenever the threshold passes a spam mail, the curve goes up by $1/5$; when it passes a good mail, it goes right by $1/5$. A perfect filter would first go all the way up. A filter that guesses would move along the diagonal.
+
+The area under the curve, *AUC*, has a neat meaning. Each good mail owns a column of the grid, and the height of the curve in this column is the share of spam that was passed before, that is, the spam with a higher score. So every cell below the curve is a pair of a spam mail and a good mail in the right order. Here 20 of the 25 pairs are in the right order, and $AUC=20/25=0.8$. In words: the AUC is the probability that a random spam mail scores higher than a random good one (a tie counts one half).
+
+The AUC judges the order and nothing else. It does not know which threshold you will use, and it counts regions of the curve in which nobody would ever operate the filter. If a false positive rate above 0.1 is out of the question, compare the curves to the left of 0.1.
+
+The *precision-recall curve* on the right asks the question of the person who has to work through the marked cases. Its area, calculated as the average of the precision at each found spam mail, is called *average precision*, here $(1+1+0.75+0.8+0.625)/5=0.835$. A filter that guesses has a precision equal to the share of spam, so the baseline is not 0.5 but that share. Some programs join the points by straight lines and get a slightly different area. Say which definition you use.
+
+## When the positives are rare
+
+Suppose a larger filter has a recall of 0.9 and a false positive rate of 0.1. In a mailbox where half of the mail is spam, the precision is 0.9. Now install the same filter where the share of spam $\pi$ is smaller. Of all mails, $0.9\pi$ are caught spam and $0.1(1-\pi)$ are good mails that were marked, so
 
 $$
-\text{TPR} = \text{Recall} = \frac{\text{TP}}{\text{TP} + \text{FN}}
+\mathrm{precision}=\frac{0.9\pi}{0.9\pi+0.1(1-\pi)} .
 $$
 
-**False Positive Rate (FPR)**:
+For $\pi=0.1$ this is 0.5. For $\pi=0.01$ it is $0.009/(0.009+0.099)=0.083$: eleven of twelve mails in the spam folder are good. The filter has not changed. There are just so many good mails that a tenth of them outnumbers all spam.
+
+![Left: one ROC curve, the same for every mailbox. Right: precision-recall curves for 50%, 10% and 1% spam, which fall from 0.9 to 0.5 to 0.08 at recall 0.9](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/resampling_and_model_assessment/metrics_prevalence.svg)
+
+Recall and the false positive rate each look at one true class only, so the ROC curve does not depend on the mixture. Its area here is 0.965 in all three mailboxes. That is an advantage if you want to describe the filter, and a trap if you want to know how useful it is in a certain place. Precision answers the second question, and a precision without the share of positives behind it is worthless. This is [Bayes' theorem](https://github.com/djeada/Statistics-Notes/blob/main/notes/probability/bayes_theorem.md) at work. The course lesson on [false alarms](https://github.com/djeada/Statistics-Notes/blob/main/course/29-false-alarms-and-detection-performance/theory.md) follows it through a monitoring system.
+
+And accuracy? With 1% spam our filter is right in 90% of the cases. A filter that delivers everything is right in 99%. For rare classes accuracy rewards doing nothing.
+
+## Is the probability true?
+
+If a filter says 0.8, then about 80% of such mails should be spam. This property is called *calibration*. The cost rule for the threshold depends on it, and the AUC cannot see it, since any increasing change of the scores keeps their order.
+
+A metric for probabilities has to make honesty the best policy. Suppose the true probability is $q$ and the filter says $p$. The *log loss* charges $-\log p$ if the mail is spam and $-\log(1-p)$ if not. On average that is
 
 $$
-\text{FPR} = \frac{\text{FP}}{\text{FP} + \text{TN}}
+L(p)=-q\log p-(1-q)\log(1-p),\qquad L'(p)=\frac{p-q}{p(1-p)} .
 $$
 
-The **Area Under the ROC Curve (AUC-ROC)** is a single scalar value summarizing the model's ability to discriminate between positive and negative classes. An AUC of:
+The slope is negative below $q$ and positive above, so the average loss is smallest for $p=q$. The *Brier score*, the mean of $(y-p)^2$ with $y$ equal to 1 or 0, has the same property, because squared error asks for the mean and the mean of $y$ is $q$. The absolute error does not. It asks for the median, which is 0 or 1, and so it rewards a filter that turns every 0.6 into a 1.
 
-- **1.0**: Perfect ranking on the evaluated cases; this does not imply calibrated probabilities or a suitable chosen threshold.
-- **0.5**: No discriminative ability (equivalent to random guessing).
-- **Less than 0.5**: Worse than random guessing (the scores may be inverted).
+For our ten mails the log loss is 0.55 and the Brier score 0.19. The first number means little by itself. Compare it with the 0.69 of a filter that always says 0.5. The log loss punishes certainty: whoever says 0.001 about a mail that turns out to be spam pays 6.9 for it, and whoever says 0 pays infinitely much. The Brier score never charges more than 1.
 
-#### Interpretation
+We simulated 20,000 mails with honest probabilities and then made them more extreme, by multiplying the log-odds $\log\frac p{1-p}$ by 3.
 
-- A higher AUC indicates better model performance.
-- An ROC curve displays threshold trade-offs, but it does not identify an optimal threshold without costs, prevalence, or an operational constraint. For a score, AUC can be interpreted as $P(S_+>S_-)+\tfrac12P(S_+=S_-)$, giving half credit to ties. It is a ranking property rather than a calibration measure.
+![Share of spam against the stated probability: the calibrated filter follows the diagonal, the overconfident one is too flat, with 16% spam where it says 2% and 83% where it says 98%](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/resampling_and_model_assessment/metrics_calibration.svg)
 
-### Precision-Recall Curve and AUC
+The AUC is the same for both. The log loss rises from 0.50 to 0.71, which is worse than always saying 0.5, although the order of the mails is still excellent. A flat curve like the orange one is typical of models that have learned their training data too well. It can often be repaired by a second small model that is fitted on fresh data and turns the stated probabilities into observed shares.
 
-In cases of imbalanced datasets, the **Precision-Recall (PR) curve** is more informative than the ROC curve. It plots Precision against Recall for different thresholds.
+## In Python
 
-- The **Area Under the PR Curve (AUC-PR)** provides a summary metric that is sensitive to class imbalance. A no-skill classifier has an AUC-PR equal to the positive-class prevalence (not 0.5).
-- A higher area under the PR curve indicates better performance in identifying the positive class.
+```python
+import numpy as np
+from sklearn import metrics
 
-The prevalence baseline is a population-level reference for an uninformative ranking, rather than an exact finite-sample identity for every numerical integration convention. Average precision summarizes precision at recall increments, while trapezoidal PR area interpolates linearly between plotted points. They can produce different values from the same scores, so report the definition. Precision is undefined with no predicted positives, recall with no actual positives, and some AUC calculations require both classes. Any convention that replaces such undefined values should be stated.
-
-### Probability Quality: Log Loss and Calibration
-
-For binary outcomes $y_i$ and predicted probabilities $p_i$, log loss is
-
-```math
--\frac1n\sum_i\{y_i\log p_i+(1-y_i)\log(1-p_i)\}.
+spam = np.array([1, 1, 1, 1, 1, 0, 0, 0, 0, 0])
+score = np.array([0.95, 0.85, 0.60, 0.40, 0.15, 0.70, 0.30, 0.25, 0.10, 0.05])
+marked = score >= 0.5
+print(metrics.confusion_matrix(spam, marked))
+print("precision", metrics.precision_score(spam, marked), " recall", metrics.recall_score(spam, marked))
+print("AUC", metrics.roc_auc_score(spam, score), " AP", round(metrics.average_precision_score(spam, score), 3))
+print("log loss", round(metrics.log_loss(spam, score), 3), " Brier", round(metrics.brier_score_loss(spam, score), 3))
 ```
 
-Lower values are better. A confidently wrong probability incurs a large loss; exact zero assigned to an observed event gives infinite loss. Numerical clipping prevents undefined floating-point operations but changes that boundary behavior and should use a documented convention. The Brier score, $n^{-1}\sum_i(y_i-p_i)^2$, is another probability loss.
+```text
+[[4 1]
+ [2 3]]
+precision 0.75  recall 0.6
+AUC 0.8  AP 0.835
+log loss 0.554  Brier 0.192
+```
 
-Calibration asks whether events predicted near probability $p$ occur about fraction $p$ of the time. A model can rank cases well while systematically overstating all probabilities. AUC cannot detect every such distortion because monotonic score transformations preserve ranking. Threshold metrics also discard the distinction between, for example, probabilities 0.51 and 0.99 once both are classified positive.
+Note that scikit-learn puts the negatives in the first row.
 
-## Regression Metrics
+Every metric calculated from a sample is an estimate. Our recall of 0.6 comes from five spam mails, and its exact 95% confidence interval runs from 0.15 to 0.95. For a rare class, count the positives before you believe the second decimal. Intervals for shares are explained under [confidence intervals](https://github.com/djeada/Statistics-Notes/blob/main/notes/hypothesis_testing_and_confidence_intervals/confidence_intervals.md), and the [bootstrap](https://github.com/djeada/Statistics-Notes/blob/main/notes/resampling_and_model_assessment/resampling.md) provides them for AUC and $F_1$.
 
-Evaluation metrics are crucial in assessing the performance of regression models, which predict a continuous outcome variable based on one or more predictor variables. These metrics quantify the discrepancy between the predicted values and the actual observed values, providing insights into the accuracy and reliability of the model.
+## Questions
 
-### Evaluating Regression Models
+**1.** On test data with 100 positives and 100 negatives a classifier gets TP = 70, FN = 30, FP = 20 and TN = 80. In use there will be 100 positives among 10,100 cases. What precision do you expect there?
 
-In regression analysis, the goal is to build a model that accurately predicts the dependent variable $y$ from one or more independent variables $x$. After fitting a regression model, it is essential to assess its performance using appropriate evaluation metrics. The most commonly used regression metrics include:
+<details>
+<summary>Answer</summary>
 
-- **Mean Absolute Error (MAE)**
-- **Mean Squared Error (MSE)**
-- **Root Mean Squared Error (RMSE)**
-- **Coefficient of Determination ($R^2$)**
+On the test data it is $70/90=0.78$. In use the 10,000 negatives produce $0.2\cdot10{,}000=2000$ false positives, so the precision is $70/2070=0.034$. Recall 0.7 and specificity 0.8 carry over, provided that the cases themselves are similar. Precision, accuracy and $F_1$ do not.
 
-These metrics provide different perspectives on the model's predictive capabilities and can be used to compare different models or to tune model parameters.
+</details>
 
-### Visualizing Regression Performance
+**2.** An app always predicts the same as app B plus 6 minutes. How do the mean error, the MSE and the correlation between prediction and truth change?
 
-Consider a dataset where we have generated data points from a sine wave with added noise. We fit a linear regression model to this data to predict $y$ based on $x$. The following plot illustrates the data and the fitted regression line:
+<details>
+<summary>Answer</summary>
 
-![Linear Regression on Sine Wave with Noise](https://github.com/djeada/Statistics-Notes/assets/37275728/aaf787b6-9b17-41cc-b1a6-54400b410e1b)
+Every error decreases by 6. The mean error goes from 0.1 to $-5.9$. The MSE is the variance of the errors plus the square of the mean error. The variance stays at $37.3-0.01=37.29$, so the MSE becomes $37.29+34.81=72.1$. The correlation does not change at all. It is blind to a constant shift and to a wrong scale, which makes it a poor metric for predictions.
 
-- **Blue Points**: Actual data points (sine wave with noise)
-- **Red Line**: Prediction from the linear regression model
-- **Gray Dotted Lines**: Errors (residuals) for each data point, connecting the actual value to the predicted value
+</details>
 
-This visualization helps to understand how well the linear model captures the underlying pattern in the data and highlights the discrepancies between the predictions and actual values.
+**3.** A filter has an AUC of 0.2 on a large test set. Is it useless?
 
-### Regression Evaluation Metrics
+<details>
+<summary>Answer</summary>
 
-#### Mean Absolute Error (MAE)
+No. It puts 80% of the pairs in the wrong order. Use one minus the score, and the AUC is 0.8. Most likely somebody has confused the two classes. A useless filter has an AUC near 0.5.
 
-**Definition**:
+</details>
 
-The **Mean Absolute Error (MAE)** measures the average magnitude of the errors in a set of predictions, without considering their direction. It is the average over the test sample of the absolute differences between predicted and actual observations.
+**4.** What does a constant prediction of the probability, equal to the share $\pi$ of positives, reach in Brier score, and why should every report mention this number?
 
-**Formula**:
+<details>
+<summary>Answer</summary>
 
-$$
-\text{MAE} = \frac{1}{n} \sum_{i=1}^{n} | y_i - \hat{y}_i |
-$$
+A share $\pi$ of the cases costs $(1-\pi)^2$ and the rest $\pi^2$, together $\pi(1-\pi)^2+(1-\pi)\pi^2=\pi(1-\pi)$. For $\pi=0.01$ this is 0.0099. A model with the Brier score 0.0095 looks excellent, but it is hardly better than knowing the share. As with $R^2$, one needs the baseline.
 
-Where:
+</details>
 
-- $n$ is the number of observations
-- $y_i$ is the actual value of the dependent variable for the $i$-th observation
-- $\hat{y}_i$ is the predicted value for the $i$-th observation
+**5.** Two sellers forecast demand. Unsold bread costs 1 euro a loaf, and a missing loaf costs 3 euros in lost profit. Should they judge forecasts by MAE or by RMSE?
 
-**Interpretation**:
+<details>
+<summary>Answer</summary>
 
-- MAE is in the same units as the dependent variable.
-- It provides a linear score, meaning all individual differences are weighted equally.
+By neither. Both treat a loaf too many like a loaf too few. Charge 3 for each missing loaf and 1 for each left over. By the argument that led to the median, moving the order up by one loaf pays as long as the probability of selling it is more than $1/4$. So the best order is the 75% quantile of the demand. This is called the *pinball* or quantile loss.
 
-**Properties**:
+</details>
 
-- MAE is robust to outliers compared to MSE because it does not square the errors.
-- It gives a straightforward measure of average error magnitude.
-
-Absolute loss targets a conditional median: moving a proposed value slightly upward decreases loss for observations above it and increases loss for observations below it, so a median balances the two sides. Squared loss instead targets a conditional mean. The choice of metric therefore changes the best possible prediction, rather than merely changing the display units of one universal notion of accuracy.
-
-#### Mean Squared Error (MSE)
-
-**Definition**:
-
-The **Mean Squared Error (MSE)** measures the average of the squares of the errors—that is, the average squared difference between the estimated values and the actual value.
-
-**Formula**:
-
-$$
-\text{MSE} = \frac{1}{n} \sum_{i=1}^{n} ( y_i - \hat{y}_i )^2
-$$
-
-**Interpretation**:
-
-- MSE penalizes larger errors more severely due to squaring the errors.
-- It is sensitive to outliers since larger errors have a disproportionate effect.
-
-**Properties**:
-
-- MSE is always non-negative; values closer to zero indicate a better fit.
-- It is in squared units of the dependent variable, which can make interpretation less intuitive.
-
-#### Root Mean Squared Error (RMSE)
-
-**Definition**:
-
-The **Root Mean Squared Error (RMSE)** is the square root of the MSE. It brings the error metric back to the same units as the dependent variable, making interpretation more intuitive.
-
-**Formula**:
-
-$$
-\text{RMSE} = \sqrt{\text{MSE}} = \sqrt{ \frac{1}{n} \sum_{i=1}^{n} ( y_i - \hat{y}_i )^2 }
-$$
-
-**Interpretation**:
-
-- RMSE is the root-mean-square of the prediction errors; it equals the standard deviation of the residuals when the mean residual is zero (up to the $n$ versus $n-p-1$ divisor).
-- It indicates how concentrated the observations are around the fitted values.
-
-**Properties**:
-
-- Like MSE, RMSE is sensitive to outliers due to the squaring of errors.
-- RMSE is in the same units as the dependent variable.
-
-#### Coefficient of Determination ($R^2$)
-
-**Definition**:
-
-The **Coefficient of Determination**, denoted as $R^2$, is a statistical measure that represents the proportion of the variance in the dependent variable that is predictable from the independent variables.
-
-**Formula**:
-
-$$
-R^2 = 1 - \frac{ \text{SS}_{\text{res}} }{ \text{SS}_{\text{tot}} }
-$$
-
-$$
-= 1 - \frac{ \sum_{i=1}^{n} ( y_i - \hat{y}_i )^2 }{ \sum_{i=1}^{n} ( y_i - \bar{y} )^2 }
-$$
-
-Where:
-
-- $\text{SS}_{\text{res}}$ is the residual sum of squares (sum of squared residuals)
-- $\text{SS}_{\text{tot}}$ is the total sum of squares (sum of squared deviations from the mean)
-- $\bar{y}$ is the mean of the observed data
-
-**Interpretation**:
-
-- For an ordinary least squares fit with an intercept, evaluated on the training data, $R^2$ lies between 0 and 1.
-- An $R^2$ of 1 indicates that the regression predictions perfectly fit the data.
-- An $R^2$ of 0 indicates that the model does not explain any of the variability of the response data around its mean.
-
-**Properties**:
-
-- $R^2$ can be negative, for example when computed on new data or for a model fitted without an intercept, if the predictions are worse than a horizontal line at the mean.
-- Higher $R^2$ values indicate a better fit to the data on which it is computed; training $R^2$ never decreases when predictors are added.
-
-**Note**:
-
-- $R^2$ alone does not indicate whether a regression model is adequate. It is possible to have a high $R^2$ value for a model that is inappropriate.
-- It does not indicate whether independent variables are a cause of the dependent variable.
-- $R^2$ does not account for the number of predictors in the model. **Adjusted $R^2$** is used when comparing models with different numbers of predictors.
-
-#### Adjusted $R^2$
-
-**Definition**:
-
-**Adjusted $R^2$** adjusts the $R^2$ value based on the number of predictors in the model relative to the number of data points. It penalizes the addition of unnecessary predictors to the model.
-
-**Formula**:
-
-$$
-\text{Adjusted } R^2 = 1 - \left( \frac{ (1 - R^2)(n - 1) }{ n - p - 1 } \right)
-$$
-
-Where:
-
-- $n$ is the number of observations
-- $p$ is the number of predictors (independent variables)
-
-**Interpretation**:
-
-- For nested OLS models on the same observations with an intercept, adding one coefficient increases adjusted $R^2$ exactly when its partial $F=t^2$ exceeds one. This is a model-comparison threshold, not proof that the predictor contains signal. More generally, the corresponding partial F for the added block must exceed one.
-- It can be negative and is not a substitute for out-of-sample validation.
-- It can be used for model selection, especially when comparing models with different numbers of predictors.
-
-### Comparing Regression Metrics
-
-#### Sensitivity to Outliers
-
-- The **MAE** is less sensitive to outliers than MSE and RMSE because it does not involve squaring the errors.
-- The **MSE/RMSE** are more sensitive to outliers as squaring the errors amplifies the impact of larger errors.
-
-#### Units and Interpretability
-
-- Both **MAE** and **RMSE** are expressed in the same units as the dependent variable, making their interpretation straightforward.
-- The **MSE**, however, is in squared units of the dependent variable, which can make interpretation more difficult.
-
-#### Usage in Model Evaluation
-
-- The **MAE** is a natural choice when all errors are considered equally important, and outliers are not a significant concern.
-- The **MSE/RMSE** are preferable when large errors are highly undesirable, as they penalize these more severely.
-- The **$R^2$** value provides insight into how well the model replicates the observed outcomes compared to the mean of the dependent variable.
-
-### Example Calculation
-
-Let's consider a small dataset:
-
-| $i$ | $x_i$ | $y_i$ | $\hat{y}_i$ |
-|---------|-----------|-----------|----------------|
-| 1       | 1.0       | 2.0       | 2.5            |
-| 2       | 2.0       | 4.0       | 3.8            |
-| 3       | 3.0       | 6.0       | 5.9            |
-| 4       | 4.0       | 8.0       | 8.2            |
-| 5       | 5.0       | 10.0      | 10.1           |
-
-Compute the residuals:
-
-$$
-\text{Residuals} = y_i - \hat{y}_i
-$$
-
-Compute **MAE**:
-
-$$
-\text{MAE} = \frac{1}{5} \left( |2.0 - 2.5| + |4.0 - 3.8| + |6.0 - 5.9| + |8.0 - 8.2| + |10.0 - 10.1| \right) = \frac{1}{5} (0.5 + 0.2 + 0.1 + 0.2 + 0.1) = 0.22
-$$
-
-Compute **MSE**:
-
-$$
-\text{MSE} = \frac{1}{5} \left( (2.0 - 2.5)^2 + (4.0 - 3.8)^2 + (6.0 - 5.9)^2 + (8.0 - 8.2)^2 + (10.0 - 10.1)^2 \right) = \frac{1}{5} (0.25 + 0.04 + 0.01 + 0.04 + 0.01) = 0.07
-$$
-
-Compute **RMSE**:
-
-$$
-\text{RMSE} = \sqrt{ \text{MSE} } = \sqrt{0.07} \approx 0.265
-$$
-
-Compute $R^2$:
-
-First, compute the total sum of squares:
-
-$$
-\bar{y} = \frac{1}{5} (2.0 + 4.0 + 6.0 + 8.0 + 10.0) = 6.0
-$$
-
-$$
-\text{SS}_{\text{tot}} = \sum_{i=1}^{5} ( y_i - \bar{y} )^2 = (2.0 - 6.0)^2 + (4.0 - 6.0)^2 + (6.0 - 6.0)^2 + (8.0 - 6.0)^2 + (10.0 - 6.0)^2 = 16 + 4 + 0 + 4 + 16 = 40
-$$
-
-Compute the residual sum of squares:
-
-$$
-\text{SS}_{\text{res}} = \sum_{i=1}^{5} ( y_i - \hat{y}_i )^2 = 0.25 + 0.04 + 0.01 + 0.04 + 0.01 = 0.35
-$$
-
-Compute $R^2$:
-
-$$
-R^2 = 1 - \frac{ \text{SS}_{\text{res}} }{ \text{SS}_{\text{tot}} } = 1 - \frac{0.35}{40} = 1 - 0.00875 = 0.99125
-$$
-
-**Interpretation**:
-
-- The predictions account for approximately 99.1% of the variation of $y$ around its mean.
-- The high $R^2$ value indicates a strong fit to the data.
-
-### Negative $R^2$ Values
-
-Although in-sample $R^2$ for OLS with an intercept lies between 0 and 1, $R^2$ can be negative when the predictions are worse than simply predicting the mean of the observed data (for instance on held-out data). This can happen if the residual sum of squares is greater than the total sum of squares.
-
-**Example**:
-
-Suppose we have a model that makes poor predictions resulting in a high residual sum of squares:
-
-- $\text{SS}_{\text{res}} = 50$
-- $\text{SS}_{\text{tot}} = 40$
-
-Compute $R^2$:
-
-$$
-R^2 = 1 - \frac{50}{40} = 1 - 1.25 = -0.25
-$$
-
-**Interpretation**:
-
-- A negative $R^2$ indicates that the model performs worse than a horizontal line at $\bar{y}$.
-- It suggests that the model fails to capture the underlying patterns in the data.
-
-### Practical Considerations
-
-- For **model selection**, it is important to use multiple metrics to evaluate and compare models, as no single metric provides a complete assessment.
-- Be mindful of **outliers**, as they can disproportionately affect metrics like MSE and RMSE, potentially skewing the evaluation.
-- A very high **$R^2$** does not necessarily indicate that the model generalizes well to new data, so always check for **overfitting** by validating the model on unseen data.
-- Perform **residual analysis** by examining residual plots to ensure assumptions of linearity, homoscedasticity (constant variance), and normality of errors are met.
-- Use **adjusted $R^2$** when comparing models with different numbers of predictors, as it accounts for model complexity.
-
-
-When reporting multiclass classification metrics, specify how classes are aggregated. Macro averaging weights classes equally, micro averaging pools the underlying decisions, and support-weighted averaging weights classes by observed frequency. These answer different questions and can conceal different failures. For regression, $R^2$ is undefined when the evaluated outcomes have zero total variation; some software supplies a finite convenience value, which should not be mistaken for the literal ratio in the formula.
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/resampling_and_model_assessment/metrics.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/resampling_and_model_assessment/metrics.ipynb).

@@ -1,40 +1,27 @@
-# Time-Series Exercises
+# Time Series: Exercises
 
-These practice sets use the worked examples in [notes/time_series/](../../notes/time_series/). Keep the time order visible in every calculation: when a question asks for a forecast, state what was known at the forecast origin.
+In the other units every note has its own sheet of problems. Here most sheets belong to several notes, because many questions about time series need two or three of them together. Read the notes in the third column first, then try the sheet with paper and pencil.
 
-Run the numerical demonstrations that support the notes with:
+| | Sheet | Problems | Notes |
+|--:|---|--:|---|
+| 1 | [Foundations](https://github.com/djeada/Statistics-Notes/blob/main/exercises/time_series/foundations.md) | 10 | [Sequences and Series](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/series.md), [Difference Equations](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/difference_equations.md), [Time Series Analysis](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/time_series.md), [Statistical Moments and Time Series](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/statistical_moments_and_time_series.md), [Stochastic Processes and White Noise](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/stochastic_processes_and_white_noise.md), [Random Walk](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/random_walk.md) |
+| 2 | [Dependence and Identification](https://github.com/djeada/Statistics-Notes/blob/main/exercises/time_series/dependence_and_identification.md) | 11 | [Stationarity](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/stationarity.md), [Autocovariance Function](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autocovariance_function.md), [Autocorrelation Function](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autocorrelation_function.md), [Autoregressive Models](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autoregressive_models.md), [Moving Average Models](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/moving_average_models.md), [Invertibility](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/invertibility.md), [Yule-Walker Equations](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/yule_walker_equations.md) |
+| 3 | [ARIMA and Seasonality](https://github.com/djeada/Statistics-Notes/blob/main/exercises/time_series/arima_and_seasonality.md) | 9 | [Backward Shift Operator](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/backward_shift_operator.md), [Seasonality and Trends](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/seasonality_and_trends.md), [ARIMA and Seasonal ARIMA Models](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/arima_models.md) |
+| 4 | [Modeling and Diagnostics](https://github.com/djeada/Statistics-Notes/blob/main/exercises/time_series/modeling_and_diagnostics.md) | 9 | [Time Series Modeling](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/time_series_modeling.md), [Randomness and Trend Tests](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/randomness_tests.md) |
+| 5 | [Forecasting and Evaluation](https://github.com/djeada/Statistics-Notes/blob/main/exercises/time_series/forecasting_and_evaluation.md) | 8 | [Forecasting with Time Series](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/forecasting.md), [Forecast Evaluation and Backtesting](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/forecast_evaluation.md) |
+| 6 | [Dynamic Regression](https://github.com/djeada/Statistics-Notes/blob/main/exercises/time_series/dynamic_regression.md) | 8 | [Regression with ARMA Errors](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/regression_with_arma_errors.md), [Dynamic Regression](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/dynamic_regression.md) |
+| 7 | [Multivariate Time Series](https://github.com/djeada/Statistics-Notes/blob/main/exercises/time_series/multivariate.md) | 8 | [Multivariate Time Series](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/multivariate_time_series.md) |
+| 8 | [State-Space Models](https://github.com/djeada/Statistics-Notes/blob/main/exercises/time_series/state_space.md) | 8 | [State-Space Models and the Kalman Filter](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/state_space_models.md) |
+| 9 | [Frequency and Volatility](https://github.com/djeada/Statistics-Notes/blob/main/exercises/time_series/frequency_and_volatility.md) | 9 | [Frequency-Domain Analysis](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/frequency_domain_analysis.md), [Financial Time Series Models](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/financial_time_series_models.md) |
 
-    python scripts/time_series/time_series_student_visualizations.py
+Sheets 1 to 5 build on each other, so keep their order. After them you can take sheets 6 to 9 in any order you like.
 
-The script writes figures to [assets/time_series/student/](../../assets/time_series/student/) and prints checkpoints that can be used to verify hand calculations.
+The solution is hidden below each problem. Within a sheet the first problems are the easiest. Some ask for a calculation, some for the mistake in an argument, and some go a step further than the notes. Whenever a problem asks for a forecast, first write down what was known on the day when the forecast was made. Many mistakes with time series are found that way.
 
-## Sequence
+As in the notes, $w_t$ is white noise with the variance $\sigma_w^2$, $B$ shifts a series back by one step, and the coefficients of a moving average have plus signs, $x_t=w_t+\theta w_{t-1}$. The data in the problems are made up unless a source is named.
 
-1. [Foundations](foundations.md) — sequences, recursions, moments, stochastic processes, and random walks.
-2. [Dependence and identification](dependence_and_identification.md) — autocovariance, ACF/PACF, AR/MA models, stationarity, and invertibility.
-3. [ARIMA and seasonality](arima_and_seasonality.md) — backshift notation, differencing, decomposition, and seasonal models.
-4. [Modeling and diagnostics](modeling_and_diagnostics.md) — estimation, information criteria, residual checks, and randomness.
-5. [Forecasting and evaluation](forecasting_and_evaluation.md) — baselines, intervals, rolling origins, and leakage.
-6. [Dynamic regression](dynamic_regression.md) — lagged predictors, dynamic errors, and future information.
-7. [Multivariate models](multivariate.md) — VAR, Granger predictability, cointegration, and VECM.
-8. [State space](state_space.md) — filtering, smoothing, missing values, and Kalman updates.
-9. [Frequency and volatility](frequency_and_volatility.md) — spectra, aliasing, returns, and conditional variance.
+A [test file](https://github.com/djeada/Statistics-Notes/blob/main/tests/test_exercises_time_series.py) calculates the numbers of the solutions again, some of them a second time by simulation. From the main folder of the repository it runs with
 
-The first five sets build the univariate foundation. The final four apply the same ideas to external predictors, systems of series, latent states, and changing variance.
-
-## How to use the figures
-
-Each topic has a companion program in [scripts/time_series/README.md](../../scripts/time_series/README.md). Run the relevant program before answering the applied questions, then change one parameter and describe which part of the figure changes.
-
-| Practice set | Companion program |
-|---|---|
-| Foundations | [foundations_visualizations.py](../../scripts/time_series/foundations_visualizations.py) |
-| Dependence and identification | [dependence_visualizations.py](../../scripts/time_series/dependence_visualizations.py) |
-| ARIMA and seasonality | [arima_seasonality_visualizations.py](../../scripts/time_series/arima_seasonality_visualizations.py) |
-| Modeling and diagnostics | [diagnostics_visualizations.py](../../scripts/time_series/diagnostics_visualizations.py) |
-| Forecasting and evaluation | [forecasting_evaluation_visualizations.py](../../scripts/time_series/forecasting_evaluation_visualizations.py) |
-| Dynamic and multivariate models | [dynamic_multivariate_visualizations.py](../../scripts/time_series/dynamic_multivariate_visualizations.py) |
-| State space | [state_space_frequency_visualizations.py](../../scripts/time_series/state_space_frequency_visualizations.py) |
-| Frequency and volatility | [state_space_frequency_visualizations.py](../../scripts/time_series/state_space_frequency_visualizations.py), [financial_time_series_visualizations.py](../../scripts/time_series/financial_time_series_visualizations.py) |
-
-For a complete submission, include the equation used to generate a simulation, the numerical calculation, the figure, and an interpretation that states the assumptions and information available at the forecast origin.
+```bash
+python -m unittest discover -s tests -p test_exercises_time_series.py
+```

@@ -1,153 +1,215 @@
-# Moments, Moment-Generating Functions, and Their Connections
+# Statistical Moments
 
-A statistical moment is a probability-weighted average of a power of a value or deviation. The chosen reference point matters. Squared distance from zero gives a raw second moment; squared distance from the mean gives variance. Higher powers put progressively more weight on observations far from that reference point.
+Here are three games.
 
-The word also appears in mechanics, where mass rather than probability supplies the weight. The analogy helps explain the geometry of spread, but the direction of measurement must be kept straight: variance along a direction and rotational inertia about that direction use different distances.
+1. *The coin.* You win or lose 30 euros, each with probability $\frac12$.
+2. *The ticket.* Nine times out of ten you lose 10 euros. Once in ten times you win 90.
+3. *The insurer.* Nine times out of ten you earn 10 euros. Once in ten times you pay 90.
 
-## Raw, central, and standardized moments
+All three are fair, with the mean 0. All three have the same standard deviation, 30 euros. Yet hardly anybody would call them the same game. Many people like the second one, and nobody should play the third without money in reserve.
 
-For a real-valued random variable with mean $\mu=E[X]$, the $n$-th **raw moment** is $\mu'_n=E[X^n]$. The corresponding **central moment** is
+The mean and the variance are averages of the first and the second power of the result. They cannot tell the three games apart, but higher powers can. The averages of powers are called *moments*. This note shows what the third and the fourth one see, why they are so hard to estimate from data, and how one function can hold them all.
 
-$$
-\mu_n=E[(X-\mu)^n].
-$$
+## Averages of powers
 
-For these to be ordinary finite moments, the relevant absolute power must be integrable. A distribution can have a finite mean but an infinite variance, so existence should not be assumed from the notation alone.
-
-The first central moment is zero because $E[X-\mu]=0$. The second is the variance, $\sigma^2=E[(X-\mu)^2]$, whose square root is the standard deviation. Expanding the square gives the useful identity
+The *moment of order* $k$ of a random variable $X$ is $E[X^k]$. The first is the mean $\mu$. From the second on, one usually measures from the mean. These are the *central moments*
 
 $$
-\mathrm{Var}(X)=E[X^2]-(E[X])^2.
+\mu_k=E\bigl[(X-\mu)^k\bigr] .
 $$
 
-For example, if $X$ takes 0 and 2 with equal probability, $E[X]=1$ and $E[X^2]=2$, while the variance is 1. The second raw moment and variance are different because they measure squared distance from different reference points.
+The first central moment is always 0, and the second is the variance $\sigma^2$. For the coin it is $30^2=900$, and for the ticket $0.9\cdot(-10)^2+0.1\cdot90^2=90+810=900$.
 
-Centering removes location but does not remove units or scale. With $0<\sigma^2<\infty$, standardized higher moments include
-
-$$
-\text{skewness}=\frac{\mu_3}{\sigma^3},\qquad
-\text{kurtosis}=\frac{\mu_4}{\sigma^4}.
-$$
-
-The third power retains a sign and summarizes asymmetry. The fourth power emphasizes large deviations in either direction. Normal kurtosis is 3; **excess kurtosis** subtracts 3. A high kurtosis is not simply a statement about a tall central peak, and zero skewness alone does not prove symmetry or normality.
-
-## The moment-generating function
-
-The moment-generating function is
+Now the third power, for the ticket and for the insurer:
 
 $$
-M_X(t)=E[e^{tX}]
+0.9\cdot(-10)^3+0.1\cdot90^3=-900+72{,}900=72{,}000,\qquad0.9\cdot10^3+0.1\cdot(-90)^3=-72{,}000 .
 $$
 
-where that expectation is finite. The familiar moment-generation and uniqueness results require finiteness in an open interval containing zero. Merely observing $M_X(0)=1$ does not establish that condition, since $e^{0X}=1$ for every random variable.
+The coin gives 0. An odd power keeps the sign, and a high power favours the values far out. So the third moment asks on which side the far values lie.
 
-Expanding the exponential and, under that condition, exchanging expectation with its series gives
-
-$$
-M_X(t)=1+\mu'_1t+\frac{\mu'_2}{2!}t^2+\cdots.
-$$
-
-Differentiation isolates a coefficient: after taking $n$ derivatives and setting $t=0$, terms with higher powers vanish and the factorial cancels. Thus
+The number 72,000 has the unit "cubic euros", and in cents it would be a million times as large. Dividing by $\sigma^3$ removes unit and scale. The *skewness* and the *kurtosis* are
 
 $$
-\mu'_n=M_X^{(n)}(0)=\frac{d^nM_X(t)}{dt^n}\Bigg|_{t=0}.
+\gamma=\frac{\mu_3}{\sigma^3},\qquad\kappa=\frac{\mu_4}{\sigma^4} .
 $$
 
-In particular,
+For the ticket $\gamma=72{,}000/27{,}000=2.67$, for the insurer $-2.67$. In other words, they are the averages of $Z^3$ and $Z^4$, where $Z=(X-\mu)/\sigma$ counts standard deviations.
+
+![Four bar charts of games with mean 0 and standard deviation 30: coin, ticket, insurer and a quiet game with 0 in 89% of all cases and otherwise plus or minus 90. Their skewness is 0, 2.67, −2.67 and 0, their kurtosis 1, 8.11, 8.11 and 9](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/random_variables_and_distributions/statistical_moments_games.svg)
+
+The fourth game shows what the skewness misses. In the *quiet game* nothing happens in 16 of 18 cases, and in the other two you win or lose 90 euros. Mean, standard deviation and skewness are those of the coin, 0, 30 and 0. The kurtosis tells them apart. For the coin $Z$ is always $1$ or $-1$, so $\kappa=1$. In the quiet game $Z=\pm3$ with probability $\frac19$, so $\kappa=3^4/9=9$.
+
+## Moving the reference point
+
+A ticket costs 10 euros, and the prize is 100 euros. It is easier to calculate with the prize alone, which is 100 with probability 0.1 and otherwise 0. Its moments around zero, the *raw* moments, are 10, 1,000 and 100,000. To get the central ones, multiply out. For the second,
 
 $$
-E[X]=M_X^{(1)}(0),
+\mu_2=E[X^2]-2\mu E[X]+\mu^2=E[X^2]-\mu^2=1{,}000-100=900,
 $$
 
-$$
-\mathrm{Var}(X)=M_X^{(2)}(0)-\bigl(M_X^{(1)}(0)\bigr)^2.
-$$
-
-For an exponential variable with rate 1, $M_X(t)=1/(1-t)$ for $t<1$. Its first two derivatives at zero are 1 and 2, yielding mean 1 and variance $2-1^2=1$. Differentiating can therefore replace repeated direct integrations.
-
-An MGF finite near zero uniquely determines the distribution. Conversely, having all positive integer power moments does not guarantee such an MGF: the log-normal family has finite power moments but $E[e^{tX}]=\infty$ for $t>0$.
-
-## Estimating an MGF by simulation
-
-For independent draws $X_1,\ldots,X_N$, estimate an existing MGF by
+and in the same way
 
 $$
-\widehat M_X(t)=\frac1N\sum_{i=1}^N e^{tX_i}.
+\mu_3=E[X^3]-3\mu E[X^2]+2\mu^3=100{,}000-30{,}000+2{,}000=72{,}000 .
 $$
 
-![Exact exponential MGF and estimates from simulated draws](https://github.com/user-attachments/assets/feda891e-146f-4372-84f3-a54469641239)
+These are the values from before. The price of the ticket has moved the distribution, and central moments do not notice that.
 
-The solid curve is $M_X(t)=\lambda/(\lambda-t)$ for an exponential rate $\lambda=1$. The plotted estimates use $N=10{,}000$ simulated draws. At $t=0$, every term is 1, so the estimate is exactly 1; nearby derivatives relate to the raw moments.
-
-For each $t<1$, the estimate has finite expectation equal to $M_X(t)$. Its variance requires the stronger condition that $E[e^{2tX}]$ be finite:
+The word *moment* comes from mechanics. If the probabilities were weights on a ruler, the mean would be the point where the ruler balances, and the second moment would measure how hard it is to make the ruler spin. Around a point $a$ other than the mean, the second moment is larger. Write $X-a=(X-\mu)+(\mu-a)$ and square. The mixed term has the average zero, and
 
 $$
-\mathrm{Var}(e^{tX})=M_X(2t)-M_X(t)^2,
-\qquad t<\tfrac12.
+E\bigl[(X-a)^2\bigr]=\sigma^2+(\mu-a)^2 .
 $$
 
-For $1/2\le t<1$, the MGF itself is finite but this estimator has infinite variance. A law-of-large-numbers argument still applies to its finite mean, but ordinary finite-variance standard errors do not. Rare large draws can dominate estimates near the boundary. At $t\ge1$, the expectation itself diverges, even though a finite simulated average always produces some finite number.
+A body behaves in the same way. Of all parallel axes, it turns most easily about the one through its centre of mass. The comparison has a limit in two dimensions. The variance *along* a direction counts distances in this direction, while the inertia *about* an axis counts distances at right angles to it. A long thin cloud of points has a large variance along its length and is easy to spin about its long axis. The directions themselves are the same for both. They belong to the [covariance matrix](https://github.com/djeada/Statistics-Notes/blob/main/notes/joint_distributions_and_covariance/covariance.md).
 
-## Mechanical moments and the choice of reference
+## What the kurtosis measures
 
-The physical moment of inertia about an axis weights **squared perpendicular distance from that axis** by mass:
+The normal distribution has $\kappa=3$, as we shall see below. Many programs therefore report the *excess kurtosis* $\kappa-3$. Both are often just called "kurtosis", so look it up before you compare.
 
-$$
-I=\int r^2\,dm=\int r^2\rho(\mathbf r)\,dV.
-$$
+![Left: uniform, normal and Laplace densities with the same variance. Right: the same densities multiplied by z to the fourth power. Nearly nothing comes from the middle, and the areas are 1.8, 3 and 6](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/random_variables_and_distributions/statistical_moments_kurtosis.svg)
 
-Here $\rho$ is mass density and $r$ is the perpendicular distance; for point masses the expression is $I=\sum_i m_i r_i^2$. Dividing by total mass converts the weights to fractions summing to 1, analogous to probability weights.
+The right panel shows how the fourth moment of three distributions is made up. The middle contributes practically nothing, because the fourth power of a number below 1 is tiny. For the normal distribution, 55% of the fourth moment comes from the 4.55% of values beyond two standard deviations.
 
-On a number line, the weighted squared deviation from a reference $a$ satisfies
+So the kurtosis is about the tails: how often do values occur that are far out, measured in standard deviations? Older books describe it as the "peakedness" of a curve. This is misleading. Take a number that is uniform between $-1$ and $1$ in 99% of all cases, and $10$ or $-10$ otherwise. The top of this distribution is as flat as a table, and its kurtosis is 57.
 
-$$
-E[(X-a)^2]=\mathrm{Var}(X)+(\mu-a)^2.
-$$
+## What the variance guarantees
 
-The cross-term vanishes because $E[X-\mu]=0$. The mean therefore minimizes expected squared distance, just as centering at the center of mass minimizes the corresponding reference-point contribution. Physical inertia has units of mass times squared distance; normalized statistical second moments have squared data units.
-
-## Radial spread in two dimensions
-
-![A two-dimensional point cloud with its mean and radial spread circles](https://github.com/user-attachments/assets/43ebb827-73a6-42af-bb6f-070143c5db6f)
-
-The illustration uses 200 synthetic bivariate-normal observations centered near $(2,-1)$, with approximately unit variance in each coordinate. The cross marks the sample mean $\hat\mu$. The dashed circles have radii $\sigma_r$ and $2\sigma_r$, using the root-mean-square radial distance
+How far out can the values be, if we know nothing but $\sigma$? Take the average of $(X-\mu)^2$ and leave out all values that are less than $k\sigma$ from the mean. What is left cannot be larger than $\sigma^2$, and each value that is left contributes at least $k^2\sigma^2$. So $\sigma^2\geq k^2\sigma^2\cdot P(|X-\mu|\geq k\sigma)$, or
 
 $$
-\sigma_r=\sqrt{\frac1n\sum_{i=1}^n\|X_i-\hat\mu\|^2}.
+P(|X-\mu|\geq k\sigma)\leq\frac1{k^2} .
 $$
 
-This quantity combines squared deviations in both coordinates. In the isotropic unit-variance population, the squared radius has expectation $1+1=2$, giving a population RMS radius $\sqrt2$. The expected squared radius is the trace of the covariance matrix, not one coordinate's variance.
+This is *Chebyshev's inequality*. At most $\frac19$ of any distribution lies three or more standard deviations from the mean. For the normal distribution the true value is 0.0027, so the bound seems wasteful. But in the quiet game the probability is exactly $\frac19$. Without further knowledge nothing better can be said. The same argument with the fourth power gives the bound $\kappa/k^4$. For the normal distribution and $k=3$ this is $3/81=0.037$.
 
-For that particular bivariate normal model, a circle of radius $\sqrt2$ contains probability $1-e^{-1}\approx63.2\%$. It does not inherit the one-dimensional 68% rule. The sample mean and sample radial estimate make the displayed fraction vary further. Squared radial spread is a second moment around the center, while an inertia about an axis uses only the perpendicular part of that spread.
+## Moments of data
 
-## PCA and principal axes: the precise connection
-
-For a vector of variables, the covariance matrix has entries
+For a sample, replace the probabilities by $\frac1n$. The ten pizza deliveries from the note on [descriptive statistics](https://github.com/djeada/Statistics-Notes/blob/main/notes/foundations/descriptive_statistics.md) took 26, 34, 21, 55, 23, 28, 40, 18, 31 and 24 minutes. With the mean 30, the averages of the second, third and fourth powers of the deviations are 107.2, 1360.2 and 43,214.8. So
 
 $$
-\Sigma_{jk}=E[(X_j-\mu_j)(X_k-\mu_k)].
+g_1=\frac{1360.2}{107.2^{3/2}}=1.23,\qquad\frac{43{,}214.8}{107.2^2}=3.76,
 $$
 
-The variance of the projection along a unit vector $u$ is $u^\top\Sigma u$. PCA chooses eigenvectors of $\Sigma$ to find orthogonal directions of maximal successive projected variance. Rotating into those coordinates diagonalizes the covariance; it removes cross-covariance, not necessarily every form of dependence.
+and the excess kurtosis is $g_2=0.76$. The delivery of 55 minutes alone supplies $25^4=390{,}625$ of the 432,148 in the sum of the fourth powers, or 90%.
 
-![Principal-component directions and the variances of a correlated point cloud](https://github.com/user-attachments/assets/e370fc52-664e-4e3e-9c7d-d2bfb7d78f66)
+```python
+import numpy as np
+from scipy import stats
 
-The illustration uses 300 correlated two-dimensional normal observations. The arrows originate at the sample mean and point along the covariance eigenvectors. The labeled covariance eigenvalues are approximately $\lambda_1=3.36$ and $\lambda_2=0.28$. The first direction captures most of the projected variance; the other captures much less.
+x = np.array([26, 34, 21, 55, 23, 28, 40, 18, 31, 24])
+print("divided by n:", stats.skew(x).round(2), stats.kurtosis(x).round(2))
+print("corrected:   ", stats.skew(x, bias=False).round(2), stats.kurtosis(x, bias=False).round(2))
+```
 
-For a centered physical mass distribution with covariance $\Sigma$ after normalizing mass, the inertia tensor is instead
+```text
+divided by n: 1.23 0.76
+corrected:    1.45 2.31
+```
+
+The second line is what pandas and spreadsheets show. The correction multiplies $g_1$ by $\sqrt{n(n-1)}/(n-2)$ and replaces $g_2$ by $\frac{n-1}{(n-2)(n-3)}\bigl((n+1)g_2+6\bigr)$. With it the average kurtosis of many samples is right if the population is normal. For ten values the two versions of the kurtosis differ by a factor of three, which already says how much either is worth.
+
+There is a deeper problem. Consider the most lopsided sample of ten numbers that one can imagine: nine equal values and one far away. That is the ticket, nine times $-10$ and once $90$, and its skewness is 2.67. No sample of ten can have a larger one, whatever the population. In general the limit is $(n-2)/\sqrt{n-1}$.
+
+![Sample skewness against sample size. For a normal population the values scatter symmetrically around 0. For a log-normal population with skewness 6.18 the median rises from 1.2 at n=10 to only 5.3 at n=10,000, and small samples are bounded by a curve that starts at 2.67](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/random_variables_and_distributions/statistical_moments_samples.svg)
+
+The figure shows 1,000 simulated samples for each size, the line for the median and the band for the middle 90%. On the right the population is [log-normal](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/continuous/log_normal_distribution.md), $e^Z$ with a standard normal $Z$, and its true skewness is 6.18. Samples of 100 typically report about 3, and even 10,000 values are usually not enough. The skewness is made by rare values, and a sample that does not contain them cannot know of them. So a large sample skewness is a serious sign, while a moderate one from a small sample does not show that the population is harmless. The course lesson on [heavy tails](https://github.com/djeada/Statistics-Notes/blob/main/course/01-distribution-shapes-and-heavy-tails/theory.md) works with such data.
+
+Moments of data can also be used to fit a model. Set the moments of the model equal to those of the sample and solve for the parameters. In 1894 Karl Pearson used this *method of moments* to split a set of measurements of crabs into two normal distributions. The note on [point estimation](https://github.com/djeada/Statistics-Notes/blob/main/notes/estimation/point_estimation.md) compares it with other methods.
+
+## One function that holds them all
+
+The moments can be packed into a single function of an auxiliary variable $t$, the *moment-generating function* (MGF)
 
 $$
-J=\mathrm{tr}(\Sigma)I-\Sigma,
+M(t)=E\bigl[e^{tX}\bigr] .
 $$
 
-where $I$ is the identity matrix. Its eigenvectors are the same, but its eigenvalues are $\mathrm{tr}(\Sigma)-\lambda_j$. An axis with large variance **along** it therefore has smaller inertia **about** it, because rotation uses perpendicular distances. In the two-dimensional example, the in-plane axis with projected variance 3.36 has normalized inertia about that axis of approximately 0.28. The common eigenvectors justify the principal-axis analogy; equating the largest projected variance with the largest axial inertia would reverse the comparison.
+Why the exponential function? Because each derivative with respect to $t$ brings down one factor $X$. Differentiate inside the expectation, once and twice:
 
-## Historical context and estimation
+$$
+M'(t)=E\bigl[Xe^{tX}\bigr],\qquad M''(t)=E\bigl[X^2e^{tX}\bigr] .
+$$
 
-Nineteenth-century probability theory, including work associated with Pafnuty Chebyshev, used moments to bound probabilities and study averages. For a finite-variance variable, Chebyshev's inequality bounds the probability beyond $k$ standard deviations by $1/k^2$ without assuming normality. This differs from the much more specific normal empirical-rule probabilities.
+At $t=0$ the exponential is 1 and disappears. What remains is $M'(0)=E[X]$ and $M''(0)=E[X^2]$, and after $k$ derivatives $E[X^k]$.
 
-Karl Pearson's 1894 work made the **method of moments** an important tool for fitting probability models: equate theoretical moments to corresponding sample averages and solve for the parameters. For a normal model, matching the first two raw moments estimates $\mu$ by $\bar x$ and $\sigma^2$ by $n^{-1}\sum_i(x_i-\bar x)^2$. The divisor $n$ follows from matching empirical moments; it is distinct from the $n-1$ correction used for an unbiased variance estimator under IID assumptions.
+For the prize of the ticket, $M(t)=0.9+0.1e^{100t}$. The derivatives at 0 are $0.1\cdot100=10$ and $0.1\cdot100^2=1{,}000$, and the variance is $1{,}000-10^2=900$, as before.
 
-The common thread is a weighted average of powered values. Always identify the reference point, the power, the weights, and the existence assumptions before using the resulting moment as a description, estimator, or geometric analogy.
+The same works for a continuous variable. Take the [exponential distribution](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/continuous/exponential_distribution.md) with rate 1 and the density $e^{-x}$ for $x\geq0$:
 
-**Practice:** [Exercises with worked solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/random_variables_and_distributions/statistical_moments.md)
+$$
+M(t)=\int_0^\infty e^{tx}e^{-x}\thinspace dx=\int_0^\infty e^{-(1-t)x}\thinspace dx=\frac1{1-t},\qquad t<1 .
+$$
+
+Here all moments can be read off at once. The geometric series says $\frac1{1-t}=1+t+t^2+t^3+\cdots$. The series of the exponential function says $M(t)=1+E[X]t+\frac{E[X^2]}{2!}t^2+\frac{E[X^3]}{3!}t^3+\cdots$. Comparing the two gives $E[X^k]=k!$. So the mean is 1, the variance $2-1=1$, the third central moment $6-3\cdot2+2=2$, and the skewness of every exponential distribution is 2.
+
+The MGF is most useful for sums. If $X$ and $Y$ are independent, then
+
+$$
+M_{X+Y}(t)=E\bigl[e^{tX}e^{tY}\bigr]=M_X(t)M_Y(t),
+$$
+
+and the logarithms are added. The derivatives of $\ln M$ at 0 are therefore quantities that add up when independent variables are added (the *cumulants*). The first is the mean, the second the variance, the third $\mu_3$, and the fourth $\mu_4-3\sigma^4$. That is where the 3 in the excess kurtosis comes from.
+
+Now buy 100 tickets. The third central moment of the total is $100\cdot72{,}000$, its standard deviation is $10\cdot30=300$, and the skewness
+
+$$
+\frac{100\cdot72{,}000}{300^3}=0.267 .
+$$
+
+For one ticket it was 2.67. In general the skewness of a sum of $n$ independent copies is $\gamma/\sqrt n$ and the excess kurtosis $(\kappa-3)/n$. Both go to zero, the values of the normal distribution. This is the core of the [central limit theorem](https://github.com/djeada/Statistics-Notes/blob/main/notes/sampling_and_sampling_distributions/central_limit_theorem.md), and it is why an insurer with many customers is in a far better position than the one in our third game. (The normal distribution itself has $\ln M(t)=\mu t+\sigma^2t^2/2$, as [its note](https://github.com/djeada/Statistics-Notes/blob/main/notes/random_variables_and_distributions/continuous/normal_distribution.md) derives. The third and fourth derivatives are zero, so its skewness is 0 and its kurtosis 3.)
+
+If two distributions have the same MGF in an interval around 0, they are the same distribution. So one may recognise a distribution by its MGF.
+
+## Where moments fail
+
+*They may not exist.* If the probability of values beyond $x$ falls only like $1/x^\alpha$, as for some claims and file sizes, then $E[X^k]$ is infinite for every $k\geq\alpha$. With $\alpha=2.5$ there is a variance but no skewness. The sample will still show a number for it, which grows and grows with the size of the sample.
+
+*The MGF may not exist* although all moments do. It asks for much more, because $e^{tx}$ grows faster than any power. For the log-normal distribution all moments are finite, but $M(t)$ is infinite for every $t>0$. And its moments do not even determine it: there are other distributions with exactly the same ones. The characteristic function $E[e^{itX}]$ does not have such problems, since $e^{itX}$ never leaves the unit circle.
+
+*A simulation may hide the trouble.* The MGF of the exponential distribution can be estimated by drawing 10,000 values and averaging $e^{tx}$.
+
+![The curve 1/(1−t) with slope 1 at t=0, and twelve estimates from 10,000 draws each. They agree up to about t=0.5 and then scatter, most of them far below the exact curve](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/random_variables_and_distributions/statistical_moments_mgf.svg)
+
+Up to $t=0.5$ all is well. At $t=0.9$ the exact value is 10, but about nine out of ten simulations give less, typically around 7. The variance of $e^{tX}$ is $M(2t)-M(t)^2$, and $M(2t)$ is infinite from $t=0.5$ on. The average then depends on whether one of the very rare huge values happened to be drawn. Beyond $t=1$ even the mean is infinite, and the computer prints a number all the same. It is the same trouble as with the sample skewness. An average that is dominated by its largest term should not be trusted, however many terms it has.
+
+## Questions
+
+**1.** A distribution is said to have skewness 2 and kurtosis 4. Is that possible?
+
+<details>
+<summary>Answer</summary>
+
+No. Let $Z$ be the standardized variable. The average of a square is never negative, so $0\leq E[(Z^2-\gamma Z-1)^2]$. Multiplying out, with $E[Z]=0$ and $E[Z^2]=1$, gives $\kappa-\gamma^2-1$. So $\kappa\geq1+\gamma^2$, here at least 5. The ticket reaches the bound exactly, $1+(8/3)^2=8.11$, as every distribution with only two values does. The coin has the smallest kurtosis of all, 1.
+
+</details>
+
+**2.** $X$ takes the values $-4$, $1$ and $5$ with probabilities $\frac13$, $\frac12$ and $\frac16$. Calculate mean and skewness. Is the distribution symmetric?
+
+<details>
+<summary>Answer</summary>
+
+The mean is $-\frac43+\frac12+\frac56=0$, and the third moment is $\frac{-64}3+\frac12+\frac{125}6=\frac{-128+3+125}6=0$. The skewness is 0, but the distribution is not symmetric. Symmetry implies skewness 0, not the other way round.
+
+</details>
+
+**3.** Waiting times have the mean 4 and the variance 8 (in minutes and square minutes). Fit a gamma distribution with shape $\alpha$ and rate $\lambda$ by the method of moments. Its mean is $\alpha/\lambda$ and its variance $\alpha/\lambda^2$.
+
+<details>
+<summary>Answer</summary>
+
+Dividing the mean by the variance gives $\lambda=4/8=0.5$ per minute, and then $\alpha=4\cdot0.5=2$. A check with the third moment is possible: a gamma distribution has the skewness $2/\sqrt\alpha=1.41$. If the data show something entirely different, the family is wrong, although the first two moments fit perfectly. Two parameters can always be made to fit two moments.
+
+</details>
+
+**4.** An insurer has 400 independent customers like the one in the third game. What are the mean, the standard deviation and the skewness of the yearly result? What changes if all of them live in the same flood plain?
+
+<details>
+<summary>Answer</summary>
+
+The mean is 0, the standard deviation $20\cdot30=600$ euros, and the skewness $-2.67/20=-0.13$. The result is nearly normal, and a loss of more than 1,800 euros (three standard deviations) is rare. If one flood hits all customers at once, the results are 400 copies of the same variable. The standard deviation is $400\cdot30=12{,}000$ euros, the skewness stays at $-2.67$, and with probability 0.1 the insurer pays 36,000 euros. The laws for sums need independence.
+
+</details>
+
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/random_variables_and_distributions/statistical_moments.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/random_variables_and_distributions/statistical_moments.ipynb).

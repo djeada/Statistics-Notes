@@ -1,164 +1,122 @@
 # Quizzes on Statistical Inference
 
-This series of quizzes covers essential topics in statistical inference, including:
-
-- **Hypothesis Testing**: Test your understanding of null and alternative hypotheses, types of statistical tests, and how to interpret p-values.
-- **Confidence Intervals**: Learn how to construct and interpret confidence intervals and understand their relationship to population parameters.
-- **Type I and Type II Errors**: Assess your knowledge of the different types of errors in hypothesis testing, and explore the trade-offs between significance level, power, and sample size.
-- **P-values**: Explore the meaning of p-values, their role in hypothesis testing, and common misconceptions.
-- **Significance Levels**: Learn about alpha levels, the concept of statistical significance, and how to choose appropriate significance levels for different tests.
-- **Power of a Test**: Understand how to calculate and interpret the power of a test, and how it relates to sample size and effect size.
-- **One-Tailed vs Two-Tailed Tests**: Assess your knowledge of when to use one-tailed vs two-tailed tests and how they affect hypothesis testing conclusions.
-- **Multiple Testing and Common Tests**: Review how to control error rates across many tests and when to use t, chi-square and ANOVA tests.
+Cards on tests, p-values, confidence intervals and errors, with one question each and a short answer behind it. The numbers in the examples are made up.
 
 ## Hypothesis Testing
 
 <details>
 <summary>What is a null hypothesis?</summary>
 
-The **null hypothesis** ($H_0$) is the default claim being tested, usually that there is no effect or no difference. The test asks whether the data provide enough evidence to reject it. For example, in a test comparing two population means:
-
-$$H_0: \mu_1 = \mu_2$$
-
-Failing to reject $H_0$ does not prove that it is true.
+It is a statement about the process behind the data that is exact enough to predict what the data should look like, such as "she guesses", $p = 0.5$, or "both means are equal", $\mu_1 = \mu_2$. A test asks whether the data fit this prediction.
 
 </details>
 
 <details>
-<summary>What is an alternative hypothesis?</summary>
+<summary>Why does a hypothesis never mention the sample mean?</summary>
 
-The **alternative hypothesis** ($H_a$ or $H_1$) is the competing claim that holds if $H_0$ is false, typically that an effect or difference exists. For the comparison of two means:
-
-$$H_a: \mu_1 \neq \mu_2$$
-
-It is usually the claim the researcher hopes to support, and it decides whether the test is one-tailed or two-tailed.
+The sample mean is known, so there is nothing to test about it. Hypotheses are about the unknown population: $\mu = 250$ is one, $\bar x = 250$ is not.
 
 </details>
 
 <details>
-<summary>What are the steps in hypothesis testing?</summary>
+<summary>What can you conclude when a test does not reject the null hypothesis?</summary>
 
-The basic steps are:
-
-1. **State the null and alternative hypotheses**.
-2. **Choose a significance level** ($\alpha$), commonly 0.05, before looking at the results.
-3. **Select an appropriate test** (e.g. t-test, z-test, chi-square test) for the data and design.
-4. **Calculate the test statistic** from the sample data.
-5. **Find the p-value**, or compare the statistic with a critical value.
-6. **Decide**: reject $H_0$ if $p \le \alpha$; otherwise fail to reject $H_0$.
-7. **Interpret the result** in the context of the research question, including the effect size.
+Only that the data are compatible with it. They are usually compatible with many other values as well, and the confidence interval shows which ones. With few data hardly anything is rejected, whatever the truth is.
 
 </details>
 
 <details>
-<summary>When should you reject the null hypothesis?</summary>
+<summary>What does a test statistic measure?</summary>
 
-Reject $H_0$ when the p-value is less than or equal to the significance level $\alpha$, or equivalently when the test statistic falls in the critical region. This means the observed data would be unusual if $H_0$ were true. For example, with $\alpha = 0.05$ and $p = 0.03$ you reject $H_0$. With $p = 0.08$ you fail to reject it.
-
-</details>
-
-<details>
-<summary>What is a one-tailed test?</summary>
-
-A **one-tailed test** has a directional alternative hypothesis, such as:
-
-$$H_a: \mu_1 > \mu_2$$
-
-The whole rejection region of size $\alpha$ lies in one tail, so the test is more powerful in that direction but cannot detect an effect in the other. Choose the direction before seeing the data.
+How far the data are from the null hypothesis, in units of what chance usually does. For a mean it is $t = \dfrac{\bar x - \mu_0}{s/\sqrt n}$. With $\bar x = 52$, $\mu_0 = 50$, $s = 6$ and $n = 36$ the mean lies 2 estimated standard errors above the claimed value.
 
 </details>
 
 <details>
-<summary>What is a two-tailed test?</summary>
+<summary>When is a one-sided test justified?</summary>
 
-A **two-tailed test** has a non-directional alternative hypothesis:
+When a result in the other direction would be treated just like no effect, and this was decided before the data were seen. Whoever chooses the side afterwards uses both tails and has twice as many false alarms, 10% instead of 5%.
 
-$$H_a: \mu_1 \neq \mu_2$$
+</details>
 
-It detects departures from $H_0$ in either direction by splitting $\alpha$ between the two tails. For a symmetric statistic the p-value is $2P(T \ge |t_{obs}|)$.
+<details>
+<summary>Which decisions belong before the data are collected?</summary>
+
+The quantity to be compared, the hypotheses, the level, the number of observations and the test. Each of them could otherwise be bent until the result looks good, and then the level no longer means anything.
 
 </details>
 
 ## Confidence Intervals
 
 <details>
-<summary>What is a confidence interval?</summary>
+<summary>What does the 95% of a confidence interval refer to?</summary>
 
-A **confidence interval** is a range of plausible values for a population parameter, calculated from sample data by a method with a stated long-run success rate. A 95% confidence interval comes from a procedure that, if the study were repeated many times, would produce intervals containing the true parameter about 95% of the time.
-
-</details>
-
-<details>
-<summary>How do you interpret a 95% confidence interval?</summary>
-
-The 95% refers to the method: about 95% of intervals built this way capture the true parameter. Any single computed interval either contains the fixed parameter or does not, so it is incorrect to say there is a 95% probability that the parameter lies in that particular interval. The interval is also about the parameter (e.g. the mean), not about individual observations.
+To the method. If the study were repeated many times, about 95% of the intervals would contain the true value. Whether the one interval at hand is among them, nobody can see.
 
 </details>
 
 <details>
-<summary>What is the formula for a confidence interval for the mean?</summary>
+<summary>How do you calculate a 95% interval for a mean?</summary>
 
-If the population standard deviation $\sigma$ is known and the data are normal or $n$ is large:
-
-$$\bar{x} \pm z^* \frac{\sigma}{\sqrt{n}}$$
-
-where $z^*$ is the standard normal critical value (1.96 for 95%). If $\sigma$ is unknown, replace it with the sample standard deviation $s$ and use the t critical value with $n - 1$ degrees of freedom:
-
-$$\bar{x} \pm t^*_{n-1} \frac{s}{\sqrt{n}}$$
+Go $t_{0.975,n-1} \cdot s/\sqrt n$ to both sides of $\bar x$. For nine values with mean 20 and $s = 3$ the quantile is 2.306 and the interval goes from 17.7 to 22.3.
 
 </details>
 
 <details>
-<summary>What factors affect the width of a confidence interval?</summary>
+<summary>Why is the t quantile larger than the normal one?</summary>
 
-The width is $2 \times \text{critical value} \times \text{standard error}$, so it depends on:
-
-1. **Sample size**: larger $n$ gives narrower intervals. Halving the width needs about four times the sample size.
-2. **Confidence level**: higher confidence (99% vs 95%) gives wider intervals.
-3. **Variability**: a larger standard deviation gives wider intervals.
+Because $s$ is only an estimate and is sometimes too small by luck. For five values the factor is 2.78 instead of 1.96. With 100 values it is 1.98, and the difference no longer matters.
 
 </details>
 
 <details>
-<summary>What is the relationship between confidence intervals and hypothesis testing?</summary>
+<summary>How many more data does an interval of half the length need?</summary>
 
-A $100(1-\alpha)\%$ confidence interval contains exactly the parameter values that a two-sided test at level $\alpha$ would not reject. So if the null value lies outside a 95% interval, $H_0$ is rejected at $\alpha = 0.05$. If the null value is inside the interval, $H_0$ is not rejected. The interval also shows the size of the effect, which a p-value does not.
+Four times as many. The length is proportional to $1/\sqrt n$, so ten times the precision costs a hundred times the data.
+
+</details>
+
+<details>
+<summary>What is the connection between a 95% interval and a test at the level 0.05?</summary>
+
+The interval contains exactly the values that the two-sided test does not reject. An interval from $-0.4$ to 3.2 for a difference includes 0, so the test does not reject "no difference". The interval also shows that a difference of 3 is possible.
+
+</details>
+
+<details>
+<summary>Does a 95% interval for the mean contain 95% of the single values?</summary>
+
+No. It is about the mean and shrinks with more data, while single values keep their scatter $\sigma$. A range for the next value is called a prediction interval, and with many data it is about $\bar x \pm 1.96\sigma$ if the values are normal.
 
 </details>
 
 ## Type I and Type II Errors
 
 <details>
-<summary>What is a Type I error?</summary>
+<summary>What is a type I error?</summary>
 
-A **Type I error** is rejecting the null hypothesis when it is actually true, a "false positive". Its probability, when $H_0$ is true, is the significance level $\alpha$. For example, $\alpha = 0.05$ means a true null is wrongly rejected 5% of the time.
-
-</details>
-
-<details>
-<summary>What is a Type II error?</summary>
-
-A **Type II error** is failing to reject the null hypothesis when it is actually false, a "false negative". Its probability is denoted $\beta$. It depends on the true effect size, the sample size, the variability and $\alpha$. Power is $1 - \beta$.
+A false alarm: the null hypothesis is true, and the test rejects it. The level $\alpha$ limits how often this happens. Of 100 studies of a useless drug about 5 find an effect at the level 0.05, however many patients they have.
 
 </details>
 
 <details>
-<summary>What is the relationship between Type I and Type II errors?</summary>
+<summary>What is a type II error?</summary>
 
-For a fixed sample size, effect size and variability, there is a trade-off. Lowering $\alpha$ makes the test stricter, which reduces Type I errors but increases $\beta$, the Type II error rate. Choosing $\alpha$ therefore means weighing the consequences of false positives against false negatives in the context of the study.
+A missed effect: the null hypothesis is false, and the test does not reject it. Its probability $\beta$ depends on how large the effect is, so it can only be given for a particular effect.
 
 </details>
 
 <details>
-<summary>How can you reduce Type I and Type II errors?</summary>
+<summary>What happens to type II errors when the level is lowered?</summary>
 
-The Type I error rate is set directly by choosing $\alpha$. To reduce Type II errors without raising $\alpha$, increase power:
+They become more common. With $\alpha = 0.01$ instead of 0.05 the evidence has to be stronger, and more real effects are missed. Only better or more data reduce both errors.
 
-1. **Increase the sample size**: this shrinks the standard error and reduces $\beta$.
-2. **Reduce variability**: more precise measurement or a paired or blocked design increases power.
-3. **Use a one-sided test** when only one direction is of genuine interest and the direction is fixed in advance.
+</details>
 
-Only these power-increasing changes let you lower both error rates at once.
+<details>
+<summary>Why may you not test again and again while the data come in?</summary>
+
+Each look is another opportunity for a false alarm. With ten equally spaced looks and stopping at the first p < 0.05, about 19% of the studies without any effect end with a significant result.
 
 </details>
 
@@ -167,52 +125,44 @@ Only these power-increasing changes let you lower both error rates at once.
 <details>
 <summary>What is a p-value?</summary>
 
-A **p-value** is the probability, calculated assuming the null hypothesis is true, of obtaining a test statistic at least as extreme as the one observed. Smaller p-values mean the data are less compatible with $H_0$, so they are stronger evidence against it.
+The probability, calculated as if the null hypothesis were true, of a result at least as extreme as the observed one. If someone guesses the right one of two glasses 12 times out of 16, the one-sided p-value is $2517/65536 = 0.038$, because guessers do this or better in 3.8% of cases.
 
 </details>
 
 <details>
-<summary>How do you interpret a p-value?</summary>
+<summary>Is the p-value the probability that the null hypothesis is true?</summary>
 
-Compare it with the significance level $\alpha$ chosen in advance:
-
-- If $p \le \alpha$, reject the null hypothesis: the result is statistically significant.
-- If $p > \alpha$, fail to reject the null hypothesis: the evidence is insufficient.
-
-For example, with $\alpha = 0.05$ a p-value of 0.02 is significant evidence against $H_0$.
+No. It takes the hypothesis for true and asks about the data. If 900 of 1,000 tested ideas are wrong, the level is 0.05 and the power 0.80, then 45 of the 125 significant results are false alarms, that is 36%.
 
 </details>
 
 <details>
-<summary>What are some common misconceptions about p-values?</summary>
+<summary>Does a small p-value mean a large effect?</summary>
 
-Common misconceptions include:
+No, it mixes the size of the effect with the amount of data. In a trial with 200,000 people a difference of 0.3 mmHg in blood pressure can have p < 0.001 and still help nobody. Look at the estimate and its interval.
 
-- A p-value is **not** the probability that the null hypothesis is true.
-- A p-value does **not** measure the size or practical importance of an effect. Huge samples can make trivial effects significant.
-- A p-value above 0.05 does **not** prove the null hypothesis. It only means the evidence is insufficient to reject it.
-- $1 - p$ is **not** the probability that the alternative hypothesis is true.
+</details>
+
+<details>
+<summary>How are p-values distributed when the null hypothesis is true?</summary>
+
+Evenly between 0 and 1, if the statistic is continuous. So 5% of them fall below 0.05, and this is why the level is the rate of false alarms.
 
 </details>
 
 ## Significance Levels
 
 <details>
-<summary>What is a significance level?</summary>
+<summary>What does the significance level promise?</summary>
 
-The **significance level** ($\alpha$) is the threshold, fixed before the analysis, for deciding whether to reject the null hypothesis. It equals the probability of a Type I error, that is, of rejecting a true null. Common choices are 0.05, 0.01 and 0.10.
+That a true null hypothesis is rejected in at most the share $\alpha$ of all cases. It says nothing about how many of the significant results are right, and it holds only for a test that was fixed in advance.
 
 </details>
 
 <details>
-<summary>How do you choose an appropriate significance level?</summary>
+<summary>Is 0.05 a law of nature?</summary>
 
-The choice depends on the costs of each kind of error:
-
-- When false positives are costly, as in confirmatory medical trials or particle physics, a smaller $\alpha$ (e.g. 0.01 or less) is used.
-- In exploratory research, a larger $\alpha$ (e.g. 0.10) may be acceptable to reduce the risk of missing real effects.
-
-When many tests are run, $\alpha$ must also be adjusted for multiple comparisons.
+No, it is a custom. If a false alarm would be expensive, a smaller level is sensible, and if a missed effect would be worse, a larger one. In either case p = 0.049 and p = 0.051 say practically the same.
 
 </details>
 
@@ -221,67 +171,94 @@ When many tests are run, $\alpha$ must also be adjusted for multiple comparisons
 <details>
 <summary>What is the power of a test?</summary>
 
-The **power** of a test is the probability that it correctly rejects the null hypothesis when the null is false, that is, when a specific alternative is true. Power is $1 - \beta$, where $\beta$ is the Type II error probability. A conventional target is 0.80.
+The probability that the test rejects the null hypothesis if there is an effect of a given size, $1 - \beta$. A power of 0.80 for a difference of 5 means that a true difference of 5 is missed in one of five studies.
 
 </details>
 
 <details>
-<summary>What factors affect the power of a test?</summary>
+<summary>What raises the power of a study?</summary>
 
-Factors that affect power include:
-
-1. **Sample size**: larger samples increase power.
-2. **Effect size**: larger true effects are easier to detect.
-3. **Significance level** ($\alpha$): a larger $\alpha$ increases power but also the Type I error rate.
-4. **Variability**: less variability in the data increases power.
-5. **Direction**: a one-sided test has more power in the hypothesised direction.
+More observations, less scatter, a larger effect to look for, or a higher level. Less scatter is often the cheapest: comparing each patient with himself can save more than half of the patients.
 
 </details>
 
 <details>
-<summary>Why is power analysis done before collecting data?</summary>
+<summary>How many patients per group does a comparison of two means need?</summary>
 
-Power analysis finds the sample size needed to detect the smallest effect of practical interest with a chosen $\alpha$ and power. For a two-sample z-test the size per group is approximately $n \approx \frac{(z_{1-\alpha/2} + z_{1-\beta})^2 \cdot 2\sigma^2}{\Delta^2}$. With $\sigma = 10$, $\Delta = 5$, $\alpha = 0.05$ and power 0.80, this gives about 63 per group. Underpowered studies often miss real effects.
+About $n = 2(z_{1-\alpha/2} + z_{1-\beta})^2\sigma^2/\Delta^2$, where $\Delta$ is the smallest difference that matters. For $\Delta = 5$, $\sigma = 10$, the level 0.05 and the power 0.80 this gives 63. Half the difference needs four times as many.
+
+</details>
+
+<details>
+<summary>Why do small studies with a significant result exaggerate?</summary>
+
+Because only an exaggerated estimate gets over the threshold. If the true difference is 2 and the standard error is 2 as well, an estimate has to be at least $1.96 \cdot 2 = 3.9$ in size to be significant at the level 0.05.
 
 </details>
 
 ## Multiple Testing
 
 <details>
-<summary>Why is running many hypothesis tests a problem?</summary>
+<summary>Why is it a problem to run many tests?</summary>
 
-Each test at level $\alpha$ has its own chance of a false positive, so the chance of at least one false positive grows with the number of tests. For $m$ independent tests with all nulls true:
-
-$$P(\text{at least one false rejection}) = 1 - (1 - \alpha)^m$$
-
-With $m = 20$ and $\alpha = 0.05$ this is about 0.64. Data snooping, where you test many patterns and report the significant ones, has the same effect.
+Every test has its own chance of a false alarm. With $m$ independent tests of true null hypotheses, at least one is significant with probability $1 - (1 - \alpha)^m$. At the level 0.05 this is 40% for ten tests and 64% for twenty.
 
 </details>
 
 <details>
-<summary>How do Bonferroni and Benjamini–Hochberg corrections differ?</summary>
+<summary>How does the Bonferroni correction work?</summary>
 
-- **Bonferroni** controls the **family-wise error rate** (the probability of any false rejection) by testing each hypothesis at $\alpha/m$. It is simple but conservative.
-- **Benjamini–Hochberg** controls the **false discovery rate** (the expected proportion of false rejections among rejections). Sort the p-values, find the largest $k$ with $p_{(k)} \le \frac{k}{m}\alpha$, and reject the $k$ smallest. It is more powerful when many tests are run.
+Each of the $m$ tests uses the level $\alpha/m$, so ten tests use 0.005 instead of 0.05. Then even a single false alarm has at most the probability $\alpha$, whether the tests are independent or not. The price is that more real effects are missed.
+
+</details>
+
+<details>
+<summary>What does the false discovery rate control?</summary>
+
+The expected share of false alarms among the rejected hypotheses. The method of Benjamini and Hochberg sorts the p-values, looks for the largest rank $k$ whose p-value is at most $k\alpha/m$, and rejects the first $k$. It suits long lists of candidates that will be checked again.
 
 </details>
 
 ## Common Tests
 
 <details>
-<summary>How do you choose between a two-sample t-test, a paired t-test and their non-parametric alternatives?</summary>
+<summary>When do you use a paired test?</summary>
 
-- **Independent groups**: use a two-sample t-test (Welch's version if the variances differ). The rank-based alternative is the Mann–Whitney U test.
-- **Matched pairs** (e.g. before and after on the same subjects): use a paired t-test on the differences. The rank-based alternative is the Wilcoxon signed-rank test.
-
-Rank-based tests make fewer distributional assumptions but are slightly less powerful when the data really are normal.
+When each value of one sample belongs to one particular value of the other, such as before and after in the same patient. One tests the differences. If the two values of a pair are strongly correlated, the differences scatter much less than the values themselves.
 
 </details>
 
 <details>
-<summary>What do chi-square tests and one-way ANOVA test?</summary>
+<summary>Why is Welch's t test the safer choice for two independent groups?</summary>
 
-- **Chi-square tests** compare observed and expected counts for categorical data. They test goodness of fit ($df = k - 1$) or independence/homogeneity in an $r \times c$ table ($df = (r-1)(c-1)$), and they need expected counts of roughly 5 or more.
-- **One-way ANOVA** tests $H_0: \mu_1 = \dots = \mu_k$ with $F = MST/MSE$ on $(k-1, N-k)$ degrees of freedom. A significant F is followed by post-hoc comparisons such as Tukey's HSD.
+It does not assume equal variances. If the smaller group scatters more, the pooled t test makes its standard error too small and gives far too many false alarms. If the variances happen to be equal, Welch's test loses almost nothing.
+
+</details>
+
+<details>
+<summary>What do rank tests gain and lose?</summary>
+
+They use only the order of the values, so an outlier has little influence and the data need not be normal. But they no longer compare means. If the mean is what counts, such as the total cost of all repairs, a rank test answers another question.
+
+</details>
+
+<details>
+<summary>What does a chi-square test compare?</summary>
+
+Observed counts $O$ with the counts $E$ that one expects under the null hypothesis, by $\sum (O - E)^2/E$. For 30 heads in 50 tosses this is $25/25 + 25/25 = 2$. The entries must be counts and not percentages, and every person may appear only once.
+
+</details>
+
+<details>
+<summary>What does the F statistic of an analysis of variance compare?</summary>
+
+The scatter between the group means with the scatter within the groups: $F = \mathrm{MSB}/\mathrm{MSW}$, where each sum of squares was divided by its degrees of freedom, $k - 1$ and $N - k$. If all population means are equal, F is usually near 1.
+
+</details>
+
+<details>
+<summary>What does a significant analysis of variance leave open?</summary>
+
+Which of the means differ. It only says that they are not all equal. Tukey's method then compares all pairs and keeps the probability of even one false alarm at the chosen level.
 
 </details>

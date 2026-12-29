@@ -1,330 +1,210 @@
-# Random Walk Model
+# Random Walk
 
-A random walk says that the current level is the previous level plus a new increment. If today's shock raises the level by 2, tomorrow starts from that raised level. There is no mean-reverting term that gradually pulls the effect back toward a fixed baseline. Each shock therefore appears once in the changes and remains in all subsequent levels.
+Anna and Ben toss a coin 100 times. For heads Ben pays one euro to Anna, for tails she pays one to him. In the whole second half of the game one of them is ahead without interruption. There is not a single tie after toss 50. Is the coin loaded?
 
-This mechanism can create long apparent rises and falls even when the expected increment is zero. A visually persistent slope in one realization is not the same as a deterministic trend in the process mean. The cumulative equation and its variance make that distinction precise.
+Most people would suspect it. But with a fair coin this happens in 51% of all games. A sum of pure chance looks quite different from what we expect. It wanders far away, stays there for long, and shows rises and falls that seem to have a cause. This note explains why, and what follows for prices, temperatures and other series that may behave in the same way.
 
-The model is useful in two ways. It is a simple description of a stochastic trend, and it supplies the naive forecast against which more complicated methods can be compared. Its level is nonstationary because uncertainty accumulates over time. Its first differences can nevertheless be stationary, because differencing reverses the cumulative construction and recovers the increments.
+## Adding up coin tosses
 
-## Worked calculation: one path and one forecast
+Suppose the first ten tosses are H H T H T T H H H T. The score from Anna's point of view is then
 
-Let $X_0=5$ and let the first three shocks be $1,-2,$ and $0.5$. Then
+```text
+toss    +1  +1  -1  +1  -1  -1  +1  +1  +1  -1
+score    1   2   1   2   1   0   1   2   3   2
+```
 
-$$
-X_1=6,\qquad X_2=4,\qquad X_3=4.5.
-$$
-
-If the shocks are independent with variance $\sigma^2=1$, then
-
-$$
-\mathrm{Var}(X_3\mid X_0)=3.
-$$
-
-For a zero-drift random walk, the conditional-mean forecast from time 3 is
+Each score is the one before plus something new. A process of this kind is a *random walk*:
 
 $$
-E(X_{3+h}\mid X_3)=X_3=4.5
+x_t=x_{t-1}+w_t .
 $$
 
-for every horizon $h$. The point forecast stays flat, but its uncertainty grows:
+The steps $w_t$ are independent with the mean 0 and the variance $\sigma_w^2$. Here $\sigma_w^2=1$, since the squared step is always 1. Put the rule for $x_{t-1}$ into the rule for $x_t$, and so on down to the start:
 
 $$
-\mathrm{Var}(X_{3+h}\mid X_3)=h\sigma^2.
+x_t=x_0+w_1+w_2+\cdots+w_t .
 $$
 
-![A simulated random walk](https://raw.githubusercontent.com/djeada/Statistics-Notes/main/assets/time_series/intro_random_walk.png)
+The present value is the sum of everything that ever happened. No step is weighted less because it is old. The euro of the first toss counts just as much after 100 tosses as the euro of the last one.
 
-The plotted path can wander for long periods in one direction even though the model has no deterministic slope. That distinction between a realized path and the process mean is central to understanding random walks.
+## Mean, variance and memory
 
-## Model definition and assumptions
-
-The defining feature is the coefficient 1 on the previous level. A stationary AR(1) multiplies an earlier shock by successive powers of a coefficient with magnitude below 1, so its effect decays. Here the successive weights are all 1. The following equation therefore describes permanent shock effects, even though the new increment itself can be unpredictable and short-lived.
-
-For the zero-drift form,
+The steps have the mean 0, so $E[x_t]=x_0$. Averaged over many games the score stays at zero. For the variance we use that the steps are independent, so that their variances add up:
 
 $$
-X_t=X_{t-1}+\varepsilon_t,
+\mathrm{Var}(x_t)=\underbrace{\sigma_w^2+\sigma_w^2+\cdots+\sigma_w^2}_{t\text{ times}}=t\thinspace\sigma_w^2 .
 $$
 
-where $\varepsilon_t$ has mean zero and variance $\sigma^2$. The moment calculations use uncorrelated increments. The conditional-mean forecasts below use the stronger assumption that each new increment has mean zero given the observed past; independent mean-zero increments satisfy that assumption. Weak white noise alone does not rule out every nonlinear predictable pattern.
+The standard deviation is $\sigma_w\sqrt t$. After 25 tosses it is 5 euro, after 100 tosses 10 euro. On average the score after 100 tosses is 8 euro away from zero, in one direction or the other. The mean is constant, but the variance grows without limit. The walk has no level to which it belongs, and is therefore not [stationary](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/stationarity.md).
 
-- $X_t$ is the level at time $t$.
-- $X_{t-1}$ is the previous level.
-- $\varepsilon_t$ is the new innovation arriving at time $t$.
-
-Under the conditional-mean assumption, the best squared-error forecast of the next increment is zero. That does not make the next level unpredictable in the same sense: it is centered on the latest observed level. Most of the level's information comes from its accumulated history; only the new increment remains unknown. This is why a flat naive forecast can be appropriate for a highly variable path.
-
-## Evolution of a Random Walk Over Time
-
-Starting from $X_0$, repeated substitution gives
+How strongly are two times $s\lt t$ connected? Both sums contain the steps up to $s$. What comes later is independent of them. So the covariance is the variance of the common part, $s\sigma_w^2$, and the correlation is
 
 $$
-X_1=X_0+\varepsilon_1,
+\frac{s\thinspace\sigma_w^2}{\sqrt{s\thinspace\sigma_w^2}\sqrt{t\thinspace\sigma_w^2}}=\sqrt{\frac st} .
 $$
 
-$$
-X_2=X_0+\varepsilon_1+\varepsilon_2,
-$$
+The scores after 81 and after 100 tosses have the correlation $\sqrt{0.81}=0.9$. In a record of a random walk neighbours are nearly identical, and the [autocorrelations](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/autocorrelation_function.md) estimated from it fall very slowly. Note that the correlation depends on both times and not only on their distance.
+
+Now the long lead is no longer a mystery. After 50 tosses the score is typically some 7 euro from zero. The next 50 tosses will move it by some 7 euro again. Whether that brings it back to zero is about an even bet.
+
+![Left: five simulated games, some of which stay on one side of zero for more than 60 tosses. Right: the probability for the last tie is highest at the very beginning and the very end of the game](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/random_walk_games.svg)
+
+The right panel is calculated exactly, by counting paths. The most likely moments for the last tie are the start and the end of the game, not the middle. In 31% of the games there is no tie after toss 20. In 8% the same player leads from the first toss to the last.
+
+This does not contradict the law of large numbers. The *share* of heads comes closer and closer to one half, because the score divided by $t$ has the standard deviation $1/\sqrt t$. But the score itself is not pulled back to zero. The excess of heads is not worked off, it is only diluted.
+
+## The best forecast is boring
+
+Anna is 4 euro ahead. What will the score be ten tosses later? The future steps have the mean 0, so the best guess is 4. The same holds for any number $h$ of steps ahead:
 
 $$
-X_3=X_0+\varepsilon_1+\varepsilon_2+\varepsilon_3,
+\hat x_{t+h}=x_t,\qquad\text{error variance}=h\thinspace\sigma_w^2 .
 $$
 
-and, in general,
+The forecast is a horizontal line, and its uncertainty grows like $\sqrt h$. With ten tosses to come, the standard deviation is $\sqrt{10}\approx3.2$ euro. A lead of 4 euro is not a "trend" that will go on, and it is not a "deviation" that must be corrected either.
+
+This forecast has a name, the *naive forecast*. For exchange rates and share prices it is notoriously hard to beat, and every more complicated method should be compared with it. The note on [forecasting](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/forecasting.md) does so.
+
+If we look at the changes instead of the values, the walk disappears:
 
 $$
-X_t=X_0+\sum_{i=1}^{t}\varepsilon_i.
+x_t-x_{t-1}=w_t .
 $$
 
-The same shock remains in the formulas for $X_t$, $X_{t+1}$, and every later level. Comparing two paths that receive identical later shocks but differ by one shock today would leave a permanent gap between them. Comparing levels at nearby dates instead reveals substantial overlap in their accumulated shock histories, which explains their strong dependence.
+Taking *differences* undoes the adding up. The differences are plain noise, and everything we know about independent observations can be used for them.
 
-## Mean and Variance of a Random Walk
+## A walk with a direction
 
-The moments of the level follow directly from the cumulative sum. Assume $X_0$ is fixed and the innovations are independent with mean zero and variance $\sigma^2$.
-
-### Expected Value
-
-Then
+Let every step have a mean $\delta$, called the *drift*:
 
 $$
-E(X_t)=X_0.
+x_t=x_{t-1}+\delta+w_t,\qquad x_t=x_0+t\delta+w_1+\cdots+w_t .
 $$
 
-Across repeated realizations starting at the same $X_0$, positive and negative mean-zero increments cancel in expectation. The average level therefore stays at $X_0$. Individual paths need not return there, and their spread around it increases. A constant mean is only one part of weak stationarity; the growing variance is enough to rule stationarity out.
+The mean is now a straight line with the slope $\delta$. The variance is still $t\sigma_w^2$. So the walk scatters around the line, but it does not return to it. If a big step takes it 5 units above the line, the best forecast runs parallel to the line, 5 units higher, forever.
 
-If the increments instead have nonzero mean $\delta$, it is clearer to write that mean explicitly as drift, as in the next section.
-
-### Variance
-
-Because the innovations are independent,
+The drift grows like $t$, the chance part only like $\sqrt t$. In the long run the drift wins. How long does it take until it stands out, say, until it is as large as two standard deviations? From $t\delta=2\sigma_w\sqrt t$ we get
 
 $$
-\mathrm{Var}(X_t\mid X_0)
-=\mathrm{Var}\left(\sum_{i=1}^{t}\varepsilon_i\right)
-=t\sigma^2.
+t=\left(\frac{2\sigma_w}{\delta}\right)^2 .
 $$
 
-The variance therefore grows linearly with time. This time-varying variance is enough to violate weak stationarity, even though the zero-drift mean remains constant.
+The gross domestic product of the United States grew by 0.776% per quarter on average between 1959 and 2009, with a standard deviation of 0.880%. The formula gives $(2\cdot0.880/0.776)^2\approx5$ quarters. The direction is hard to miss. For a share that gains 0.03% per trading day with a daily standard deviation of 1%, realistic but made-up numbers, it gives 4,444 days, or 18 years. That is the reason why it is so difficult to tell a good fund manager from a lucky one.
 
-## Random Walk with Drift
-
-A **random walk with drift** is
+The drift is estimated by the mean of the differences. But look at what this mean is:
 
 $$
-X_t=\delta+X_{t-1}+\varepsilon_t,
+\bar d=\frac{(x_1-x_0)+(x_2-x_1)+\cdots+(x_n-x_{n-1})}{n}=\frac{x_n-x_0}{n} .
 $$
 
-with $E(\varepsilon_t)=0$. Expanding from $X_0$ gives
+Everything between the first and the last value cancels. For the national product, 202 steps lead from 2,710 to 12,990 billion dollars, and $100\ln(12{,}990/2{,}710)/202=0.776$. Measuring every day instead of every quarter would not improve this estimate at all. Only a longer period does. Its estimated standard error is $0.880/\sqrt{202}=0.062$.
 
-$$
-X_t=X_0+\delta t+\sum_{i=1}^{t}\varepsilon_i.
-$$
+![The logarithm of the American national product from 1959 to 2009. A forecast made in 1990 rises in a straight line with a band that widens. The true curve runs in the lower half of the band and drops just below it in 2009](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/random_walk_forecast.svg)
 
-Thus,
+The figure shows a forecast from the first quarter of 1990, with the drift and the spread of the years before. The path that really followed ran below the line all the time. In the recession of 1991 and again in 2009 it even left the band for some quarters. The economy did not hurry back to the old line.
 
-| Property | Random Walk ($\delta=0$) | Random Walk with Drift ($\delta\ne0$) |
-|---|---|---|
-| $E(X_t)$ | $X_0$ | $X_0+\delta t$ |
-| $\mathrm{Var}(X_t\mid X_0)$ | $\sigma^2t$ | $\sigma^2t$ |
-| Mean path | flat | linear with slope $\delta$ |
+A random walk is only an approximation here. The growth rates of neighbouring quarters have a correlation of 0.30, while the steps of a pure walk have none. The [ARIMA models](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/arima_models.md) extend the walk by such short memories.
 
-Drift changes the center of the possible paths from $X_0$ to $X_0+\delta t$. It does not alter the independent-shock variance $t\sigma^2$ when $\delta$ is fixed. Subtracting a known drift line therefore removes a deterministic mean but leaves the random-walk accumulation. The detrended level still has growing variance and must not be treated as a stationary error process.
+## Two walks that seem to belong together
 
-## Simulation of a Random Walk in Python
+Take two random walks that have nothing to do with each other, and calculate the correlation of their values.
 
-A simulation makes the cumulative structure visible. The following code draws independent standard-normal shocks and forms their cumulative sum.
+![Two simulated walks that both fall over 100 steps. Their values are strongly correlated with 0.91, their steps are not correlated at all](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/random_walk_pair.svg)
+
+For this pair the correlation is 0.91. A regression of one on the other has a slope with a t statistic of 22. According to any textbook table this is beyond all doubt, and it is wrong. The two series come from separate random numbers.
+
+This pair was picked because it is striking, of course. How often does it happen? Here are 10,000 pairs of independent walks for each length, with normal steps.
+
+| Observations | 25 | 100 | 400 |
+|---|--:|--:|--:|
+| Correlation beyond ±0.5 | 41% | 40% | 40% |
+| Correlation beyond ±0.8 | 8% | 8% | 7% |
+| Slope "significant" at the 5% level | 53% | 76% | 88% |
+| The same test for the steps | 5% | 5% | 5% |
+
+![Histograms of the correlation for 25 and 400 observations. For noise the histogram becomes narrow with more data. For random walks it is equally wide in both cases and covers nearly the whole range](https://github.com/djeada/Statistics-Notes/raw/refs/heads/main/assets/time_series/random_walk_nonsense.svg)
+
+The two upper rows are the disturbing ones. For ordinary data the estimated correlation comes closer to the truth with more observations. Here it does not. With 400 values it is spread as widely as with 25.
+
+The reason is that a walk has no typical length of its waves. Look at 25 steps or at 400 steps: after rescaling the axes, both pictures show the same few large swings. Two such curves with three or four big swings each will often happen to run in parallel, or in opposite directions. More data bring longer swings, not more of them. The test, however, counts the observations. It believes that it has 400 independent points, and so it becomes *more* certain the longer the series is. That explains the third row.
+
+This phenomenon has been known since Yule wrote about "nonsense correlations" in 1926. Granger and Newbold showed in 1974 how seriously it affects regressions with economic data, and since then it has been called *spurious regression*.
+
+A warning sign is found in the residuals. If a regression describes the relation correctly, its residuals should not have a memory of their own. The residuals of two unrelated walks wander themselves. The *Durbin-Watson statistic*, the sum of the squared changes of the residuals divided by the sum of their squares, is near 2 for independent residuals. For our pairs with 100 observations its median is 0.15.
+
+The remedy is in the last row of the table. Compare the *steps*. If one series really drives the other, the changes of one will usually show up in the changes of the other. The course lesson on [spurious correlation](https://github.com/djeada/Statistics-Notes/blob/main/course/14-spurious-correlation-and-autocorrelation/theory.md) practises this.
 
 ```python
 import numpy as np
-import matplotlib.pyplot as plt
 
-N = 1000
-Z = np.random.normal(loc=0, scale=1, size=N)
-X = np.cumsum(np.insert(Z, 0, 0))
-
-plt.figure(figsize=(10, 6))
-plt.plot(X, label="Random Walk")
-plt.title("Simulation of a Random Walk")
-plt.xlabel("Time")
-plt.ylabel("Value")
-plt.legend()
-plt.grid(True)
-plt.show()
+rng = np.random.default_rng(7)
+walks = rng.normal(size=(10_000, 2, 100)).cumsum(axis=2)
+r = np.array([np.corrcoef(pair)[0, 1] for pair in walks])
+r_steps = np.array([np.corrcoef(np.diff(pair))[0, 1] for pair in walks])
+print(f"beyond 0.5: walks {np.mean(abs(r) > 0.5):.0%}, steps {np.mean(abs(r_steps) > 0.5):.0%}")
 ```
 
-The simulation separates the two objects explicitly: `Z` stores the increments, while `X` stores the level after those increments have accumulated. Repeating the simulation changes the apparent path, not the mechanism. To study the variance statement experimentally, compare values at the same time index across many simulated paths; a rolling variance along one path is a different calculation.
-
-Here is an example realization:
-
-![One simulated random-walk path](https://github.com/user-attachments/assets/0328869d-6a94-4f9b-b623-09e9d3e42311)
-
-The opening synthetic figure shows the same qualitative behavior: local runs and apparent slopes can emerge purely from accumulated noise.
-
-## Autocorrelation of the Random Walk
-
-Because a random walk is non-stationary, it does not have the stationary population ACF used for ARMA processes. A **sample ACF** can still be plotted, and it typically shows large, slowly decaying values because nearby levels share most of the same accumulated shocks.
-
-```python
-from statsmodels.graphics.tsaplots import plot_acf
-
-plot_acf(X, lags=50)
-plt.show()
+```text
+beyond 0.5: walks 39%, steps 0%
 ```
 
-An example sample ACF is shown below:
+There is one exception. Two walks can be tied to each other, like a person and a dog on a leash. Each of them wanders, but their distance stays limited. Then the relation of the *levels* is real, and by taking differences one would throw it away. Such series are called *cointegrated*, and they are treated under [multivariate time series](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/multivariate_time_series.md).
 
-![Slowly decaying sample ACF of random-walk levels](https://github.com/user-attachments/assets/82260af5-9278-4e44-b527-554a5ef12aa5)
+## Is my series a random walk?
 
-The large sample autocorrelations arise because successive levels share nearly all their earlier increments. This is not a population stationary ACF whose value depends only on lag. For a fixed start, the level covariance is proportional to the smaller of the two time indices, so both dates matter. A familiar-looking correlogram does not justify applying stationary ARMA identification rules to the level.
+A random walk is a claim about the steps: they have no memory, and nothing pulls the level back. The first half is easy to check. Take differences and look at their autocorrelations. The unemployment rate wanders like a walk, but its quarterly changes have a correlation of 0.65 with the changes of the quarter before. A rate that rises tends to go on rising for some time, so this is not a pure walk.
 
-## Removing the Trend with the Difference Operator
+The second half is difficult. If the level is pulled back only a little, for example with $x_t=0.97x_{t-1}+w_t$, a hundred observations look just like a walk. The question whether the coefficient is exactly 1 is called the question of a *unit root*. The tests for it, and how little they can do with short series, are described in the note on [stationarity](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/stationarity.md).
 
-The random walk has a **stochastic trend**: shocks accumulate permanently rather than decaying. Even with zero drift, its variance changes with time. First differencing removes this accumulation:
+Often reason helps more than a test. A temperature, an unemployment rate or a blood pressure has limits which it cannot leave, so in the very long run it is no random walk. The model may still be an excellent description for the next few steps. And if a wandering quantity is measured with errors, the differences contain the errors twice, with opposite signs. For that case there are [state space models](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/state_space_models.md), which separate the walk from the noise.
 
-$$
-\Delta X_t=X_t-X_{t-1}=\varepsilon_t.
-$$
+Prices are usually described with a random walk of their logarithms, so that a step means a percentage and the price cannot become negative. See the note on [financial time series](https://github.com/djeada/Statistics-Notes/blob/main/notes/time_series/financial_time_series_models.md).
 
-For the model assumed here, the differenced series is white noise. The transformation therefore changes the modeling target from the non-stationary level to stationary one-period changes.
+## Questions
 
-## Differencing in Python
+**1.** After 50 tosses Anna has won 30 times. How far is she ahead, and what is the best forecast for her share of heads after 100 tosses? Will the coin "make up" for the surplus?
 
-The same operation can be computed directly:
+<details>
+<summary>Answer</summary>
 
-```python
-diff_X = np.diff(X)
+She is $30-20=10$ euro ahead, and the expected score after 100 tosses is still 10. This corresponds to 55 heads out of 100, a share of 55%. The share is expected to fall from 60% to 55%, although the coin compensates for nothing. The surplus of ten stays and is divided by a larger number.
 
-plt.figure(figsize=(10, 6))
-plt.plot(diff_X, label="Differenced Random Walk")
-plt.title("Differenced Time Series (White Noise)")
-plt.xlabel("Time")
-plt.ylabel("Value")
-plt.legend()
-plt.grid(True)
-plt.show()
+</details>
 
-plot_acf(diff_X, lags=50)
-plt.show()
-```
+**2.** How likely is it that the score is exactly zero after 100 tosses? Compare this with the 8% of the games in which there is never a tie.
 
-`np.diff()` subtracts each observation from the next. Because the simulation explicitly prepends the starting value 0, `np.diff(X)` recovers all `N` generated increments in `Z`, with no increment lost at the boundary. The differenced series should fluctuate around zero with roughly constant variance, while its sample ACF should show no persistent serial correlation beyond ordinary sampling noise.
+<details>
+<summary>Answer</summary>
 
-The corresponding plots are:
+There must be exactly 50 heads: $\binom{100}{50}/2^{100}\approx0.080$. The two probabilities are not just similar, they are equal. For every even number of tosses there are as many paths that never return to zero as there are paths that end at zero. This is a well known result about random walks, and the symmetric shape of the bar chart in the text comes from it.
 
-![First differences of the simulated random walk](https://github.com/user-attachments/assets/91b7c7e2-9354-42ff-a6da-0312e4bb258b)
+</details>
 
-![Sample ACF of the recovered random-walk increments](https://github.com/user-attachments/assets/d3b952e4-27aa-4edf-a6f9-955fcc54fee3)
+**3.** Between 1959 and 2001 the yearly means of the American national product and of the carbon dioxide in the air over Hawaii have a correlation of 0.994. The yearly growth of the product in percent and the yearly increase of the carbon dioxide have a correlation of 0.11. What does each number say?
 
-The first figure shows the stationary-looking increments; the second shows that their sample autocorrelations are concentrated around zero rather than decaying slowly from a large positive value.
+<details>
+<summary>Answer</summary>
 
-## Correlogram of a Random Walk
+The first says that both series rose during the same 43 years. The price of stamps or the number of published novels rose too and would do as well. The second asks a sharper question: was the increase of the gas larger in years of strong growth? With 42 changes a correlation of 0.11 is well within the range of chance. This does not acquit the economy. The gas comes from the sum of the emissions of the whole world over decades, and yearly changes in one country are the wrong place to look for it. Differencing protects against false relations, but it can also hide slow and true ones.
 
-The contrast between the level and differenced correlograms summarizes the model. In levels, adjacent observations share almost the entire accumulated history, so sample autocorrelations are often high and decay slowly. After differencing, only the new innovations remain, and the persistent correlation pattern disappears under the white-noise assumption.
+</details>
 
-First differencing is justified here by the model equation: subtracting the previous level cancels every earlier shock and leaves exactly the new increment. That is a stronger argument than flattening a plot. If a different mechanism produced the apparent trend, the same difference could alter useful signal or introduce unnecessary dependence. Establish which mechanism the transformation is meant to reverse.
+**4.** Two teams estimate the drift of the same share over ten years. One uses 2,500 daily prices, the other 120 monthly prices. Who has the better estimate of the drift per year?
 
-## Reading a path and forecasting beyond its endpoint
+<details>
+<summary>Answer</summary>
 
-The random walk is the canonical example of a non-stationary level with stationary increments:
+Both have the same. The mean of the differences depends only on the first and the last price, and these agree. For the *standard deviation* of the steps it is different. There the daily data are far better, because every single step contributes information.
 
-$$
-X_t=X_{t-1}+\varepsilon_t.
-$$
+</details>
 
-Repeated substitution gives
+**5.** The forecast interval of the national product was calculated with $\sigma_w\sqrt h$. The growth rates have a positive autocorrelation of 0.30. Is the interval too wide or too narrow?
 
-$$
-X_t=X_0+\varepsilon_1+\cdots+\varepsilon_t.
-$$
+<details>
+<summary>Answer</summary>
 
-Each shock has a permanent effect on the level because it remains inside every later cumulative sum.
+Too narrow. If a weak quarter tends to be followed by another weak one, the errors do not cancel as well as independent errors would. The variance of a sum contains the covariances of all pairs of steps, and these are positive here. For two quarters the variance is $2\sigma_w^2(1+0.30)$ instead of $2\sigma_w^2$.
 
-### Numerical path
+</details>
 
-Let $X_0=5$ and shocks $(1,-2,0.5,1.5)$. Then
-
-$$
-X_1=6,\quad X_2=4,\quad X_3=4.5,\quad X_4=6.
-$$
-
-The first differences recover the shocks:
-
-$$
-\Delta X_t=X_t-X_{t-1}.
-$$
-
-If the shocks have variance $\sigma^2=1$, then
-
-$$
-\mathrm{Var}(X_4\mid X_0)=4.
-$$
-
-The four observed increments sum to 1, leaving a final level of 6. Their realized average is positive, but the example was generated under a zero-mean increment model. Estimating a long-run drift from such a short path would mistake a noisy sample average for strong evidence about a persistent mean change. More observations help, but breaks and changing regimes can still make a constant drift inappropriate.
-
-### Forecasts
-
-For a zero-drift random walk,
-
-$$
-\hat X_{T+h\mid T}=X_T.
-$$
-
-For the numerical path above at $T=4$, every point forecast equals 6. The forecast-error variance is
-
-$$
-\mathrm{Var}(X_{T+h}-\hat X_{T+h\mid T}\mid X_T)=h\sigma^2.
-$$
-
-If a drift $\delta$ is included,
-
-$$
-X_t=\delta+X_{t-1}+\varepsilon_t,
-$$
-
-then
-
-$$
-\hat X_{T+h\mid T}=X_T+h\delta.
-$$
-
-The displayed forecast treats the drift as fixed and known. If the drift is estimated, uncertainty about that estimate contributes additional forecast uncertainty beyond the future-shock variance $h\sigma^2$. A structural break or a temporary slope can also make a single drift estimate unreliable across the whole record, so inspect its stability when evaluating longer-horizon forecasts.
-
-### Why levels are misleading
-
-A levels regression can confuse shared persistence with a meaningful relationship. Two independent random walks may both spend long stretches above their starting levels, creating a large fitted association even though their new shocks are independent. Check whether a proposed relationship concerns one-period changes, a stationary deviation from a deterministic trend, or a cointegrating combination of levels; these imply different model specifications.
-
-Differencing removes the unit-root accumulation:
-
-$$
-\nabla X_t=(1-B)X_t=\varepsilon_t.
-$$
-
-The differenced series is the innovation sequence itself. This does not mean every trending-looking series should be differenced automatically: deterministic trends, structural breaks, seasonal patterns, and cointegrated systems require different treatment.
-
-### Extensions
-
-- A **random walk with drift** adds a deterministic increment to each step.
-- A **local level model** allows an unobserved level to evolve while observations include measurement noise.
-- A **fractionally integrated process** can exhibit persistence between short-memory stationarity and a unit root.
-- A **cointegrated system** can contain non-stationary component series whose particular linear combination is stationary.
-
-### Diagnostics
-
-Inspect the level plot, first differences, rolling variation, and sample ACF before and after differencing. Unit-root tests can provide supporting evidence, but their conclusions depend on deterministic terms, lag choices, sample length, and structural breaks. Report the transformation and model assumption rather than only a p-value.
-
-## Formula reference
-
-| Quantity / variant | General formula | Interpretation / special case |
-|---|---|---|
-| Random walk | $X_t=X_{t-1}+\varepsilon_t$ | Equivalent to ARIMA$(0,1,0)$. |
-| Cumulative form | $X_t=X_0+\sum_{j=1}^{t}\varepsilon_j$ | Every shock has a permanent effect on the level. |
-| First difference | $\Delta X_t=(1-B)X_t=\varepsilon_t$ | The increments are stationary white noise in the basic model. |
-| Mean, no drift | $E[X_t\mid X_0]=X_0$ | Individual paths still wander. |
-| Variance, no drift | $\mathrm{Var}(X_t\mid X_0)=t\sigma^2$ | Increasing variance makes the level nonstationary. |
-| Covariance | $\mathrm{Cov}(X_s,X_t\mid X_0)=\min(s,t)\sigma^2$ | For independent increments. |
-| Random walk with drift | $X_t=\delta+X_{t-1}+\varepsilon_t$ | ARIMA$(0,1,0)$ with drift under the usual parameterization. |
-| Drift cumulative form | $X_t=X_0+\delta t+\sum_{j=1}^{t}\varepsilon_j$ | $E[X_t\mid X_0]=X_0+\delta t$. |
-| $h$-step forecast | $\hat X_{T+h\mid T}=X_T+h\delta$ | Set $\delta=0$ for the zero-drift random walk. |
-| Forecast-error variance | $\mathrm{Var}(X_{T+h}-\hat X_{T+h\mid T}\mid\mathcal F_T)=h\sigma^2$ | Forecast uncertainty grows linearly in horizon. |
-| Gaussian forecast interval | $\hat X_{T+h\mid T}\pm z_{1-\alpha/2}\sigma\sqrt h$ | Requires Gaussian or approximate Gaussian innovations. |
-| Geometric random walk | $P_t=P_{t-1}e^{\mu+\varepsilon_t}$ | In logs: $\log P_t=\log P_{t-1}+\mu+\varepsilon_t$. |
+**Practice:** [exercises with solutions](https://github.com/djeada/Statistics-Notes/blob/main/exercises/time_series/foundations.md) and a [notebook with experiments](https://github.com/djeada/Statistics-Notes/blob/main/notebooks/time_series/random_walk.ipynb).
